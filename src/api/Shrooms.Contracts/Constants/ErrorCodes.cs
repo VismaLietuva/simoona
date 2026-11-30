@@ -46,6 +46,7 @@ namespace Shrooms.Contracts.Constants
         public const int CultureUnsupported = 900;
         public const int TimezoneUnsupported = 901;
         public const int SidebarFavoritesInvalid = 902;
+        public const int UiPreferencesInvalid = 903;
 
         // Project, 11**
         public const int CantRemoveProjectOwner = 1100;

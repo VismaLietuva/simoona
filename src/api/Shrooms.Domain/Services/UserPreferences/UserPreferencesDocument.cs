@@ -6,7 +6,7 @@ namespace Shrooms.Domain.Services.UserPreferences
     /// <summary>
     /// UserSettings.Preferences holds every per-user UI preference
     /// as one JSON object with a section per feature:
-    /// <c>{"widgets":[...],"sidebarFavorites":[...]}</c>.
+    /// <c>{"widgets":[...],"sidebarFavorites":[...],"theme":"dark","locale":"lt","kudosCelebration":false}</c>.
     /// It started out as the bare widget array (in the old
     /// AspNetUsers.WallWidgetPreferences column), which is still read as
     /// the widgets section. Each feature reads and writes only its own section,
@@ -16,6 +16,9 @@ namespace Shrooms.Domain.Services.UserPreferences
     {
         public const string WidgetsSection = "widgets";
         public const string SidebarFavoritesSection = "sidebarFavorites";
+        public const string ThemeSection = "theme";
+        public const string LocaleSection = "locale";
+        public const string KudosCelebrationSection = "kudosCelebration";
 
         /// <summary>
         /// Returns the section as a JSON string, or null when it was never saved.
@@ -23,6 +26,44 @@ namespace Shrooms.Domain.Services.UserPreferences
         public static string GetSection(string stored, string section)
         {
             return Parse(stored)[section]?.ToJsonString();
+        }
+
+        /// <summary>
+        /// Returns a section that holds a single text value, or null when it was
+        /// never saved or holds anything else.
+        /// </summary>
+        public static string GetText(string stored, string section)
+        {
+            return Parse(stored)[section] is JsonValue value && value.TryGetValue<string>(out var text) ? text : null;
+        }
+
+        /// <summary>
+        /// Replaces a section with a single text value and keeps every other one as stored.
+        /// </summary>
+        public static string SetText(string stored, string section, string text)
+        {
+            var document = Parse(stored);
+            document[section] = JsonValue.Create(text);
+            return document.ToJsonString();
+        }
+
+        /// <summary>
+        /// Returns a section that holds a single on/off value, or null when it was
+        /// never saved or holds anything else.
+        /// </summary>
+        public static bool? GetFlag(string stored, string section)
+        {
+            return Parse(stored)[section] is JsonValue value && value.TryGetValue<bool>(out var flag) ? flag : null;
+        }
+
+        /// <summary>
+        /// Replaces a section with a single on/off value and keeps every other one as stored.
+        /// </summary>
+        public static string SetFlag(string stored, string section, bool flag)
+        {
+            var document = Parse(stored);
+            document[section] = JsonValue.Create(flag);
+            return document.ToJsonString();
         }
 
         /// <summary>

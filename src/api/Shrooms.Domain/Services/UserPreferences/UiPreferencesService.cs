@@ -1,0 +1,116 @@
+using System.Linq;
+using System.Text.RegularExpressions;
+using System.Threading;
+using System.Threading.Tasks;
+using Microsoft.EntityFrameworkCore;
+using Shrooms.Contracts.Constants;
+using Shrooms.Contracts.DAL;
+using Shrooms.Contracts.DataTransferObjects;
+using Shrooms.Contracts.DataTransferObjects.Models.Users;
+using Shrooms.Contracts.Exceptions;
+using Shrooms.DataLayer.EntityModels.Models;
+using Shrooms.Domain.Extensions;
+
+namespace Shrooms.Domain.Services.UserPreferences
+{
+    /// <summary>
+    /// The theme, the interface language and the kudos celebration switch the
+    /// user picked in the web client, each stored as its own section of the
+    /// user's preferences document. The language here is the client's locale
+    /// (<c>en</c>, <c>lt</c>); it is not <c>UserSettings.CultureCode</c>, which
+    /// the backend formats and translates with.
+    /// </summary>
+    public class UiPreferencesService : IUiPreferencesService
+    {
+        public const int MaxThemeLength = 32;
+        public const int MaxLocaleLength = 35;
+
+        // Which themes and locales exist is the client's business: it adds seasonal
+        // themes without a backend change and falls back when it reads one it no
+        // longer has. The server only guarantees the shape.
+        // \z, not $: $ would also accept a trailing line break.
+        private static readonly Regex _themeShape = new(@"^[a-z][a-z0-9-]*\z", RegexOptions.Compiled);
+        private static readonly Regex _localeShape = new(@"^[A-Za-z]{2,3}(-[A-Za-z0-9]{1,8})*\z", RegexOptions.Compiled);
+
+        private readonly IUnitOfWork2 _uow;
+        private readonly DbSet<ApplicationUser> _usersDbSet;
+
+        public UiPreferencesService(IUnitOfWork2 uow)
+        {
+            _uow = uow;
+            _usersDbSet = uow.GetDbSet<ApplicationUser>();
+        }
+
+        public async Task<UiPreferencesDto> GetAsync(UserAndOrganizationDto userOrg, CancellationToken cancellationToken = default)
+        {
+            var stored = await _usersDbSet
+                .Where(user => user.Id == userOrg.UserId && user.OrganizationId == userOrg.OrganizationId)
+                .Select(user => user.Settings.Preferences)
+                .FirstOrDefaultAsync(cancellationToken);
+
+            return new UiPreferencesDto
+            {
+                Theme = UserPreferencesDocument.GetText(stored, UserPreferencesDocument.ThemeSection),
+                Locale = UserPreferencesDocument.GetText(stored, UserPreferencesDocument.LocaleSection),
+                KudosCelebration = UserPreferencesDocument.GetFlag(stored, UserPreferencesDocument.KudosCelebrationSection)
+            };
+        }
+
+        public async Task SaveAsync(UiPreferencesDto preferences, UserAndOrganizationDto userOrg)
+        {
+            Validate(preferences);
+
+            var user = await _usersDbSet
+                .Include(u => u.Settings)
+                .FirstOrDefaultAsync(u => u.Id == userOrg.UserId && u.OrganizationId == userOrg.OrganizationId);
+
+            if (user == null)
+            {
+                throw new ValidationException(ErrorCodes.UserNotFound, "User not found");
+            }
+
+            var settings = user.GetOrCreateSettings();
+
+            // Each control in the client saves only its own value and leaves the others alone.
+            if (preferences.Theme != null)
+            {
+                settings.Preferences = UserPreferencesDocument.SetText(settings.Preferences, UserPreferencesDocument.ThemeSection, preferences.Theme);
+            }
+
+            if (preferences.Locale != null)
+            {
+                settings.Preferences = UserPreferencesDocument.SetText(settings.Preferences, UserPreferencesDocument.LocaleSection, preferences.Locale);
+            }
+
+            if (preferences.KudosCelebration != null)
+            {
+                settings.Preferences = UserPreferencesDocument.SetFlag(settings.Preferences, UserPreferencesDocument.KudosCelebrationSection, preferences.KudosCelebration.Value);
+            }
+
+            await _uow.SaveUserSettingsAsync(userOrg.UserId);
+        }
+
+        private static void Validate(UiPreferencesDto preferences)
+        {
+            if (preferences == null || (preferences.Theme == null && preferences.Locale == null && preferences.KudosCelebration == null))
+            {
+                throw Invalid();
+            }
+
+            if (preferences.Theme != null && (preferences.Theme.Length > MaxThemeLength || !_themeShape.IsMatch(preferences.Theme)))
+            {
+                throw Invalid();
+            }
+
+            if (preferences.Locale != null && (preferences.Locale.Length > MaxLocaleLength || !_localeShape.IsMatch(preferences.Locale)))
+            {
+                throw Invalid();
+            }
+        }
+
+        private static ValidationException Invalid()
+        {
+            return new ValidationException(ErrorCodes.UiPreferencesInvalid, "Invalid interface preferences");
+        }
+    }
+}
