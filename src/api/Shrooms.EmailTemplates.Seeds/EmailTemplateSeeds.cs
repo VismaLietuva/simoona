@@ -182,6 +182,11 @@ namespace Shrooms.EmailTemplates.Seeds
                     "The release needs final testing before Thursday.",
                     "https://simoona.example.com/time-registration")
                     { Outcome = "rejected", Note = "Please plan it for the next sprint.", ActorName = "Rasa Petraitiene" }),
+                new(EmailPremiumTemplateCacheKeys.TimeSubmitReminder, new TimeSubmitReminderEmailTemplateViewModel(
+                    SettingsUrl, "March 2026", "https://simoona.example.com/time-registration")),
+                new(EmailPremiumTemplateCacheKeys.TimeApproveReminder, new TimeApproveReminderEmailTemplateViewModel(
+                    SettingsUrl, "March 2026", "Tomas Kazlauskas, Rasa Petraitiene", "Jonas Jonaitis",
+                    "https://simoona.example.com/time-registration/manage")),
 
                 new(ShowcaseKey, new KudosSentEmailTemplateViewModel(SettingsUrl, "Rasa Petraitiene", 25, "Sample", "https://simoona.example.com"))
             };

@@ -10,6 +10,8 @@ namespace Shrooms.Premium.Constants
         public const string OvertimeRequested = "/EmailTemplates/TimeRegistration/OvertimeRequested.cshtml";
         public const string OvertimeOrdered = "/EmailTemplates/TimeRegistration/OvertimeOrdered.cshtml";
         public const string OvertimeDecided = "/EmailTemplates/TimeRegistration/OvertimeDecided.cshtml";
+        public const string TimeSubmitReminder = "/EmailTemplates/TimeRegistration/SubmitReminder.cshtml";
+        public const string TimeApproveReminder = "/EmailTemplates/TimeRegistration/ApproveReminder.cshtml";
         public const string BookRemind = "/EmailTemplates/Books/BookRemind.cshtml";
         public const string BookReport = "/EmailTemplates/Books/BookReport.cshtml";
         public const string BookTaken = "/EmailTemplates/Books/BookTaken.cshtml";
