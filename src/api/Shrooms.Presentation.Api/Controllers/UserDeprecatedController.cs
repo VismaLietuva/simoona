@@ -316,6 +316,14 @@ namespace Shrooms.Presentation.Api.Controllers
 
             var model = _mapper.Map<ApplicationUserDetailsViewModel>(user);
 
+            // Working hours belong to job info, which only applies to people on the employee list
+            // and to new users who are not confirmed yet.
+            if (!(await _permissionService.GetUserPermissionsAsync(user.Id, user.OrganizationId)).Contains(BasicPermissions.EmployeeList)
+                && !await _userManager.IsInRoleAsync(user, Roles.NewUser))
+            {
+                model.WorkingHours = null;
+            }
+
             // One permanent desk per person, enforced by SeatService.
             var permanentSeat = await _seatRepository
                 .Get(s => s.OwnerId == user.Id && s.Type == SeatType.Permanent, includeProperties: "Room,Room.Floor,Room.Floor.Office")
@@ -593,6 +601,13 @@ namespace Shrooms.Presentation.Api.Controllers
             }
 
             if (!(editorIsAdministrator || model.Id == User.Identity.GetUserId()))
+            {
+                return StatusCode(403);
+            }
+
+            // Job info (manager, job title, working hours) only applies to people on the employee list,
+            // and to new users filling in their profile before they are confirmed.
+            if (!editorIsAdministrator && !User.IsInRole(Roles.NewUser) && !await _permissionService.UserHasPermissionAsync(userOrg, BasicPermissions.EmployeeList))
             {
                 return StatusCode(403);
             }
