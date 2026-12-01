@@ -1,0 +1,23 @@
+@model Shrooms.Premium.DataTransferObjects.EmailTemplateViewModels.TimeApproveReminderEmailTemplateViewModel
+@{
+    Layout = "/EmailTemplates/HeaderFooter.cshtml";
+    ViewData["Preheader"] = $"Today is the last working day of {Model.Period}.";
+}
+
+<email-heading eyebrow="Time registration">Approve your team's time for <email-em>@Model.Period</email-em></email-heading>
+<email-card>
+    <p style="margin:0;">
+        Today is the last working day of @Model.Period. These months in your team aren't approved yet.
+    </p>
+    <email-details>
+        @if (!string.IsNullOrEmpty(Model.AwaitingApproval))
+        {
+            <email-detail label="Awaiting approval">@Model.AwaitingApproval</email-detail>
+        }
+        @if (!string.IsNullOrEmpty(Model.NotSubmitted))
+        {
+            <email-detail label="Not submitted">@Model.NotSubmitted</email-detail>
+        }
+    </email-details>
+    <email-button href="@Model.TeamUrl">Open Manage</email-button>
+</email-card>

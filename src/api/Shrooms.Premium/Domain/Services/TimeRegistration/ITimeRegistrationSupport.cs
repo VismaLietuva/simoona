@@ -47,6 +47,8 @@ namespace Shrooms.Premium.Domain.Services.TimeRegistration
 
         Task<IReadOnlyList<string>> EmployeeIdsAsync(int organizationId);
 
+        Task<IReadOnlyList<string>> FormerEmployeeIdsAsync(int organizationId, DateTime month, string managerId = null);
+
         Task<IReadOnlyList<string>> ProjectMemberIdsAsync(int organizationId);
     }
 }

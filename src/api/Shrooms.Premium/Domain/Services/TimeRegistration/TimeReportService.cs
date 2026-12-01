@@ -38,6 +38,7 @@ namespace Shrooms.Premium.Domain.Services.TimeRegistration
             var organizationId = userOrg.OrganizationId;
             var activeIds = await _support.EmployeeIdsAsync(organizationId);
             var active = new HashSet<string>(activeIds, StringComparer.OrdinalIgnoreCase);
+            var formerIds = await _support.FormerEmployeeIdsAsync(organizationId, first);
 
             var entries = (await _entries
                     .AsNoTracking()
@@ -57,7 +58,9 @@ namespace Shrooms.Premium.Domain.Services.TimeRegistration
                     .ToListAsync())
                 .ToLookup(entry => entry.UserId, StringComparer.OrdinalIgnoreCase);
             var ids = activeIds
-                .Concat(entries.Select(group => group.Key).Where(id => !active.Contains(id)))
+                .Concat(formerIds)
+                .Concat(entries.Select(group => group.Key))
+                .Distinct(StringComparer.OrdinalIgnoreCase)
                 .ToList();
 
             var users = await _users
@@ -77,7 +80,7 @@ namespace Shrooms.Premium.Domain.Services.TimeRegistration
                 })
                 .ToListAsync();
             var statuses = await _support.StatusesAsync(ids, first, organizationId);
-            var calendars = await _support.CalendarsAsync(activeIds, first, organizationId);
+            var calendars = await _support.CalendarsAsync(ids, first, organizationId);
             var autoFillPending = first <= TimeMonth.Of(await _support.TodayAsync(organizationId))
                                   && await _support.LockAsync(first, organizationId) == null;
             var autoFills = autoFillPending
@@ -90,7 +93,7 @@ namespace Shrooms.Premium.Domain.Services.TimeRegistration
             foreach (var user in users)
             {
                 var isFormer = !active.Contains(user.Id);
-                var calendar = isFormer ? null : calendars[user.Id];
+                var calendar = calendars[user.Id];
                 var status = statuses[user.Id];
                 var rows = new Dictionary<(int ProjectId, int TaskId), TimeReportProjectDto>();
                 foreach (var entry in entries[user.Id])
@@ -113,19 +116,17 @@ namespace Shrooms.Premium.Domain.Services.TimeRegistration
 
                 var worked = rows.Values.Where(row => row.Minutes > 0).ToList();
                 projects.AddRange(worked);
-                var approved = isFormer
-                    ? new List<TimeReportProjectDto>()
-                    : calendar.Days
-                        .Where(day => calendar.Absences.TryGetValue(day, out var absence) && absence.Status == VacationRequestStatus.Approved)
-                        .GroupBy(day => calendar.Absences[day].Type)
-                        .Select(group => new TimeReportProjectDto
-                        {
-                            EmployeeId = user.Id,
-                            AbsenceType = group.Key.ToString().ToLowerInvariant(),
-                            Minutes = group.Sum(calendar.ExpectedMinutes)
-                        })
-                        .Where(row => row.Minutes > 0)
-                        .ToList();
+                var approved = calendar.Days
+                    .Where(day => calendar.Absences.TryGetValue(day, out var absence) && absence.Status == VacationRequestStatus.Approved)
+                    .GroupBy(day => calendar.Absences[day].Type)
+                    .Select(group => new TimeReportProjectDto
+                    {
+                        EmployeeId = user.Id,
+                        AbsenceType = group.Key.ToString().ToLowerInvariant(),
+                        Minutes = group.Sum(calendar.ExpectedMinutes)
+                    })
+                    .Where(row => row.Minutes > 0)
+                    .ToList();
                 absences.AddRange(approved);
                 employees.Add(new TimeReportEmployeeDto
                 {
@@ -137,8 +138,8 @@ namespace Shrooms.Premium.Domain.Services.TimeRegistration
                     ManagerName = TimeTableService.FullName(user.ManagerFirstName, user.ManagerLastName),
                     Status = TimeTableService.Wire(status),
                     LoggedMinutes = worked.Sum(row => row.Minutes) + approved.Sum(row => row.Minutes),
-                    ExpectedMinutes = isFormer ? null : calendar.Days.Sum(calendar.ExpectedMinutes),
-                    AbsenceMinutes = isFormer ? null : approved.Sum(row => row.Minutes),
+                    ExpectedMinutes = calendar.Days.Sum(calendar.ExpectedMinutes),
+                    AbsenceMinutes = approved.Sum(row => row.Minutes),
                     OvertimeMinutes = entries[user.Id].Where(entry => entry.IsOvertime).Sum(entry => entry.Minutes),
                     IsFormer = isFormer
                 });
