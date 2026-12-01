@@ -30,7 +30,7 @@ namespace Shrooms.EmailTemplates.Seeds
                 // Core
                 new(EmailTemplateCacheKeys.NewWallPost, new NewWallPostEmailTemplateViewModel(
                     "New post in Engineering wall", "Engineering wall", "Wall", PictureUrl, "Rasa Petraitiene", "https://simoona.example.com/posts/1",
-                    "We are shipping the new email templates this week.", SettingsUrl, "Read it")),
+                    "We are shipping the new email templates this week 🎉 <img src=\"https://simoona.example.com/storage/org/parrot.gif\" alt=\":parrot:\" title=\":parrot:\" width=\"20\" height=\"20\" style=\"vertical-align:-4px\">", SettingsUrl, "Read it")),
                 new(EmailTemplateCacheKeys.NewPostComment, new NewCommentEmailTemplateViewModel(
                     "New comment in Engineering wall", "Engineering wall", "Wall", PictureUrl, "Rasa Petraitiene", "https://simoona.example.com/posts/1#c2",
                     "Agreed - let us pick this up on Monday.", SettingsUrl, "View comment")),
@@ -46,16 +46,16 @@ namespace Shrooms.EmailTemplates.Seeds
                     },
                     SettingsUrl)),
                 new(EmailTemplateCacheKeys.KudosSent, new KudosSentEmailTemplateViewModel(
-                    SettingsUrl, "Rasa Petraitiene", 25.00m, "Thanks for covering the on-call shift.",
+                    SettingsUrl, "Rasa Petraitiene", 25.00m, "<p>Thanks for covering the <strong>on-call</strong> shift.</p>",
                     "https://simoona.example.com/kudos/profile/1")),
                 new(EmailTemplateCacheKeys.KudosReceived, new KudosReceivedDecreasedEmailTemplateViewModel(
-                    SettingsUrl, 25.00m, "Send a Smile", "Rasa Petraitiene", "Thanks for covering the on-call shift.",
+                    SettingsUrl, 25.00m, "Send a Smile", "Rasa Petraitiene", "<p>Thanks for covering the <strong>on-call</strong> shift.</p>",
                     "https://simoona.example.com/kudos/profile/1")),
                 new(EmailTemplateCacheKeys.KudosDecreased, new KudosReceivedDecreasedEmailTemplateViewModel(
-                    SettingsUrl, 15.00m, "Minus Kudos", "Rasa Petraitiene", "Correcting a duplicate award.",
+                    SettingsUrl, 15.00m, "Minus Kudos", "Rasa Petraitiene", "<p>Correcting a duplicate award.</p>",
                     "https://simoona.example.com/kudos/profile/1")),
                 new(EmailTemplateCacheKeys.KudosRejected, new KudosRejectedEmailTemplateViewModel(
-                    SettingsUrl, "Tomas Kazlauskas", 25.00m, "Send a Smile", "Thanks for covering the on-call shift.",
+                    SettingsUrl, "Tomas Kazlauskas", 25.00m, "Send a Smile", "<p>Thanks for covering the <strong>on-call</strong> shift.</p>",
                     "Kudos type does not match the described work.", "https://simoona.example.com/kudos/profile/1")),
                 new(EmailTemplateCacheKeys.UserConfirmation, new UserConfirmationEmailTemplateViewModel(
                     SettingsUrl, "https://simoona.example.com",
@@ -111,17 +111,17 @@ namespace Shrooms.EmailTemplates.Seeds
                 new(EmailPremiumTemplateCacheKeys.CoacheeLeftEvent, new CoacheeLeftEventEmailTemplateViewModel(
                     SettingsUrl, SampleAttendStatus(), "https://simoona.example.com/events/1")),
                 new(EmailPremiumTemplateCacheKeys.LoyaltyKudosReceived, new LoyaltyKudosReceivedDecreasedEmailTemplateViewModel(
-                    SettingsUrl, 50.00m, "Loyalty Kudos", "Simoona", "Two years with the company.",
+                    SettingsUrl, 50.00m, "Loyalty Kudos", "Simoona", "<p>Two years with the <strong>company</strong>.</p>",
                     "https://simoona.example.com/kudos/profile/1")),
                 new(EmailPremiumTemplateCacheKeys.LoyaltyKudosDecreased, new LoyaltyKudosReceivedDecreasedEmailTemplateViewModel(
-                    SettingsUrl, 20.00m, "Loyalty Kudos", "Simoona", "Correcting a duplicate award.",
+                    SettingsUrl, 20.00m, "Loyalty Kudos", "Simoona", "<p>Correcting a duplicate award.</p>",
                     "https://simoona.example.com/kudos/profile/1")),
                 new(EmailPremiumTemplateCacheKeys.ServiceRequest, new ServiceRequestEmailTemplateViewModel(
                     SettingsUrl, "Broken monitor at desk 14", "Tomas Kazlauskas",
                     "https://simoona.example.com/service-requests/1")),
                 new(EmailPremiumTemplateCacheKeys.ServiceRequestComment, new ServiceRequestCommentEmailTemplateViewModel(
                     SettingsUrl, "Broken monitor at desk 14", "Rasa Petraitiene",
-                    "A replacement is on the way.", "https://simoona.example.com/service-requests/1")),
+                    "<p>A <strong>replacement</strong> is on the way.</p>", "https://simoona.example.com/service-requests/1")),
                 new(EmailPremiumTemplateCacheKeys.ServiceRequestUpdate, new ServiceRequestUpdateEmailTemplateViewModel(
                     SettingsUrl, "Broken monitor at desk 14", "Rasa Petraitiene", "Done",
                     "https://simoona.example.com/service-requests/1")),
@@ -184,6 +184,11 @@ namespace Shrooms.EmailTemplates.Seeds
                     "The release needs final testing before Thursday.",
                     "https://simoona.example.com/time-registration")
                     { Outcome = "rejected", Note = "Please plan it for the next sprint.", ActorName = "Rasa Petraitiene" }),
+                new(EmailPremiumTemplateCacheKeys.TimeSubmitReminder, new TimeSubmitReminderEmailTemplateViewModel(
+                    SettingsUrl, "March 2026", "https://simoona.example.com/time-registration")),
+                new(EmailPremiumTemplateCacheKeys.TimeApproveReminder, new TimeApproveReminderEmailTemplateViewModel(
+                    SettingsUrl, "March 2026", "Tomas Kazlauskas, Rasa Petraitiene", "Jonas Jonaitis",
+                    "https://simoona.example.com/time-registration/manage")),
 
                 new(ShowcaseKey, new KudosSentEmailTemplateViewModel(SettingsUrl, "Rasa Petraitiene", 25, "Sample", "https://simoona.example.com"))
             };

@@ -318,13 +318,7 @@ builder.Services.AddHangfireServer();
 
 // MVC + API controllers
 builder.Services.AddControllers(options => options.Filters.Add<Shrooms.Presentation.Api.Filters.RequestAbortedExceptionFilter>())
-    .AddNewtonsoftJson(options =>
-    {
-        options.SerializerSettings.ContractResolver = new Newtonsoft.Json.Serialization.CamelCasePropertyNamesContractResolver();
-        options.SerializerSettings.ReferenceLoopHandling = Newtonsoft.Json.ReferenceLoopHandling.Ignore;
-        options.SerializerSettings.Converters.Add(new Shrooms.Presentation.Api.Helpers.EmptyToNullConverter());
-        options.SerializerSettings.Converters.Add(new Shrooms.Presentation.Api.Helpers.FormattedDecimalConverter());
-    });
+    .AddNewtonsoftJson(options => Shrooms.Presentation.Api.Helpers.ApiJsonSettings.Apply(options.SerializerSettings));
 
 // Swagger
 builder.Services.AddEndpointsApiExplorer();
@@ -367,6 +361,7 @@ builder.Services.AddApplicationInsightsTelemetry();
 builder.Services.AddShrooms();
 builder.Services.AddTransient<PostNotifier>();
 builder.Services.AddTransient<IScheduledPostPublisher, ScheduledPostPublisher>();
+builder.Services.AddTransient<TimeRegistrationReminderWorker>();
 builder.Services.AddTransient<CommentNotifier>();
 
 // ImageSharp.Web: on-the-fly image resizing for /storage/* URLs that carry
@@ -483,6 +478,12 @@ using (var scope = app.Services.CreateScope())
         db.Database.Migrate();
     }
 }
+
+app.Services.GetRequiredService<IRecurringJobManager>().AddOrUpdate<TimeRegistrationReminderWorker>(
+    TimeRegistrationReminderWorker.JobId,
+    worker => worker.RunAsync(),
+    TimeRegistrationReminderWorker.Cron,
+    new RecurringJobOptions { TimeZone = TimeRegistrationReminderWorker.TimeZone });
 
 // Middleware pipeline
 // Opt-in: trusting X-Forwarded-* from any peer lets a client that reaches Kestrel directly spoof its address.

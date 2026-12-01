@@ -93,6 +93,10 @@ namespace Shrooms.Infrastructure.Configuration
 
         public string OvertimeRejectUrl(string tenant, int requestId) => GetClientPath($"overtime/reject/{requestId}");
 
+        public string TimeTableUrl(string tenant) => GetClientPath("time-registration");
+
+        public string TimeTeamUrl(string tenant) => GetClientPath("time-registration/manage");
+
         // Committees are a group type on the client, so the suggestion lands on the group list.
         public string CommitteeSugestionUrl(string tenant) => GetClientPath("groups");
 

@@ -9,12 +9,15 @@ using Shrooms.Domain.Services.Email;
 using Shrooms.Premium.Constants;
 using Shrooms.Premium.DataTransferObjects.EmailTemplateViewModels;
 using Shrooms.Premium.DataTransferObjects.Models.Kudos;
+using Shrooms.Contracts.Constants;
+using Shrooms.Domain.Services.Permissions;
 
 namespace Shrooms.Premium.Domain.Services.Email.Kudos
 {
     public class KudosPremiumNotificationService : NotificationServiceBase, IKudosPremiumNotificationService
     {
         private readonly IApplicationSettings _appSettings;
+        private readonly IEmailMarkdownRenderer _emailMarkdownRenderer;
 
         private readonly DbSet<Organization> _organizationsDbSet;
         private readonly DbSet<ApplicationUser> _employeeDbSet;
@@ -23,11 +26,14 @@ namespace Shrooms.Premium.Domain.Services.Email.Kudos
             IUnitOfWork2 uow,
             IMailingService mailingService,
             IApplicationSettings appSettings,
-            IMailTemplate mailTemplate)
+            IMailTemplate mailTemplate,
+            IEmailMarkdownRenderer emailMarkdownRenderer,
+            IPermissionService permissionService)
             :
-            base(appSettings, mailTemplate, mailingService)
+            base(appSettings, mailTemplate, mailingService, permissionService, BasicPermissions.Kudos)
         {
             _appSettings = appSettings;
+            _emailMarkdownRenderer = emailMarkdownRenderer;
 
             _organizationsDbSet = uow.GetDbSet<Organization>();
             _employeeDbSet = uow.GetDbSet<ApplicationUser>();
@@ -44,7 +50,7 @@ namespace Shrooms.Premium.Domain.Services.Email.Kudos
                 kudosLog.Points,
                 kudosLog.KudosTypeName,
                 organization.Name,
-                kudosLog.Comments,
+                await _emailMarkdownRenderer.RenderAsync(kudosLog.Comments, organization.Id, organization.ShortName),
                 kudosProfileUrl);
 
             await SendSingleEmailAsync(

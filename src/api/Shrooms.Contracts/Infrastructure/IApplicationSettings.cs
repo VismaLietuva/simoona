@@ -77,6 +77,10 @@ namespace Shrooms.Contracts.Infrastructure
 
         string OvertimeRejectUrl(string tenant, int requestId);
 
+        string TimeTableUrl(string tenant);
+
+        string TimeTeamUrl(string tenant);
+
         string ServiceRequestUrl(string tenant, int id);
 
         string ResetPasswordUrl(string organization, string userName, string token);

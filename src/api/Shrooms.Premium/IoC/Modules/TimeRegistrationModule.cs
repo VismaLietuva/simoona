@@ -15,6 +15,7 @@ namespace Shrooms.Premium.IoC.Modules
             services.AddScoped<ITimeReportService, TimeReportService>();
             services.AddScoped<ITimeOvertimeService, TimeOvertimeService>();
             services.AddScoped<ITimeOvertimeNotificationService, TimeOvertimeNotificationService>();
+            services.AddScoped<ITimeReminderNotificationService, TimeReminderNotificationService>();
             return services;
         }
     }

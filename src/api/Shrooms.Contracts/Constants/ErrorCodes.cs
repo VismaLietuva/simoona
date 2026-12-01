@@ -23,6 +23,7 @@ namespace Shrooms.Contracts.Constants
         public const int KudosTypeAlreadyDisabled = 307;
         public const int KudosTypeNameAlreadyExists = 308;
         public const int KudosTypeValueNotWhole = 309;
+        public const int KudosCalculatorSettingsInvalid = 310;
 
         // Wall, 4**
         public const int WallPostNotFoundCode = 402;
@@ -36,6 +37,7 @@ namespace Shrooms.Contracts.Constants
         public const int UserIsNotAMemberOfWall = 501;
         public const int ScheduledPostTimeInPast = 502;
         public const int ScheduledPostContentInvalid = 503;
+        public const int ReactionEmojiInvalid = 504;
 
         // Know Your Speaker, 8**
         public const int GameAlreadyFinished = 801;
@@ -118,6 +120,8 @@ namespace Shrooms.Contracts.Constants
         // Video library, 20**
         public const int VideoLinkInvalid = 2000;
         public const int VideoRecordedInFuture = 2001;
+        public const int VideoMaterialLinkInvalid = 2002;
+        public const int VideoMaterialsTooMany = 2003;
 
         // Time registration, 21**
         public const int TimeRegistrationNotFound = 2100;

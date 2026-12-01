@@ -1,0 +1,13 @@
+@model Shrooms.Premium.DataTransferObjects.EmailTemplateViewModels.TimeSubmitReminderEmailTemplateViewModel
+@{
+    Layout = "/EmailTemplates/HeaderFooter.cshtml";
+    ViewData["Preheader"] = $"Today is the last working day of {Model.Period}.";
+}
+
+<email-heading eyebrow="Time registration">Submit your time for <email-em>@Model.Period</email-em></email-heading>
+<email-card>
+    <p style="margin:0;">
+        Today is the last working day of @Model.Period. Check your hours and submit the month, so your coach can approve it.
+    </p>
+    <email-button href="@Model.TimeTableUrl">Open my time table</email-button>
+</email-card>

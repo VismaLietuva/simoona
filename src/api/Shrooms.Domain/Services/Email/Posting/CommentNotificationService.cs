@@ -13,15 +13,15 @@ using Shrooms.Contracts.Infrastructure.Email;
 using Shrooms.DataLayer.EntityModels.Models;
 using Shrooms.DataLayer.EntityModels.Models.Events;
 using Shrooms.DataLayer.EntityModels.Models.Multiwall;
-using Shrooms.Domain.Helpers;
 using Shrooms.Domain.Services.Organizations;
 using Shrooms.Domain.Services.UserService;
-using Shrooms.Domain.Services.Wall.Mentions;
 using Shrooms.Domain.Services.Wall.Posts;
 using Shrooms.Resources.Models.Walls.Comments;
 using Shrooms.Domain.Services.Wall.Posts.Comments;
 using Shrooms.Resources.Emails;
 using MultiwallWall = Shrooms.DataLayer.EntityModels.Models.Multiwall.Wall;
+using Shrooms.Domain.Services.Permissions;
+using Shrooms.Domain.Services.Wall;
 
 namespace Shrooms.Domain.Services.Email.Posting
 {
@@ -32,8 +32,8 @@ namespace Shrooms.Domain.Services.Email.Posting
         private readonly IApplicationSettings _appSettings;
         private readonly IOrganizationService _organizationService;
         private readonly IPostService _postService;
-        private readonly IMarkdownConverter _markdownConverter;
-        private readonly IMentionLinkExpander _mentionLinkExpander;
+        private readonly IEmailMarkdownRenderer _emailMarkdownRenderer;
+        private readonly IPermissionService _permissionService;
 
         private readonly DbSet<Event> _eventsDbSet;
         private readonly DbSet<Project> _projectsDbSet;
@@ -48,9 +48,9 @@ namespace Shrooms.Domain.Services.Email.Posting
             IMailingService mailingService,
             IApplicationSettings appSettings,
             IOrganizationService organizationService,
-            IMarkdownConverter markdownConverter,
             IPostService postService,
-            IMentionLinkExpander mentionLinkExpander)
+            IEmailMarkdownRenderer emailMarkdownRenderer,
+            IPermissionService permissionService)
             :
             base(appSettings, mailTemplate, mailingService)
         {
@@ -58,9 +58,9 @@ namespace Shrooms.Domain.Services.Email.Posting
             _userService = userService;
             _commentService = commentService;
             _organizationService = organizationService;
-            _markdownConverter = markdownConverter;
             _postService = postService;
-            _mentionLinkExpander = mentionLinkExpander;
+            _emailMarkdownRenderer = emailMarkdownRenderer;
+            _permissionService = permissionService;
 
             _eventsDbSet = uow.GetDbSet<Event>();
             _projectsDbSet = uow.GetDbSet<Project>();
@@ -73,9 +73,12 @@ namespace Shrooms.Domain.Services.Email.Posting
             var commentAuthor = await _userService.GetApplicationUserAsync(commentDto.CommentAuthor);
             var organization = await _organizationService.GetOrganizationByIdAsync(commentAuthor.OrganizationId);
 
-            var mentionedUsers = await _userService.GetUsersWithMentionNotificationsAsync(commentDto.MentionedUserIds.Distinct());
+            var readPermission = WallReadPermission.For(commentDto.WallType);
 
-            var destinationEmails = (await GetPostWatchersEmailsAsync(commentAuthor.Email, commentDto.PostId, commentAuthor.Id))
+            var mentionedUsers = await KeepUsersWithPermissionAsync(await _userService.GetUsersWithMentionNotificationsAsync(commentDto.MentionedUserIds.Distinct()), readPermission);
+
+            var postWatchersEmails = await GetPostWatchersEmailsAsync(commentAuthor.Email, commentDto.PostId, commentAuthor.Id);
+            var destinationEmails = (await _permissionService.FilterEmailsByPermissionAsync(postWatchersEmails, readPermission))
                 .Except(mentionedUsers.Select(x => x.Email))
                 .ToList();
 
@@ -91,7 +94,7 @@ namespace Shrooms.Domain.Services.Email.Posting
                     commentDto.PostId,
                     commentAuthor.FullName,
                     mentionedUsers,
-                    organization.ShortName);
+                    organization);
             }
         }
 
@@ -104,7 +107,12 @@ namespace Shrooms.Domain.Services.Email.Posting
                 return;
             }
 
-            var mentionedUsers = await _userService.GetUsersWithMentionNotificationsAsync(ids);
+            var wallType = await _commentsDbSet
+                .Where(c => c.Id == editCommentDto.Id)
+                .Select(c => c.Post.Wall.Type)
+                .SingleAsync();
+
+            var mentionedUsers = await KeepUsersWithPermissionAsync(await _userService.GetUsersWithMentionNotificationsAsync(ids), WallReadPermission.For(wallType));
 
             if (!mentionedUsers.Any())
             {
@@ -119,16 +127,17 @@ namespace Shrooms.Domain.Services.Email.Posting
                 mentionCommentDto.PostId,
                 mentionCommentDto.AuthorFullName,
                 mentionedUsers,
-                organization.ShortName);
+                organization);
         }
 
-        private async Task SendMentionedUserEmailsAsync(int commentId, int postId, string commentAuthorFullName, IEnumerable<ApplicationUser> mentionedUsers, string organizationShortName)
+        private async Task SendMentionedUserEmailsAsync(int commentId, int postId, string commentAuthorFullName, IEnumerable<ApplicationUser> mentionedUsers, Organization organization)
         {
+            var organizationShortName = organization.ShortName;
             var comment = await _commentService.GetCommentBodyAsync(commentId);
             var userNotificationSettingsUrl = GetNotificationSettingsUrl(organizationShortName);
             var postUrl = _appSettings.WallPostUrl(organizationShortName, postId);
 
-            var messageBody = ConvertBodyToHtml(comment, organizationShortName);
+            var messageBody = await _emailMarkdownRenderer.RenderAsync(comment, organization.Id, organizationShortName);
 
             foreach (var mentionedUser in mentionedUsers)
             {
@@ -149,12 +158,6 @@ namespace Shrooms.Domain.Services.Email.Posting
             }
         }
 
-        private string ConvertBodyToHtml(string messageBody, string organizationShortName)
-        {
-            return _markdownConverter.ConvertToHtml(
-                _mentionLinkExpander.ExpandToMarkdown(messageBody, organizationShortName));
-        }
-
         private async Task SendPostWatcherEmailsAsync(CommentCreatedDto commentDto, IList<string> emails, ApplicationUser commentAuthor, Organization organization)
         {
             var comment = await LoadCommentAsync(commentDto.CommentId);
@@ -165,7 +168,7 @@ namespace Shrooms.Domain.Services.Email.Posting
             var userNotificationSettingsUrl = GetNotificationSettingsUrl(organization);
 
             var subject = CreateSubject(Templates.NewPostCommentEmailSubject, wall.Name, commentAuthor.FullName);
-            var body = ConvertBodyToHtml(comment.MessageBody, organization.ShortName);
+            var body = await _emailMarkdownRenderer.RenderAsync(comment.MessageBody, organization.Id, organization.ShortName);
 
             var emailTemplateViewModel = new NewCommentEmailTemplateViewModel(WallEmailPresentation.GetCommentTitle(wall),
                 wall.Name,
@@ -178,6 +181,14 @@ namespace Shrooms.Domain.Services.Email.Posting
                 WallEmailPresentation.GetActionButtonTitle(wall));
 
             await SendMultipleEmailsAsync(emails, subject, emailTemplateViewModel, EmailTemplateCacheKeys.NewPostComment);
+        }
+
+        private async Task<List<ApplicationUser>> KeepUsersWithPermissionAsync(IEnumerable<ApplicationUser> users, string permissionName)
+        {
+            var userList = users.ToList();
+            var permittedIds = (await _permissionService.FilterUserIdsByPermissionAsync(userList.Select(u => u.Id), permissionName)).ToHashSet();
+
+            return userList.Where(u => permittedIds.Contains(u.Id)).ToList();
         }
 
         private async Task<IList<string>> GetPostWatchersEmailsAsync(string senderEmail, int postId, string commentAuthorId)
