@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Threading;
 using Microsoft.EntityFrameworkCore;
 using NSubstitute;
 using NUnit.Framework;
@@ -81,7 +82,7 @@ namespace Shrooms.Premium.Tests.DomainService.TimeRegistration
             Db.SaveChanges(false);
 
             Permissions = Substitute.For<IPermissionService>();
-            Permissions.UserHasPermissionAsync(Arg.Any<UserAndOrganizationDto>(), BasicPermissions.EmployeeList).Returns(true);
+            Permissions.UserHasPermissionAsync(Arg.Any<UserAndOrganizationDto>(), BasicPermissions.EmployeeList, Arg.Any<CancellationToken>()).Returns(true);
             Permissions.OnlyUsersWithPermission(Arg.Any<string>()).Returns(user => true);
             Holidays = Substitute.For<IHolidayService>();
             Holidays.GetAsync(Arg.Any<DateTime?>(), Arg.Any<DateTime?>()).Returns(new List<Holiday>());
