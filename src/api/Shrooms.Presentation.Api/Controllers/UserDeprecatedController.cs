@@ -2,6 +2,7 @@
 using System.Collections.Generic;
 using System.Linq;
 using System.Net;
+using System.Threading;
 using System.Threading.Tasks;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -300,11 +301,11 @@ namespace Shrooms.Presentation.Api.Controllers
         [Route("GetDetails/{id}")]
         [PermissionAuthorize(Permission = BasicPermissions.ApplicationUser, OwnUserIdParameter = "id")]
         [ProducesResponseType(typeof(ApplicationUserDetailsViewModel), StatusCodes.Status200OK)]
-        public async Task<IActionResult> GetDetails(string id)
+        public async Task<IActionResult> GetDetails(string id, CancellationToken cancellationToken = default)
         {
             var user = await _applicationUserRepository
                 .Get(u => u.Id == id, includeProperties: WebApiConstants.PropertiesForUserDetails)
-                .FirstOrDefaultAsync();
+                .FirstOrDefaultAsync(cancellationToken);
 
             if (user == null)
             {
@@ -318,8 +319,11 @@ namespace Shrooms.Presentation.Api.Controllers
 
             // Working hours belong to job info, which only applies to people on the employee list
             // and to new users who are not confirmed yet.
-            if (!(await _permissionService.GetUserPermissionsAsync(user.Id, user.OrganizationId)).Contains(BasicPermissions.EmployeeList)
-                && !await _userManager.IsInRoleAsync(user, Roles.NewUser))
+            if (!(await _permissionService.GetUserPermissionsAsync(user.Id, user.OrganizationId, cancellationToken)).Contains(BasicPermissions.EmployeeList)
+                && !await _applicationUserRepository
+                    .Get(u => u.Id == user.Id)
+                    .Where(_roleService.OnlyUsersWithRoleName(Roles.NewUser))
+                    .AnyAsync(cancellationToken))
             {
                 model.WorkingHours = null;
             }
@@ -327,7 +331,7 @@ namespace Shrooms.Presentation.Api.Controllers
             // One permanent desk per person, enforced by SeatService.
             var permanentSeat = await _seatRepository
                 .Get(s => s.OwnerId == user.Id && s.Type == SeatType.Permanent, includeProperties: "Room,Room.Floor,Room.Floor.Office")
-                .FirstOrDefaultAsync();
+                .FirstOrDefaultAsync(cancellationToken);
             model.PermanentSeat = _mapper.Map<PermanentSeatViewModel>(permanentSeat);
 
             await InfoWithAdditionalPermissionsAsync(user, model);
