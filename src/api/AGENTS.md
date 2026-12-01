@@ -47,7 +47,7 @@ To list only users who hold a permission, add `PermissionService.OnlyUsersWithPe
 
 - request their own vacations (`POST` and `PUT Vacations/Requests` carry the permission);
 - keep their own time table and overtime. Every time registration action on the caller's own record goes through `TimeRegistrationSupport.ThrowIfNotEmployeeAsync`, either through `ResolveAsync` or called directly;
-- appear in time registration's employee lists (`EmployeeIdsAsync`, a manager's team), and so get the month-end "submit your time" reminder;
+- appear in time registration's employee lists (`EmployeeIdsAsync`, a manager's team), and so get the month-end "submit your time" reminder. Someone off the list still appears in a month they logged time in (`LoggedEmployeeIdsAsync`), so their months stay reviewable after a role change;
 - save job info and show working hours on their profile. New users who are not confirmed yet (`NewUser` role) can too, so they can fill in their profile.
 
 A manager without it still manages their reports: team vacations, team time tables, overtime review, and the "approve your team's time" reminder.

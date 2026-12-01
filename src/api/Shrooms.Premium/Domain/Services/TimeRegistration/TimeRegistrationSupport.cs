@@ -369,6 +369,22 @@ namespace Shrooms.Premium.Domain.Services.TimeRegistration
                 .ToListAsync();
         }
 
+        public async Task<IReadOnlyList<string>> LoggedEmployeeIdsAsync(int organizationId, DateTime month, string managerId = null)
+        {
+            var last = TimeMonth.LastDay(month);
+            var logged = _entries
+                .Where(entry => entry.OrganizationId == organizationId && entry.Date >= month && entry.Date <= last)
+                .Select(entry => entry.UserId);
+
+            return await _users
+                .AsNoTracking()
+                .Where(user => user.OrganizationId == organizationId
+                               && (managerId == null || user.ManagerId == managerId)
+                               && logged.Contains(user.Id))
+                .Select(user => user.Id)
+                .ToListAsync();
+        }
+
         public async Task<IReadOnlyList<string>> ProjectMemberIdsAsync(int organizationId)
         {
             var members = await _members

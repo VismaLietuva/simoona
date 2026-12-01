@@ -278,14 +278,17 @@ namespace Shrooms.Premium.Domain.Services.TimeRegistration
                 .Where(_permissionService.OnlyUsersWithPermission(BasicPermissions.EmployeeList))
                 .Select(user => user.Id)
                 .ToListAsync();
+            ids.AddRange(await _support.LoggedEmployeeIdsAsync(userOrg.OrganizationId, month, userOrg.UserId));
             ids.AddRange(await _support.FormerEmployeeIdsAsync(userOrg.OrganizationId, month, userOrg.UserId));
-            return ids;
+            return ids.Distinct(StringComparer.OrdinalIgnoreCase).ToList();
         }
 
         private async Task<List<string>> OtherEmployeeIdsAsync(UserAndOrganizationDto userOrg, DateTime month)
         {
             return (await _support.EmployeeIdsAsync(userOrg.OrganizationId))
+                .Concat(await _support.LoggedEmployeeIdsAsync(userOrg.OrganizationId, month))
                 .Concat(await _support.FormerEmployeeIdsAsync(userOrg.OrganizationId, month))
+                .Distinct(StringComparer.OrdinalIgnoreCase)
                 .Where(id => !TimeRegistrationRules.SameUser(id, userOrg.UserId))
                 .ToList();
         }

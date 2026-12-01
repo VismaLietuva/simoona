@@ -55,6 +55,12 @@ namespace Shrooms.Premium.Domain.Services.TimeRegistration
 
         Task<IReadOnlyList<string>> FormerEmployeeIdsAsync(int organizationId, DateTime month, string managerId = null);
 
+        /// <summary>
+        /// Current users who logged time in the month, on the employee list or not, so a month
+        /// stays reviewable after someone's role drops <c>EMPLOYEELIST_BASIC</c>.
+        /// </summary>
+        Task<IReadOnlyList<string>> LoggedEmployeeIdsAsync(int organizationId, DateTime month, string managerId = null);
+
         Task<IReadOnlyList<string>> ProjectMemberIdsAsync(int organizationId);
     }
 }
