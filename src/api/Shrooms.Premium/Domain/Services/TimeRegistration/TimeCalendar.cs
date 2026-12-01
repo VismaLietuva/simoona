@@ -11,10 +11,12 @@ namespace Shrooms.Premium.Domain.Services.TimeRegistration
             IReadOnlyDictionary<DateTime, string> holidays,
             IReadOnlyDictionary<DateTime, TimeAbsence> absences,
             int dailyMinutes,
-            DateTime? employedFrom = null)
+            DateTime? employedFrom = null,
+            DateTime? employedUntil = null)
         {
             Month = month;
             EmployedFrom = employedFrom?.Date;
+            EmployedUntil = employedUntil?.Date;
             Days = TimeMonth.Days(month);
             Holidays = holidays;
             Absences = absences;
@@ -33,9 +35,14 @@ namespace Shrooms.Premium.Domain.Services.TimeRegistration
 
         public DateTime? EmployedFrom { get; }
 
+        public DateTime? EmployedUntil { get; }
+
         public bool IsWorkingDay(DateTime day)
         {
-            return !TimeMonth.IsWeekend(day) && !Holidays.ContainsKey(day) && (EmployedFrom == null || day >= EmployedFrom);
+            return !TimeMonth.IsWeekend(day)
+                   && !Holidays.ContainsKey(day)
+                   && (EmployedFrom == null || day >= EmployedFrom)
+                   && (EmployedUntil == null || day <= EmployedUntil);
         }
 
         public int ExpectedMinutes(DateTime day)
