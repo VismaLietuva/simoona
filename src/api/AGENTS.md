@@ -41,6 +41,17 @@ To list only users who hold a permission, add `PermissionService.OnlyUsersWithPe
 - **When the id is in the body,** the attribute cannot see it. Check "the user themself or an `APPLICATIONUSER_ADMINISTRATION` holder" in the action, as `PutPersonalInfo` (`CanAccessAsync`), `PutJobInfo`, `PutOfficeInfo` and `PutExams` do, and leave the basic-permission attribute off.
 - **Endpoints that only read or change the signed-in user** (`User/GeneralSettings`, `User/Notifications`, `User/Logins`) take the user from the token and need only `[Authorize]`.
 
+### The employee list
+
+`EMPLOYEELIST_BASIC` marks the people on the employee list. Only they:
+
+- request their own vacations (`POST` and `PUT Vacations/Requests` carry the permission);
+- keep their own time table and overtime. Every time registration action on the caller's own record goes through `TimeRegistrationSupport.ThrowIfNotEmployeeAsync`, either through `ResolveAsync` or called directly;
+- appear in time registration's employee lists (`EmployeeIdsAsync`, a manager's team), and so get the month-end "submit your time" reminder;
+- save job info and show working hours on their profile. New users who are not confirmed yet (`NewUser` role) can too, so they can fill in their profile.
+
+A manager without it still manages their reports: team vacations, team time tables, overtime review, and the "approve your team's time" reminder.
+
 ### Organization filter
 
 `EfRepository` scopes `IOrganization` entities to the signed-in user's `OrganizationId` claim, and falls back to the `DefaultOrganizationId` setting only when there is no request user (background work). One local API serves tenants whose organizations have different ids, so do not filter request data by `DefaultOrganizationId`.
