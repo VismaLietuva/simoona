@@ -17,6 +17,12 @@ namespace Shrooms.Premium.Domain.Services.TimeRegistration
 
         Task<TimeActor> ResolveAsync(UserAndOrganizationDto viewer, string employeeId);
 
+        /// <summary>
+        /// Only people on the employee list keep a time table of their own. A manager whose role leaves
+        /// the employee list out still manages their reports.
+        /// </summary>
+        Task ThrowIfNotEmployeeAsync(UserAndOrganizationDto viewer);
+
         Task<DateTime> TodayAsync(int organizationId);
 
         Task<IReadOnlyDictionary<DateTime, string>> HolidaysAsync(DateTime month);

@@ -81,6 +81,8 @@ namespace Shrooms.Premium.Tests.DomainService.TimeRegistration
             Db.SaveChanges(false);
 
             Permissions = Substitute.For<IPermissionService>();
+            Permissions.UserHasPermissionAsync(Arg.Any<UserAndOrganizationDto>(), BasicPermissions.EmployeeList).Returns(true);
+            Permissions.OnlyUsersWithPermission(Arg.Any<string>()).Returns(user => true);
             Holidays = Substitute.For<IHolidayService>();
             Holidays.GetAsync(Arg.Any<DateTime?>(), Arg.Any<DateTime?>()).Returns(new List<Holiday>());
             Clock = Substitute.For<ISystemClock>();
