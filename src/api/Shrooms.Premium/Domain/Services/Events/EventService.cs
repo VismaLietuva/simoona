@@ -133,7 +133,7 @@ namespace Shrooms.Premium.Domain.Services.Events
             return @event;
         }
 
-        // Five flat queries instead of one nested split projection. The nested version loaded every
+        // Flat queries instead of one nested split projection. The nested version loaded every
         // participant (name, picture, comment) once per option it picked plus once for the full list,
         // and only then dropped what a caller without EventUsers may not see. Here the permission
         // decides which participant rows are read at all, each visible participant is read once, and
