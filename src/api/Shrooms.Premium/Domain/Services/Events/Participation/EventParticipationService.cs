@@ -211,6 +211,11 @@ namespace Shrooms.Premium.Domain.Services.Events.Participation
 
                 await AddParticipantWithStatusAsync(updateAttendStatusDto.UserId, status, updateAttendStatusDto.AttendComment, @event, chosenOptionsToSave);
 
+                if (!wasWaitlisted && status == AttendingStatus.Waitlisted)
+                {
+                    await SubscribeToEventWallAsync(@event.ResponsibleUserId, updateAttendStatusDto.UserId, @event.WallId);
+                }
+
                 await _uow.SaveChangesAsync(false);
 
                 if (wasAttending && updateAttendStatusDto.AttendStatus != AttendingStatus.Attending)
@@ -865,6 +870,31 @@ namespace Shrooms.Premium.Domain.Services.Events.Participation
             await _wallService.JoinOrLeaveWallAsync(wallId, wallParticipantId, wallParticipantId, userOrg.OrganizationId, true);
         }
 
+        // The waitlist adds and removes members idempotently, so the wall stays right whichever way the user reached the queue.
+        private async Task SubscribeToEventWallAsync(string responsibleUserId, string userId, int wallId)
+        {
+            if (responsibleUserId == userId)
+            {
+                return;
+            }
+
+            await _wallService.AddMemberToWallsAsync(userId, new List<int> { wallId });
+        }
+
+        private async Task LeaveEventWallAsync(EventParticipant participant, Event @event, UserAndOrganizationDto userOrg)
+        {
+            if (participant.AttendStatus != (int)AttendingStatus.Waitlisted)
+            {
+                await JoinOrLeaveEventWallAsync(@event.ResponsibleUserId, participant.ApplicationUserId, @event.WallId, userOrg);
+                return;
+            }
+
+            if (@event.ResponsibleUserId != participant.ApplicationUserId)
+            {
+                await _wallService.RemoveMemberFromWallAsync(participant.ApplicationUserId, @event.WallId);
+            }
+        }
+
         private async Task RemoveParticipantAsync(EventParticipant participant, Event @event, UserAndOrganizationDto userOrg)
         {
             var timestamp = DateTime.UtcNow;
@@ -873,7 +903,7 @@ namespace Shrooms.Premium.Domain.Services.Events.Participation
 
             await _uow.SaveChangesAsync(false);
 
-            await JoinOrLeaveEventWallAsync(@event.ResponsibleUserId, participant.ApplicationUserId, @event.WallId, userOrg);
+            await LeaveEventWallAsync(participant, @event, userOrg);
 
             _eventParticipantsDbSet.Remove(participant);
 
@@ -897,7 +927,7 @@ namespace Shrooms.Premium.Domain.Services.Events.Participation
         {
             foreach (var participant in filteredParticipants)
             {
-                await JoinOrLeaveEventWallAsync(@event.ResponsibleUserId, participant.ApplicationUserId, @event.WallId, userOrg);
+                await LeaveEventWallAsync(participant, @event, userOrg);
             }
         }
 
@@ -1291,11 +1321,13 @@ namespace Shrooms.Premium.Domain.Services.Events.Participation
         {
             var wasWaitlisted = await CreateParticipantAsync(userId, eventDto.Id, eventDto.SelectedOptions, joinDto.AttendStatus);
 
-            // The wall call is a toggle, and joining the queue already put this user on the wall.
-            if (!wasWaitlisted)
+            if (wasWaitlisted)
             {
-                await JoinOrLeaveEventWallAsync(eventDto.ResponsibleUserId, userId, eventDto.WallId, joinDto);
+                await SubscribeToEventWallAsync(eventDto.ResponsibleUserId, userId, eventDto.WallId);
+                return;
             }
+
+            await JoinOrLeaveEventWallAsync(eventDto.ResponsibleUserId, userId, eventDto.WallId, joinDto);
         }
 
         private sealed class WaitlistPromotion

@@ -775,6 +775,98 @@ namespace Shrooms.Premium.Tests.DomainService.EventServices
         }
 
         [Test]
+        public async Task Should_Subscribe_A_Maybe_User_To_The_Event_Wall_When_A_Status_Change_Queues_Them()
+        {
+            var eventGuid = MockFullEvent(hasWaitlist: true, maybeUserId: "testUserId");
+
+            await _sut.UpdateAttendStatusAsync(UpdateDto(eventGuid, AttendingStatus.Attending));
+
+            Assert.That(StatusOf("testUserId"), Is.EqualTo(AttendingStatus.Waitlisted));
+            await _wallService.Received(1).AddMemberToWallsAsync("testUserId", Arg.Any<List<int>>());
+            await _wallService.DidNotReceiveWithAnyArgs().JoinOrLeaveWallAsync(default, default, default, default, default);
+        }
+
+        [Test]
+        public async Task Should_Not_Touch_The_Wall_When_A_Status_Change_Does_Not_Queue()
+        {
+            var eventGuid = MockFullEvent(hasWaitlist: true, maxParticipants: 2, maybeUserId: "testUserId");
+
+            await _sut.UpdateAttendStatusAsync(UpdateDto(eventGuid, AttendingStatus.Attending));
+
+            await _wallService.DidNotReceiveWithAnyArgs().AddMemberToWallsAsync(default, default);
+        }
+
+        [Test]
+        public async Task Should_Subscribe_A_First_Time_Queue_Entry_To_The_Event_Wall_Exactly_Once()
+        {
+            var eventGuid = MockFullEvent(hasWaitlist: true);
+            MockUsers();
+
+            await _sut.JoinAsync(JoinDto(eventGuid));
+
+            await _wallService.Received(1).JoinOrLeaveWallAsync(Arg.Any<int>(), "testUserId", "testUserId", 2, true);
+            await _wallService.DidNotReceiveWithAnyArgs().AddMemberToWallsAsync(default, default);
+        }
+
+        [TestCase(AttendingStatus.Attending, 1)]
+        [TestCase(AttendingStatus.Attending, 2)]
+        [TestCase(AttendingStatus.AttendingVirtually, 1)]
+        public async Task Should_Make_Sure_A_Queued_User_Stays_On_The_Wall_When_They_Join_Again(AttendingStatus requested, int maxParticipants)
+        {
+            var eventGuid = MockFullEvent(hasWaitlist: true, maxParticipants: maxParticipants, maxVirtualParticipants: 5, queuedUserId: "testUserId", queuedAt: DateTime.Parse("2016-03-20"));
+            MockUsers();
+            var joinDto = JoinDto(eventGuid);
+            joinDto.AttendStatus = requested;
+
+            await _sut.JoinAsync(joinDto);
+
+            await _wallService.Received(1).AddMemberToWallsAsync("testUserId", Arg.Any<List<int>>());
+            await _wallService.DidNotReceiveWithAnyArgs().JoinOrLeaveWallAsync(default, default, default, default, default);
+        }
+
+        [Test]
+        public async Task Should_Take_A_Queued_User_Off_The_Wall_Without_A_Toggle_When_They_Leave()
+        {
+            var eventGuid = MockWaitlistEvent(1, Start,
+                ("going", AttendingStatus.Attending, null),
+                ("first", AttendingStatus.Waitlisted, DateTime.Parse("2016-03-20")));
+
+            await _sut.LeaveAsync(eventGuid, new UserAndOrganizationDto { UserId = "first", OrganizationId = 2 }, string.Empty);
+
+            await _wallService.Received(1).RemoveMemberFromWallAsync("first", Arg.Any<int>());
+            await _wallService.DidNotReceiveWithAnyArgs().JoinOrLeaveWallAsync(default, default, default, default, default);
+        }
+
+        [Test]
+        public async Task Should_Take_A_Queued_User_Off_The_Wall_Without_A_Toggle_When_They_Are_Expelled()
+        {
+            var eventGuid = MockWaitlistEvent(1, Start,
+                ("going", AttendingStatus.Attending, null),
+                ("first", AttendingStatus.Waitlisted, DateTime.Parse("2016-03-20")));
+            _permissionService.UserHasPermissionAsync(Arg.Any<UserAndOrganizationDto>(), AdministrationPermissions.Event).Returns(true);
+
+            await _sut.ExpelAsync(eventGuid, new UserAndOrganizationDto { UserId = "host", OrganizationId = 2 }, "first");
+
+            await _wallService.Received(1).RemoveMemberFromWallAsync("first", Arg.Any<int>());
+            await _wallService.DidNotReceiveWithAnyArgs().JoinOrLeaveWallAsync(default, default, default, default, default);
+        }
+
+        [Test]
+        public async Task Should_Take_Queued_Users_Off_The_Wall_Without_A_Toggle_When_The_Host_Resets_The_In_Person_List()
+        {
+            MockWaitlistEvent(1, Start,
+                ("going", AttendingStatus.Attending, null),
+                ("queued", AttendingStatus.Waitlisted, DateTime.Parse("2016-03-20")));
+            _permissionService.UserHasPermissionAsync(Arg.Any<UserAndOrganizationDto>(), AdministrationPermissions.Event).Returns(true);
+
+            await _sut.ResetAttendeesAsync(_event, new UserAndOrganizationDto { UserId = "host", OrganizationId = 2 });
+
+            await _wallService.Received(1).RemoveMemberFromWallAsync("queued", Arg.Any<int>());
+            await _wallService.Received(1).JoinOrLeaveWallAsync(Arg.Any<int>(), "going", "going", 2, true);
+            await _wallService.DidNotReceive().JoinOrLeaveWallAsync(Arg.Any<int>(), "queued", Arg.Any<string>(), Arg.Any<int>(), Arg.Any<bool>());
+        }
+
+        [Test]
         public async Task Should_Join_The_Event_Wall_On_A_First_Time_Join()
         {
             var eventGuid = MockFullEvent(hasWaitlist: true, maxParticipants: 2);
