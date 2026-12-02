@@ -427,6 +427,10 @@ namespace Shrooms.Domain.Services.Polls
             {
                 await _uow.SaveChangesAsync(dto.UserId);
             }
+            catch (DbUpdateConcurrencyException) when (isRevote)
+            {
+                throw new ArgumentException("Your vote was just changed somewhere else. Reload the poll and try again.");
+            }
             catch (DbUpdateException e) when (IsUniqueViolation(e))
             {
                 throw new ArgumentException("You have already voted in this poll.");

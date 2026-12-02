@@ -266,6 +266,35 @@ namespace Shrooms.Tests.DomainService
             });
         }
 
+        [Test]
+        public async Task Should_Let_The_Owner_Allow_Vote_Changes_After_Voting_Has_Started()
+        {
+            var poll = await AddPollAsync(isAnonymous: false);
+            await _pollService.VoteAsync(BuildVote(poll));
+
+            var update = BuildUpdate(poll, null, null);
+            update.AllowVoteChange = true;
+            await _pollService.UpdateAsync(update, canManage: true);
+
+            await _pollService.VoteAsync(BuildVote(poll, poll.Questions.First().Options.Last().Id));
+
+            var saved = await _dbContext.Set<Poll>().SingleAsync(entity => entity.Id == poll.Id);
+            Assert.That(saved.AllowVoteChange, Is.True);
+        }
+
+        [Test]
+        public async Task Should_Not_Allow_Vote_Changes_When_An_Anonymous_Poll_Is_Updated()
+        {
+            var poll = await AddPollAsync(isAnonymous: true);
+
+            var update = BuildUpdate(poll, null, null);
+            update.AllowVoteChange = true;
+            await _pollService.UpdateAsync(update, canManage: true);
+
+            var saved = await _dbContext.Set<Poll>().SingleAsync(entity => entity.Id == poll.Id);
+            Assert.That(saved.AllowVoteChange, Is.False);
+        }
+
         private static UpdatePollDto BuildUpdate(Poll poll, string urlA, string urlB)
         {
             return new UpdatePollDto
