@@ -117,6 +117,63 @@ namespace Shrooms.Tests.DomainService
         }
 
         [Test]
+        public async Task Should_Replace_The_Previous_Answers_When_The_Poll_Allows_Vote_Changes()
+        {
+            var poll = await AddPollAsync(isAnonymous: false, allowVoteChange: true);
+            var question = poll.Questions.First();
+            var optionB = question.Options.Last();
+
+            await _pollService.VoteAsync(BuildVote(poll));
+            await _pollService.VoteAsync(BuildVote(poll, optionB.Id));
+
+            var answers = await _dbContext.Set<PollAnswer>().Where(a => a.PollId == poll.Id).ToListAsync();
+            var participants = await _dbContext.Set<PollParticipant>().CountAsync(p => p.PollId == poll.Id);
+
+            Assert.That(answers.Select(answer => answer.PollOptionId), Is.EqualTo(new[] { optionB.Id }));
+            Assert.That(participants, Is.EqualTo(1));
+            await _wallService.Received(1).AddMemberToWallsAsync(Voter, Arg.Any<List<int>>());
+        }
+
+        [Test]
+        public void Should_Reject_A_Second_Vote_On_An_Anonymous_Poll_Even_When_Vote_Changes_Are_Allowed()
+        {
+            var poll = AddPollAsync(isAnonymous: true, allowVoteChange: true).GetAwaiter().GetResult();
+
+            _pollService.VoteAsync(BuildVote(poll)).GetAwaiter().GetResult();
+
+            Assert.ThrowsAsync<ArgumentException>(async () => await _pollService.VoteAsync(BuildVote(poll)));
+        }
+
+        [Test]
+        public async Task Should_Not_Allow_Vote_Changes_On_An_Anonymous_Poll()
+        {
+            var created = await _pollService.CreateAsync(new CreatePollDto
+            {
+                Title = "Title",
+                IsAnonymous = true,
+                AllowVoteChange = true,
+                Deadline = DateTime.UtcNow.AddDays(1),
+                Publish = true,
+                UserId = "author",
+                OrganizationId = 1,
+                Questions = new List<CreatePollQuestionDto>
+                {
+                    new CreatePollQuestionDto
+                    {
+                        Text = "Question",
+                        Options = new List<CreatePollOptionDto>
+                        {
+                            new CreatePollOptionDto { Text = "A" },
+                            new CreatePollOptionDto { Text = "B" }
+                        }
+                    }
+                }
+            }, canManage: true);
+
+            Assert.That(created.AllowVoteChange, Is.False);
+        }
+
+        [Test]
         public async Task Should_Rename_The_Wall_When_The_Poll_Is_Renamed()
         {
             var poll = await AddPollAsync(isAnonymous: false);
@@ -243,7 +300,7 @@ namespace Shrooms.Tests.DomainService
                 .ToListAsync();
         }
 
-        private async Task<Poll> AddPollAsync(bool isAnonymous)
+        private async Task<Poll> AddPollAsync(bool isAnonymous, bool allowVoteChange = false)
         {
             var wall = new Wall
             {
@@ -261,6 +318,7 @@ namespace Shrooms.Tests.DomainService
                 OrganizationId = 1,
                 Title = "Title",
                 IsAnonymous = isAnonymous,
+                AllowVoteChange = allowVoteChange,
                 Deadline = DateTime.UtcNow.AddDays(1),
                 State = PollState.Published,
                 WallId = wall.Id,
@@ -286,7 +344,7 @@ namespace Shrooms.Tests.DomainService
             return poll;
         }
 
-        private static PollVoteDto BuildVote(Poll poll)
+        private static PollVoteDto BuildVote(Poll poll, int? optionId = null)
         {
             var question = poll.Questions.First();
 
@@ -300,7 +358,7 @@ namespace Shrooms.Tests.DomainService
                     new PollQuestionAnswerDto
                     {
                         QuestionId = question.Id,
-                        OptionIds = new List<int> { question.Options.First().Id }
+                        OptionIds = new List<int> { optionId ?? question.Options.First().Id }
                     }
                 }
             };
