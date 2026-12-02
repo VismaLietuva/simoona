@@ -38,7 +38,7 @@ namespace Shrooms.Premium.Domain.DomainServiceValidators.Events
         void CheckIfCreatingEventHasInsufficientOptions(int maxChoices, int optionsCount);
         void CheckIfUserHasPermission(string userId, string responsibleUserId, bool isAdmin);
         void CheckIfUserHasPermissionToPin(bool newPinStatus, bool currentPinStatus, bool isAdmin);
-        void CheckIfRegistrationDeadlineExceedsStartDate(DateTime registrationDeadline, DateTime startDate);
+        void CheckIfRegistrationDeadlineExceedsEndDate(DateTime registrationDeadline, DateTime endDate);
         void CheckIfProvidedOptionsAreValid(IEnumerable<int> providedOptionsCount, IEnumerable<EventOption> foundOptionsCount);
         void CheckIfEventHasParticipants(IEnumerable<EventParticipantDto> eventParticipants);
         void CheckIfUserParticipatesInEvent(string userId, IEnumerable<EventParticipantAttendDto> participants);

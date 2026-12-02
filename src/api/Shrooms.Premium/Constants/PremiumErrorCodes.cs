@@ -22,7 +22,7 @@
         public const string EventJoinStartDateHasPassedCode = "213";
         public const string EventCannotJoinMultipleSingleJoinEventsCode = "214";
         public const string EventNoSuchOptionsCode = "215";
-        public const string EventRegistrationDeadlineGreaterThanStartDateCode = "216";
+        public const string EventRegistrationDeadlineGreaterThanEndDateCode = "216";
         public const string EventRegistrationDeadlineIsExpired = "217";
         public const string EventJoinUserDoesNotExists = "218";
         public const string EventOptionsCantDuplicate = "219";
