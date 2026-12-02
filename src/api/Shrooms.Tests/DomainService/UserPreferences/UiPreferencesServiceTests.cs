@@ -49,6 +49,45 @@ namespace Shrooms.Tests.DomainService.UserPreferences
             Assert.That(preferences.Theme, Is.Null);
             Assert.That(preferences.Locale, Is.Null);
             Assert.That(preferences.KudosCelebration, Is.Null);
+            Assert.That(preferences.SeasonalThemesByDefault, Is.Null);
+            Assert.That(preferences.SeasonalThemeSeen, Is.Null);
+            Assert.That(preferences.SeasonalThemeKept, Is.Null);
+        }
+
+        [Test]
+        public async Task SaveAsync_SeasonalThemeAnswer_IsReadBack()
+        {
+            await _sut.SaveAsync(new UiPreferencesDto { SeasonalThemeSeen = "halloween-2026", SeasonalThemeKept = false }, UserOrg());
+
+            var preferences = await _sut.GetAsync(UserOrg());
+            Assert.That(preferences.SeasonalThemeSeen, Is.EqualTo("halloween-2026"));
+            Assert.That(preferences.SeasonalThemeKept, Is.False);
+            Assert.That(preferences.SeasonalThemesByDefault, Is.Null);
+            Assert.That(_user.Settings.Preferences, Is.EqualTo("{\"seasonalThemeSeen\":\"halloween-2026\",\"seasonalThemeKept\":false}"));
+        }
+
+        [Test]
+        public async Task SaveAsync_SeasonalThemesByDefault_KeepsTheOtherValues()
+        {
+            await _sut.SaveAsync(new UiPreferencesDto { Theme = "dark", SeasonalThemeSeen = "furious-2026", SeasonalThemeKept = true }, UserOrg());
+
+            await _sut.SaveAsync(new UiPreferencesDto { SeasonalThemesByDefault = false }, UserOrg());
+
+            var preferences = await _sut.GetAsync(UserOrg());
+            Assert.That(preferences.SeasonalThemesByDefault, Is.False);
+            Assert.That(preferences.SeasonalThemeSeen, Is.EqualTo("furious-2026"));
+            Assert.That(preferences.SeasonalThemeKept, Is.True);
+            Assert.That(preferences.Theme, Is.EqualTo("dark"));
+        }
+
+        [TestCase("")]
+        [TestCase("Halloween-2026")]
+        [TestCase("halloween 2026")]
+        [TestCase("halloween-2026\n")]
+        [TestCase("2026-halloween")]
+        public void SaveAsync_NotShapedLikeASeason_Throws(string season)
+        {
+            AssertInvalid(new UiPreferencesDto { SeasonalThemeSeen = season });
         }
 
         [TestCase(true, "{\"kudosCelebration\":true}")]
@@ -217,6 +256,7 @@ namespace Shrooms.Tests.DomainService.UserPreferences
         {
             AssertInvalid(new UiPreferencesDto { Theme = new string('a', UiPreferencesService.MaxThemeLength + 1) });
             AssertInvalid(new UiPreferencesDto { Locale = "en" + string.Concat(System.Linq.Enumerable.Repeat("-abcdefgh", 4)) });
+            AssertInvalid(new UiPreferencesDto { SeasonalThemeSeen = new string('a', UiPreferencesService.MaxSeasonLength + 1) });
         }
 
         [Test]
