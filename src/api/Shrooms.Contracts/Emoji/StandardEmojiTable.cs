@@ -1,4 +1,5 @@
 using System.Text.Json;
+using System.Text.RegularExpressions;
 
 namespace Shrooms.Contracts.Emoji
 {
@@ -6,7 +7,11 @@ namespace Shrooms.Contracts.Emoji
     {
         public const string ResourceName = "Shrooms.Contracts.emoji-shortcodes.json";
 
+        public const string SkinTonePattern = "skin-tone-([2-6])";
+
         private static readonly Lazy<Dictionary<string, string[]>> Table = new(Load);
+
+        private static readonly Regex SkinToneName = new($"^{SkinTonePattern}$", RegexOptions.Compiled);
 
         public static int Count => Table.Value.Count;
 
@@ -15,6 +20,11 @@ namespace Shrooms.Contracts.Emoji
             var found = Table.Value.TryGetValue(name, out var value);
             variants = value;
             return found;
+        }
+
+        public static bool IsSkinToneName(string name)
+        {
+            return SkinToneName.IsMatch(name);
         }
 
         private static Dictionary<string, string[]> Load()

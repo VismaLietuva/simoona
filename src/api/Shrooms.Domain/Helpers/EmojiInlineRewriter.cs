@@ -15,7 +15,7 @@ namespace Shrooms.Domain.Helpers
         [GeneratedRegex(@":([a-z0-9_+-]{1,60}):")]
         private static partial Regex Token();
 
-        [GeneratedRegex(@"\G:skin-tone-([2-6]):")]
+        [GeneratedRegex(@"\G:" + StandardEmojiTable.SkinTonePattern + ":")]
         private static partial Regex Tone();
 
         private readonly record struct Leaf(LiteralInline Scan, string Text)

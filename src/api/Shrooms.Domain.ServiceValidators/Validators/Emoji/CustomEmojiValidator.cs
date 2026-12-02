@@ -15,7 +15,6 @@ namespace Shrooms.Domain.ServiceValidators.Validators.Emoji
     public class CustomEmojiValidator : ICustomEmojiValidator
     {
         private static readonly Regex NameRegex = new(ValidationConstants.CustomEmojiNameRegexPattern, RegexOptions.Compiled);
-        private static readonly Regex SkinToneNameRegex = new("^skin-tone-[2-6]$", RegexOptions.Compiled);
 
         private readonly DbSet<CustomEmoji> _customEmojisDbSet;
 
@@ -34,7 +33,7 @@ namespace Shrooms.Domain.ServiceValidators.Validators.Emoji
 
         public void CheckNameIsNotStandardEmoji(string name)
         {
-            if (StandardEmojiTable.TryGet(name, out _) || SkinToneNameRegex.IsMatch(name))
+            if (StandardEmojiTable.TryGet(name, out _) || StandardEmojiTable.IsSkinToneName(name))
             {
                 throw new ValidationException(ErrorCodes.DuplicatesIntolerable, "That name is already used by a standard emoji");
             }
