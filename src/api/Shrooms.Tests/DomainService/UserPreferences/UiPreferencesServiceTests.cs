@@ -34,7 +34,7 @@ namespace Shrooms.Tests.DomainService.UserPreferences
             _uow.MockDbSetForAsync(new List<ApplicationUser>
             {
                 _user,
-                new ApplicationUser { Id = "someone-else", OrganizationId = OrganizationId, Settings = new UserSettings { Preferences = "{\"theme\":\"dark\",\"locale\":\"lt\"}" } }
+                new ApplicationUser { Id = "someone-else", OrganizationId = OrganizationId, Settings = new UserSettings { CultureCode = "lt-LT", Preferences = "{\"theme\":\"dark\"}" } }
             });
 
             _sut = new UiPreferencesService(_uow);
@@ -96,6 +96,36 @@ namespace Shrooms.Tests.DomainService.UserPreferences
         }
 
         [Test]
+        public async Task SaveAsync_ThemeOrSwitch_LeavesTheCultureAlone()
+        {
+            _user.Settings.CultureCode = "lt-LT";
+
+            await _sut.SaveAsync(new UiPreferencesDto { Theme = "dark", KudosCelebration = false }, UserOrg());
+
+            Assert.That(_user.Settings.CultureCode, Is.EqualTo("lt-LT"));
+        }
+
+        [TestCase("en-US", "en")]
+        [TestCase("lt-LT", "lt")]
+        public async Task GetAsync_Locale_IsTheLanguageOfTheUsersCulture(string cultureCode, string expectedLocale)
+        {
+            // Set at registration or in the general settings, never through this service.
+            _user.Settings.CultureCode = cultureCode;
+
+            Assert.That((await _sut.GetAsync(UserOrg())).Locale, Is.EqualTo(expectedLocale));
+        }
+
+        [TestCase(null)]
+        [TestCase("")]
+        [TestCase("  ")]
+        public async Task GetAsync_UserWithoutACulture_HasNoLocale(string cultureCode)
+        {
+            _user.Settings.CultureCode = cultureCode;
+
+            Assert.That((await _sut.GetAsync(UserOrg())).Locale, Is.Null);
+        }
+
+        [Test]
         public async Task SaveAsync_OnlyOneValue_KeepsTheOther()
         {
             await _sut.SaveAsync(new UiPreferencesDto { Theme = "dark", Locale = "lt" }, UserOrg());
@@ -127,18 +157,30 @@ namespace Shrooms.Tests.DomainService.UserPreferences
 
             await _sut.SaveAsync(new UiPreferencesDto { Locale = "lt" }, UserOrg());
 
-            Assert.That(_user.Settings.Preferences, Is.EqualTo("{\"locale\":\"lt\"}"));
+            Assert.That(_user.Settings.CultureCode, Is.EqualTo("lt-LT"));
+            Assert.That(_user.Settings.Preferences, Is.Null);
         }
 
-        [TestCase("en")]
-        [TestCase("lt")]
-        [TestCase("en-GB")]
-        [TestCase("en-x-pirate")]
-        public async Task SaveAsync_LocaleShapedValue_IsSaved(string locale)
+        [TestCase("en", "en-US", "en")]
+        [TestCase("lt", "lt-LT", "lt")]
+        [TestCase("LT", "lt-LT", "lt")]
+        [TestCase("en-GB", "en-US", "en")]
+        [TestCase("en-x-pirate", "en-US", "en")]
+        public async Task SaveAsync_Locale_IsSavedAsTheSupportedCultureOfItsLanguage(string locale, string expectedCulture, string expectedLocale)
         {
             await _sut.SaveAsync(new UiPreferencesDto { Locale = locale }, UserOrg());
 
-            Assert.That((await _sut.GetAsync(UserOrg())).Locale, Is.EqualTo(locale));
+            Assert.That(_user.Settings.CultureCode, Is.EqualTo(expectedCulture));
+            Assert.That(_user.Settings.Preferences, Is.Null, "the language is not a section of the preferences document");
+            Assert.That((await _sut.GetAsync(UserOrg())).Locale, Is.EqualTo(expectedLocale));
+        }
+
+        [TestCase("de")]
+        [TestCase("fr-FR")]
+        [TestCase("zz")]
+        public void SaveAsync_LanguageTheBackendDoesNotSupport_Throws(string locale)
+        {
+            AssertInvalid(new UiPreferencesDto { Locale = locale });
         }
 
         [Test]
@@ -198,6 +240,7 @@ namespace Shrooms.Tests.DomainService.UserPreferences
             var ex = Assert.ThrowsAsync<ValidationException>(async () => await _sut.SaveAsync(preferences, UserOrg()));
 
             Assert.That(ex.ErrorCode, Is.EqualTo(ErrorCodes.UiPreferencesInvalid));
+            Assert.That(_user.Settings.CultureCode, Is.Null);
             Assert.That(_user.Settings.Preferences, Is.Null);
         }
 

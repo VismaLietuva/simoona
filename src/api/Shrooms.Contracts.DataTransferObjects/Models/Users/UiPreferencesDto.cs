@@ -9,6 +9,11 @@ namespace Shrooms.Contracts.DataTransferObjects.Models.Users
     {
         public string Theme { get; set; }
 
+        /// <summary>
+        /// The client's locale (<c>en</c>, <c>lt</c>). Stored as the user's
+        /// culture code, so when read it is the language of that culture: set
+        /// for every user who has a culture, picked in the client or not.
+        /// </summary>
         public string Locale { get; set; }
 
         public bool? KudosCelebration { get; set; }

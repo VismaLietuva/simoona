@@ -40,7 +40,7 @@ namespace Shrooms.Presentation.Api.Controllers
         /// <summary>
         /// Returns what the current user picked in the web client: theme, interface language and the kudos celebration switch.
         /// </summary>
-        /// <response code="200">The saved values; each is null when never saved</response>
+        /// <response code="200">The saved values. Theme and the switch are null when never saved; locale is the language of the user's culture</response>
         [HttpGet]
         [Route("UiPreferences")]
         [ProducesResponseType(typeof(UiPreferencesViewModel), StatusCodes.Status200OK)]
@@ -52,11 +52,11 @@ namespace Shrooms.Presentation.Api.Controllers
         }
 
         /// <summary>
-        /// Saves the theme, the interface language, the kudos celebration switch, or any of them together. A value left out stays as it was.
+        /// Saves the theme, the interface language, the kudos celebration switch, or any of them together. A value left out stays as it was. The language is saved as the user's culture, the same one GeneralSettings changes.
         /// </summary>
         /// <param name="preferences">The values to save</param>
         /// <response code="204">Preferences saved</response>
-        /// <response code="400">No value was sent, or the theme or locale is not shaped like one</response>
+        /// <response code="400">No value was sent, the theme is not shaped like one, or the locale is not a supported language</response>
         [HttpPut]
         [Route("UiPreferences")]
         [ProducesResponseType(StatusCodes.Status204NoContent)]

@@ -6,7 +6,7 @@ namespace Shrooms.Domain.Services.UserPreferences
     /// <summary>
     /// UserSettings.Preferences holds every per-user UI preference
     /// as one JSON object with a section per feature:
-    /// <c>{"widgets":[...],"sidebarFavorites":[...],"theme":"dark","locale":"lt","kudosCelebration":false}</c>.
+    /// <c>{"widgets":[...],"sidebarFavorites":[...],"theme":"dark","kudosCelebration":false}</c>.
     /// It started out as the bare widget array (in the old
     /// AspNetUsers.WallWidgetPreferences column), which is still read as
     /// the widgets section. Each feature reads and writes only its own section,
@@ -17,7 +17,6 @@ namespace Shrooms.Domain.Services.UserPreferences
         public const string WidgetsSection = "widgets";
         public const string SidebarFavoritesSection = "sidebarFavorites";
         public const string ThemeSection = "theme";
-        public const string LocaleSection = "locale";
         public const string KudosCelebrationSection = "kudosCelebration";
 
         /// <summary>
