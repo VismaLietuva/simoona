@@ -160,7 +160,7 @@ namespace Shrooms.Premium.Domain.Services.Email.Event
                 {
                     u.Id,
                     u.Email,
-                    u.TimeZone,
+                    TimeZone = u.Settings == null ? null : u.Settings.TimeZone,
                     WantsEmail = u.NotificationsSettings == null || u.NotificationsSettings.EventsEmailNotifications,
                     WantsApp = u.NotificationsSettings == null || u.NotificationsSettings.EventsAppNotifications
                 })

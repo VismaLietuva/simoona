@@ -13,4 +13,8 @@
     <PackageReference Include="X.PagedList" />
   </ItemGroup>
 
+  <ItemGroup>
+    <EmbeddedResource Include="Emoji\emoji-shortcodes.json" LogicalName="Shrooms.Contracts.emoji-shortcodes.json" />
+  </ItemGroup>
+
 </Project>

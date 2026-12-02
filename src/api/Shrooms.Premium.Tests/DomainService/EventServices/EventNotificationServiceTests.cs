@@ -180,7 +180,7 @@ namespace Shrooms.Premium.Tests.DomainService.EventServices
             // Arrange
             var eventId = Guid.NewGuid();
             var startDate = new DateTime(2026, 3, 17, 9, 30, 0, DateTimeKind.Utc);
-            ArrangeUsers(new ApplicationUser { Id = "u1", Email = "u1@email.com", TimeZone = "Europe/Vilnius", NotificationsSettings = null });
+            ArrangeUsers(new ApplicationUser { Id = "u1", Email = "u1@email.com", Settings = new UserSettings { TimeZone = "Europe/Vilnius" }, NotificationsSettings = null });
             var emails = ArrangeEmailCapture(out var templates);
             Notification notification = null;
             _notificationsDbSet.When(x => x.Add(Arg.Any<Notification>())).Do(call => notification = call.Arg<Notification>());
