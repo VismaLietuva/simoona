@@ -177,7 +177,7 @@ namespace Shrooms.Premium.Domain.Services.TimeRegistration
         public async Task<IEnumerable<TimeTeamMemberDto>> GetTeamAsync(string month, UserAndOrganizationDto userOrg)
         {
             var first = TimeMonth.Parse(month);
-            var ids = await DirectReportIdsAsync(userOrg);
+            var ids = await TeamIdsAsync(userOrg, first);
             return await MembersAsync(ids, first, userOrg.OrganizationId);
         }
 
@@ -186,9 +186,7 @@ namespace Shrooms.Premium.Domain.Services.TimeRegistration
             var first = TimeMonth.Parse(month);
             await ThrowIfNotAccountantAsync(userOrg);
 
-            var ids = (await _support.EmployeeIdsAsync(userOrg.OrganizationId))
-                .Where(id => !TimeRegistrationRules.SameUser(id, userOrg.UserId))
-                .ToList();
+            var ids = await OtherEmployeeIdsAsync(userOrg, first);
             return await MembersAsync(ids, first, userOrg.OrganizationId);
         }
 
@@ -210,7 +208,9 @@ namespace Shrooms.Premium.Domain.Services.TimeRegistration
 
         public async Task<TimeRegistrationOverviewDto> GetOverviewAsync(UserAndOrganizationDto userOrg)
         {
-            var reports = await DirectReportIdsAsync(userOrg);
+            var today = await _support.TodayAsync(userOrg.OrganizationId);
+            var month = TimeMonth.Of(today);
+            var reports = await TeamIdsAsync(userOrg, month);
             var overview = new TimeRegistrationOverviewDto
             {
                 CanManage = reports.Count > 0,
@@ -221,8 +221,6 @@ namespace Shrooms.Premium.Domain.Services.TimeRegistration
                     && !request.OrderedByManager)
             };
 
-            var today = await _support.TodayAsync(userOrg.OrganizationId);
-            var month = TimeMonth.Of(today);
             if (await _locks.AnyAsync(row => row.OrganizationId == userOrg.OrganizationId && row.Month == month))
             {
                 return overview;
@@ -237,9 +235,7 @@ namespace Shrooms.Premium.Domain.Services.TimeRegistration
 
             if (await _support.IsAccountantAsync(userOrg))
             {
-                var employees = (await _support.EmployeeIdsAsync(userOrg.OrganizationId))
-                    .Where(id => !TimeRegistrationRules.SameUser(id, userOrg.UserId))
-                    .ToList();
+                var employees = await OtherEmployeeIdsAsync(userOrg, month);
                 overview.AdministrateBadge = await NotApprovedAsync(employees, month, userOrg.OrganizationId);
             }
 
@@ -269,13 +265,23 @@ namespace Shrooms.Premium.Domain.Services.TimeRegistration
             return statuses.Values.Count(status => status != TimePeriodStatus.Approved);
         }
 
-        private async Task<List<string>> DirectReportIdsAsync(UserAndOrganizationDto userOrg)
+        private async Task<List<string>> TeamIdsAsync(UserAndOrganizationDto userOrg, DateTime month)
         {
-            return await _users
+            var ids = await _users
                 .AsNoTracking()
                 .Where(user => user.OrganizationId == userOrg.OrganizationId && user.ManagerId == userOrg.UserId)
                 .Select(user => user.Id)
                 .ToListAsync();
+            ids.AddRange(await _support.FormerEmployeeIdsAsync(userOrg.OrganizationId, month, userOrg.UserId));
+            return ids;
+        }
+
+        private async Task<List<string>> OtherEmployeeIdsAsync(UserAndOrganizationDto userOrg, DateTime month)
+        {
+            return (await _support.EmployeeIdsAsync(userOrg.OrganizationId))
+                .Concat(await _support.FormerEmployeeIdsAsync(userOrg.OrganizationId, month))
+                .Where(id => !TimeRegistrationRules.SameUser(id, userOrg.UserId))
+                .ToList();
         }
 
         private async Task<IEnumerable<TimeTeamMemberDto>> MembersAsync(IReadOnlyCollection<string> ids, DateTime month, int organizationId)
@@ -286,6 +292,7 @@ namespace Shrooms.Premium.Domain.Services.TimeRegistration
             }
 
             var users = await _users
+                .IgnoreQueryFilters()
                 .AsNoTracking()
                 .Where(user => user.OrganizationId == organizationId && ids.Contains(user.Id))
                 .Select(user => new
@@ -295,7 +302,8 @@ namespace Shrooms.Premium.Domain.Services.TimeRegistration
                     user.LastName,
                     user.Email,
                     JobTitle = user.JobPosition != null ? user.JobPosition.Title : null,
-                    user.PictureId
+                    user.PictureId,
+                    user.IsDeleted
                 })
                 .ToListAsync();
             var statuses = await _support.StatusesAsync(ids, month, organizationId);
@@ -312,7 +320,8 @@ namespace Shrooms.Premium.Domain.Services.TimeRegistration
                         JobTitle = user.JobTitle,
                         PictureId = user.PictureId,
                         Status = TimeTableService.Wire(statuses[user.Id]),
-                        DailyMinutes = daily[user.Id]
+                        DailyMinutes = daily[user.Id],
+                        IsFormer = user.IsDeleted
                     },
                     Status = statuses[user.Id]
                 })
