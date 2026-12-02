@@ -96,13 +96,18 @@ namespace Shrooms.Premium.Tests.DomainService.TimeRegistration
         }
 
         [Test]
-        public async Task GetReportAsync_KeepsTheHoursOfADeletedEmployee()
+        public async Task GetReportAsync_ListsEmployeesWhoLeftDuringOrAfterTheMonth()
         {
             var former = User("former", "Fred", "Former", Boss);
             former.IsDeleted = true;
+            former.Modified = new DateTime(2026, 10, 9);
+            var left = User("left", "Lina", "Left", Boss);
+            left.IsDeleted = true;
+            left.Modified = new DateTime(2026, 10, 20);
             var gone = User("gone", "Gina", "Gone", Boss);
             gone.IsDeleted = true;
-            Db.Set<ApplicationUser>().AddRange(former, gone);
+            gone.Modified = new DateTime(2026, 9, 20);
+            Db.Set<ApplicationUser>().AddRange(former, left, gone);
             Db.SaveChanges(false);
             AddEntry("former", ShopId, DevelopmentId, new DateTime(2026, 10, 2), 300);
 
@@ -112,10 +117,15 @@ namespace Shrooms.Premium.Tests.DomainService.TimeRegistration
             Assert.That(row.IsFormer, Is.True);
             Assert.That(row.FullName, Is.EqualTo("Fred Former"));
             Assert.That(row.LoggedMinutes, Is.EqualTo(300));
-            Assert.That(row.ExpectedMinutes, Is.Null);
+            Assert.That(row.ExpectedMinutes, Is.EqualTo(7 * 480));
             Assert.That(report.Projects.Single(project => project.EmployeeId == "former").Minutes, Is.EqualTo(300));
+            var leftRow = report.Employees.Single(employee => employee.Id == "left");
+            Assert.That(leftRow.IsFormer, Is.True);
+            Assert.That(leftRow.LoggedMinutes, Is.EqualTo(0));
+            Assert.That(leftRow.ExpectedMinutes, Is.EqualTo(14 * 480));
+            Assert.That(report.Projects.Any(project => project.EmployeeId == "left"), Is.False);
             Assert.That(report.Employees.Any(employee => employee.Id == "gone"), Is.False);
-            Assert.That(report.Employees.Where(employee => employee.Id != "former").All(employee => !employee.IsFormer), Is.True);
+            Assert.That(report.Employees.Where(employee => employee.Id != "former" && employee.Id != "left").All(employee => !employee.IsFormer), Is.True);
         }
 
         [Test]

@@ -172,6 +172,7 @@ namespace Shrooms.Premium.Tests.DomainService.TimeRegistration
             MakeAccountant(AsBoss);
             var gone = User("gone", "Gone", "Away", null);
             gone.IsDeleted = true;
+            gone.Modified = new DateTime(2026, 9, 20);
             Db.Set<ApplicationUser>().AddRange(User("petras", "Petras", "Petraitis", null), gone, User("newbie", "New", "Comer", null));
             Db.Set<ApplicationRole>().Add(new ApplicationRole { Id = "new-user", Name = Roles.NewUser, OrganizationId = 1 });
             Db.Set<IdentityUserRole<string>>().Add(new IdentityUserRole<string> { UserId = "newbie", RoleId = "new-user" });

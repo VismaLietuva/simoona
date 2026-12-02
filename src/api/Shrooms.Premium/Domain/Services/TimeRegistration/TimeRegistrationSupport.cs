@@ -81,6 +81,7 @@ namespace Shrooms.Premium.Domain.Services.TimeRegistration
             }
 
             var target = await _users
+                .IgnoreQueryFilters()
                 .AsNoTracking()
                 .Where(user => user.OrganizationId == viewer.OrganizationId && user.Id == employeeId)
                 .Select(user => new { user.Id, user.ManagerId })
@@ -125,6 +126,7 @@ namespace Shrooms.Premium.Domain.Services.TimeRegistration
         public async Task<IDictionary<string, int>> DailyMinutesAsync(IReadOnlyCollection<string> userIds)
         {
             var hours = await _users
+                .IgnoreQueryFilters()
                 .AsNoTracking()
                 .Where(user => userIds.Contains(user.Id))
                 .Select(user => new
@@ -158,22 +160,29 @@ namespace Shrooms.Premium.Domain.Services.TimeRegistration
             var holidays = await HolidaysAsync(month);
             var daily = await DailyMinutesAsync(userIds);
             var absences = await AbsencesAsync(userIds, month, holidays, organizationId);
+            // A deleted user's Modified is when they were deleted, the closest record of their last day.
             var employment = (await _users
+                    .IgnoreQueryFilters()
                     .AsNoTracking()
-                    .Where(user => userIds.Contains(user.Id) && user.EmploymentDate != null)
-                    .Select(user => new { user.Id, user.EmploymentDate })
+                    .Where(user => userIds.Contains(user.Id) && (user.EmploymentDate != null || user.IsDeleted))
+                    .Select(user => new { user.Id, user.EmploymentDate, LeftAt = user.IsDeleted ? user.Modified : (DateTime?)null })
                     .ToListAsync())
-                .ToDictionary(user => user.Id, user => user.EmploymentDate.Value, StringComparer.OrdinalIgnoreCase);
+                .ToDictionary(user => user.Id, StringComparer.OrdinalIgnoreCase);
             var timeZone = employment.Count > 0 ? await _organizations.TimeZoneAsync(organizationId) : null;
 
             return userIds.Distinct(StringComparer.OrdinalIgnoreCase).ToDictionary(
                 id => id,
-                id => new TimeCalendar(
-                    month,
-                    holidays,
-                    absences.TryGetValue(id, out var own) ? own : new Dictionary<DateTime, TimeAbsence>(),
-                    daily[id],
-                    employment.TryGetValue(id, out var employedFrom) ? VacationCalculator.NowIn(timeZone, employedFrom) : null),
+                id =>
+                {
+                    employment.TryGetValue(id, out var row);
+                    return new TimeCalendar(
+                        month,
+                        holidays,
+                        absences.TryGetValue(id, out var own) ? own : new Dictionary<DateTime, TimeAbsence>(),
+                        daily[id],
+                        row?.EmploymentDate is { } employedFrom ? VacationCalculator.NowIn(timeZone, employedFrom) : null,
+                        row?.LeftAt is { } leftAt ? VacationCalculator.NowIn(timeZone, leftAt) : null);
+                },
                 StringComparer.OrdinalIgnoreCase);
         }
 
@@ -247,10 +256,12 @@ namespace Shrooms.Premium.Domain.Services.TimeRegistration
 
         public async Task<IDictionary<string, TimeAutoFill>> AutoFillsAsync(IReadOnlyCollection<string> userIds, int organizationId)
         {
+            // No auto-fill for someone who has left: the deletion date is too rough to fill days up to it.
             var usable = await _members
                 .AsNoTracking()
                 .Where(member => member.OrganizationId == organizationId
                                  && userIds.Contains(member.UserId)
+                                 && _users.Any(user => user.Id == member.UserId)
                                  && !member.Project.IsDeleted
                                  && !member.Project.IsArchived
                                  && member.Project.Tasks.Any(task => task.IsDefault && !task.IsDeleted))
@@ -323,6 +334,25 @@ namespace Shrooms.Premium.Domain.Services.TimeRegistration
             return await _users
                 .AsNoTracking()
                 .Where(user => user.OrganizationId == organizationId)
+                .Where(_roleService.ExcludeUsersWithRoleName(Roles.NewUser))
+                .Select(user => user.Id)
+                .ToListAsync();
+        }
+
+        public async Task<IReadOnlyList<string>> FormerEmployeeIdsAsync(int organizationId, DateTime month, string managerId = null)
+        {
+            var last = TimeMonth.LastDay(month);
+            var logged = _entries
+                .Where(entry => entry.OrganizationId == organizationId && entry.Date >= month && entry.Date <= last)
+                .Select(entry => entry.UserId);
+
+            return await _users
+                .IgnoreQueryFilters()
+                .AsNoTracking()
+                .Where(user => user.OrganizationId == organizationId
+                               && user.IsDeleted
+                               && (managerId == null || user.ManagerId == managerId)
+                               && (user.Modified >= month || logged.Contains(user.Id)))
                 .Where(_roleService.ExcludeUsersWithRoleName(Roles.NewUser))
                 .Select(user => user.Id)
                 .ToListAsync();

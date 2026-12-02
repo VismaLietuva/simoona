@@ -92,6 +92,7 @@ namespace Shrooms.Domain.Services.Emoji
         public async Task<CustomEmojiDto> CreateAsync(NewCustomEmojiDto emojiDto, UserAndOrganizationDto userOrg, string tenantName)
         {
             _validator.CheckNameFormat(emojiDto.Name);
+            _validator.CheckNameIsNotStandardEmoji(emojiDto.Name);
             await _validator.CheckIfNameIsTakenAsync(emojiDto.Name, userOrg.OrganizationId);
             await _validator.CheckImageAsync(emojiDto.Content);
 
