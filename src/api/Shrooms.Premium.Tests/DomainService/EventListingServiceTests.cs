@@ -261,28 +261,28 @@ namespace Shrooms.Premium.Tests.DomainService
         }
 
         [Test]
-        public void Should_Throw_If_Event_Deadline_Is_Greater_Than_Start_Date()
+        public void Should_Throw_If_Event_Deadline_Is_Greater_Than_End_Date()
         {
             var deadlineDate = DateTime.Parse("2016-05-01");
-            var startDate = DateTime.Parse("2016-04-28");
-            var ex = Assert.Throws<EventException>(() => _eventValidationService.CheckIfRegistrationDeadlineExceedsStartDate(deadlineDate, startDate));
-            ClassicAssert.AreEqual(ex.Message, PremiumErrorCodes.EventRegistrationDeadlineGreaterThanStartDateCode);
+            var endDate = DateTime.Parse("2016-04-28");
+            var ex = Assert.Throws<EventException>(() => _eventValidationService.CheckIfRegistrationDeadlineExceedsEndDate(deadlineDate, endDate));
+            ClassicAssert.AreEqual(ex.Message, PremiumErrorCodes.EventRegistrationDeadlineGreaterThanEndDateCode);
         }
 
         [Test]
-        public void Should_Not_Throw_If_Event_Deadline_Is_Lesser_Than_Start_Date()
+        public void Should_Not_Throw_If_Event_Deadline_Is_Lesser_Than_End_Date()
         {
             var deadlineDate = DateTime.Parse("2016-04-28");
-            var startDate = DateTime.Parse("2016-04-29");
-            Assert.DoesNotThrow(() => _eventValidationService.CheckIfRegistrationDeadlineExceedsStartDate(deadlineDate, startDate));
+            var endDate = DateTime.Parse("2016-04-29");
+            Assert.DoesNotThrow(() => _eventValidationService.CheckIfRegistrationDeadlineExceedsEndDate(deadlineDate, endDate));
         }
 
         [Test]
-        public void Should_Not_Throw_If_Event_Deadline_Is_Equal_To_Start_Date()
+        public void Should_Not_Throw_If_Event_Deadline_Is_Equal_To_End_Date()
         {
             var deadlineDate = DateTime.Parse("2016-04-29");
-            var startDate = DateTime.Parse("2016-04-29");
-            Assert.DoesNotThrow(() => _eventValidationService.CheckIfRegistrationDeadlineExceedsStartDate(deadlineDate, startDate));
+            var endDate = DateTime.Parse("2016-04-29");
+            Assert.DoesNotThrow(() => _eventValidationService.CheckIfRegistrationDeadlineExceedsEndDate(deadlineDate, endDate));
         }
 
         [Test]

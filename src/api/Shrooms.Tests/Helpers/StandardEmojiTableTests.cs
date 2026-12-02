@@ -1,7 +1,7 @@
 using System.Linq;
 using System.Text.Json;
 using NUnit.Framework;
-using Shrooms.Domain.Helpers;
+using Shrooms.Contracts.Emoji;
 
 namespace Shrooms.Tests.Helpers
 {
@@ -32,7 +32,7 @@ namespace Shrooms.Tests.Helpers
         [Test]
         public void EveryEntry_IsOneCharacterOrSixToneVariants()
         {
-            using var stream = typeof(StandardEmojiTable).Assembly.GetManifestResourceStream("Shrooms.Domain.emoji-shortcodes.json");
+            using var stream = typeof(StandardEmojiTable).Assembly.GetManifestResourceStream(StandardEmojiTable.ResourceName);
             using var document = JsonDocument.Parse(stream);
 
             var unexpected = document.RootElement.GetProperty("emojis").EnumerateObject()
