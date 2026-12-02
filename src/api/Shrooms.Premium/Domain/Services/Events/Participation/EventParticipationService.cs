@@ -350,6 +350,10 @@ namespace Shrooms.Premium.Domain.Services.Events.Participation
             });
         }
 
+        // Known race: promotions in two events hold two different seat locks, so a user queued in
+        // two same-week single-join events whose seats free up at the same moment can pass this
+        // check in both and get both seats. A shared lock taken here would come after the writes
+        // that freed the seat, and so could deadlock with a join or edit of the other event.
         private async Task<bool> CanPromoteAsync(EventJoinValidationDto eventDto, int organizationId, string userId)
         {
             try
