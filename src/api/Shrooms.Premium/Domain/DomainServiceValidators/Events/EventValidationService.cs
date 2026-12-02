@@ -124,11 +124,11 @@ namespace Shrooms.Premium.Domain.DomainServiceValidators.Events
             }
         }
 
-        public void CheckIfRegistrationDeadlineExceedsStartDate(DateTime registrationDeadline, DateTime startDate)
+        public void CheckIfRegistrationDeadlineExceedsEndDate(DateTime registrationDeadline, DateTime endDate)
         {
-            if (startDate < registrationDeadline)
+            if (endDate < registrationDeadline)
             {
-                throw new EventException(PremiumErrorCodes.EventRegistrationDeadlineGreaterThanStartDateCode);
+                throw new EventException(PremiumErrorCodes.EventRegistrationDeadlineGreaterThanEndDateCode);
             }
         }
 
