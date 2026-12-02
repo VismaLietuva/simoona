@@ -404,6 +404,91 @@ namespace Shrooms.Premium.Tests.DomainService.EventServices
             _asyncRunner.DidNotReceiveWithAnyArgs().Run<IEventNotificationService>(default, default);
         }
 
+        [TestCase(AttendingStatus.Attending)]
+        [TestCase(AttendingStatus.AttendingVirtually)]
+        public void Should_Not_Let_A_Queued_User_Who_Breaks_The_Single_Join_Rule_Take_A_Free_Seat(AttendingStatus requested)
+        {
+            var eventGuid = MockWaitlistEvent(2, Start,
+                ("going", AttendingStatus.Attending, null),
+                ("testUserId", AttendingStatus.Waitlisted, DateTime.Parse("2016-03-20")));
+            _event.MaxVirtualParticipants = 5;
+            MakeSingleJoinConflictFor("testUserId");
+
+            var exception = Assert.ThrowsAsync<EventException>(() => _sut.UpdateAttendStatusAsync(UpdateDto(eventGuid, requested)));
+
+            Assert.That(exception.Message, Is.EqualTo(PremiumErrorCodes.EventCannotJoinMultipleSingleJoinEventsCode));
+            Assert.That(StatusOf("testUserId"), Is.EqualTo(AttendingStatus.Waitlisted));
+        }
+
+        [Test]
+        public void Should_Not_Let_A_Queued_User_Who_Breaks_The_Single_Join_Rule_Join_A_Free_Seat()
+        {
+            var eventGuid = MockWaitlistEvent(2, Start,
+                ("going", AttendingStatus.Attending, null),
+                ("testUserId", AttendingStatus.Waitlisted, DateTime.Parse("2016-03-20")));
+            MakeSingleJoinConflictFor("testUserId");
+            MockUsers();
+
+            var exception = Assert.ThrowsAsync<EventException>(() => _sut.JoinAsync(JoinDto(eventGuid)));
+
+            Assert.That(exception.Message, Is.EqualTo(PremiumErrorCodes.EventCannotJoinMultipleSingleJoinEventsCode));
+            Assert.That(StatusOf("testUserId"), Is.EqualTo(AttendingStatus.Waitlisted));
+        }
+
+        [Test]
+        public async Task Should_Let_A_Queued_User_Without_A_Single_Join_Conflict_Take_A_Free_Seat()
+        {
+            var eventGuid = MockWaitlistEvent(2, Start,
+                ("going", AttendingStatus.Attending, null),
+                ("testUserId", AttendingStatus.Waitlisted, DateTime.Parse("2016-03-20")));
+            MakeSingleJoinConflictFor("someoneElse");
+
+            await _sut.UpdateAttendStatusAsync(UpdateDto(eventGuid, AttendingStatus.Attending));
+
+            Assert.That(StatusOf("testUserId"), Is.EqualTo(AttendingStatus.Attending));
+        }
+
+        [Test]
+        public async Task Should_Leave_Maybe_To_Going_Unchecked_Against_The_Single_Join_Rule()
+        {
+            var eventGuid = MockWaitlistEvent(2, Start,
+                ("going", AttendingStatus.Attending, null),
+                ("testUserId", AttendingStatus.MaybeAttending, null));
+            MakeSingleJoinConflictFor("testUserId");
+
+            await _sut.UpdateAttendStatusAsync(UpdateDto(eventGuid, AttendingStatus.Attending));
+
+            Assert.That(StatusOf("testUserId"), Is.EqualTo(AttendingStatus.Attending));
+        }
+
+        [Test]
+        public void Should_Not_Queue_A_Maybe_User_Who_Breaks_The_Single_Join_Rule()
+        {
+            var eventGuid = MockWaitlistEvent(1, Start,
+                ("going", AttendingStatus.Attending, null),
+                ("testUserId", AttendingStatus.MaybeAttending, null));
+            MakeSingleJoinConflictFor("testUserId");
+
+            var exception = Assert.ThrowsAsync<EventException>(() => _sut.UpdateAttendStatusAsync(UpdateDto(eventGuid, AttendingStatus.Attending)));
+
+            Assert.That(exception.Message, Is.EqualTo(PremiumErrorCodes.EventCannotJoinMultipleSingleJoinEventsCode));
+            Assert.That(StatusOf("testUserId"), Is.EqualTo(AttendingStatus.MaybeAttending));
+        }
+
+        [Test]
+        public async Task Should_Keep_The_Place_Of_A_Queued_User_Who_Asks_For_Going_Again_While_Still_Full()
+        {
+            var eventGuid = MockWaitlistEvent(1, Start,
+                ("going", AttendingStatus.Attending, null),
+                ("testUserId", AttendingStatus.Waitlisted, DateTime.Parse("2016-03-20")));
+            MakeSingleJoinConflictFor("testUserId");
+
+            await _sut.UpdateAttendStatusAsync(UpdateDto(eventGuid, AttendingStatus.Attending));
+
+            Assert.That(StatusOf("testUserId"), Is.EqualTo(AttendingStatus.Waitlisted));
+            Assert.That(WaitlistedAtOf("testUserId"), Is.EqualTo(DateTime.Parse("2016-03-20")));
+        }
+
         [Test]
         public async Task Should_Promote_After_An_Attending_User_Leaves()
         {

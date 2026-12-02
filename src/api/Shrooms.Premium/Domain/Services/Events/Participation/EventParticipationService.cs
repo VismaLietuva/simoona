@@ -202,7 +202,10 @@ namespace Shrooms.Premium.Domain.Services.Events.Participation
                     .FirstOrDefaultAsync(p => p.EventId == @event.Id && p.ApplicationUserId == updateAttendStatusDto.UserId);
 
                 var wasAttending = participant?.AttendStatus == (int)AttendingStatus.Attending;
+                var wasWaitlisted = participant?.AttendStatus == (int)AttendingStatus.Waitlisted;
                 var status = ResolveStatusAgainstCapacity(updateAttendStatusDto.AttendStatus, participant, @event);
+
+                await ValidateSingleJoinOnQueueEntryOrExitAsync(@event, updateAttendStatusDto, wasWaitlisted, status);
 
                 var chosenOptionsToSave = ValidateAnswersForStatusChange(updateAttendStatusDto, @event, participant?.EventOptions);
 
@@ -353,6 +356,26 @@ namespace Shrooms.Premium.Domain.Services.Events.Participation
             {
                 return false;
             }
+        }
+
+        /// <summary>
+        /// A queued user may have joined another single-join event since queueing, and promotion
+        /// skips them for it, so taking a free seat straight from the queue must face the rule too.
+        /// Queueing faces it as it does in JoinAsync. Maybe or Not going to Going stays unchecked, as before the waitlist.
+        /// </summary>
+        private async Task ValidateSingleJoinOnQueueEntryOrExitAsync(EventJoinValidationDto eventDto, UpdateAttendStatusDto updateAttendStatusDto, bool wasWaitlisted, AttendingStatus status)
+        {
+            var takesSeatFromQueue = wasWaitlisted && (status == AttendingStatus.Attending || status == AttendingStatus.AttendingVirtually);
+            var joinsQueue = !wasWaitlisted && status == AttendingStatus.Waitlisted;
+
+            if (!takesSeatFromQueue && !joinsQueue)
+            {
+                return;
+            }
+
+            // A waitlist event has no sign-up options, so none can carry the IgnoreSingleJoin rule.
+            eventDto.SelectedOptions = new List<EventOption>();
+            await ValidateSingleJoinForSameTypeEventsAsync(eventDto, updateAttendStatusDto.OrganizationId, updateAttendStatusDto.UserId);
         }
 
         private AttendingStatus ResolveStatusAgainstCapacity(AttendingStatus requested, EventParticipant participant, EventJoinValidationDto @event)
