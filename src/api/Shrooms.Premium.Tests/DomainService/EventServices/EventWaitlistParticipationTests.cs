@@ -178,7 +178,7 @@ namespace Shrooms.Premium.Tests.DomainService.EventServices
 
             await _sut.JoinAsync(JoinDto(eventGuid));
 
-            await _wallService.Received(1).JoinOrLeaveWallAsync(Arg.Any<int>(), "testUserId", "testUserId", 2, true);
+            await _wallService.Received(1).AddMemberToWallsAsync("testUserId", Arg.Any<List<int>>());
         }
 
         [Test]
@@ -804,8 +804,21 @@ namespace Shrooms.Premium.Tests.DomainService.EventServices
 
             await _sut.JoinAsync(JoinDto(eventGuid));
 
-            await _wallService.Received(1).JoinOrLeaveWallAsync(Arg.Any<int>(), "testUserId", "testUserId", 2, true);
-            await _wallService.DidNotReceiveWithAnyArgs().AddMemberToWallsAsync(default, default);
+            await _wallService.Received(1).AddMemberToWallsAsync("testUserId", Arg.Any<List<int>>());
+            await _wallService.DidNotReceiveWithAnyArgs().JoinOrLeaveWallAsync(default, default, default, default, default);
+        }
+
+        [Test]
+        public async Task Should_Subscribe_A_Maybe_User_To_The_Event_Wall_When_Join_Queues_Them()
+        {
+            var eventGuid = MockFullEvent(hasWaitlist: true, maybeUserId: "testUserId");
+            MockUsers();
+
+            await _sut.JoinAsync(JoinDto(eventGuid));
+
+            Assert.That(StatusOf("testUserId"), Is.EqualTo(AttendingStatus.Waitlisted));
+            await _wallService.Received(1).AddMemberToWallsAsync("testUserId", Arg.Any<List<int>>());
+            await _wallService.DidNotReceive().JoinOrLeaveWallAsync(Arg.Any<int>(), "testUserId", Arg.Any<string>(), Arg.Any<int>(), Arg.Any<bool>());
         }
 
         [TestCase(AttendingStatus.Attending, 1)]

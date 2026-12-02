@@ -1325,7 +1325,7 @@ namespace Shrooms.Premium.Domain.Services.Events.Participation
         {
             var wasWaitlisted = await CreateParticipantAsync(userId, eventDto.Id, eventDto.SelectedOptions, joinDto.AttendStatus);
 
-            if (wasWaitlisted)
+            if (wasWaitlisted || joinDto.AttendStatus == AttendingStatus.Waitlisted)
             {
                 await SubscribeToEventWallAsync(eventDto.ResponsibleUserId, userId, eventDto.WallId);
                 return;
