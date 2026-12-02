@@ -43,6 +43,7 @@ namespace Shrooms.Tests.DomainService
         [TestCase("party-parrot")]
         [TestCase("smile_2")]
         [TestCase("a")]
+        [TestCase("+1-parrot")]
         public void Should_Not_Throw_For_Valid_Name(string name)
         {
             Assert.DoesNotThrow(() => _validator.CheckNameFormat(name));
@@ -60,6 +61,27 @@ namespace Shrooms.Tests.DomainService
             var ex = Assert.Throws<ValidationException>(() => _validator.CheckNameFormat(name));
 
             Assert.That(ex.ErrorCode, Is.EqualTo(ErrorCodes.InvalidCustomEmojiName));
+        }
+
+        [TestCase("+1")]
+        [TestCase("-1")]
+        [TestCase("smile")]
+        [TestCase("skin-tone-2")]
+        [TestCase("skin-tone-6")]
+        public void Should_Throw_If_Name_Is_A_Standard_Emoji(string name)
+        {
+            var ex = Assert.Throws<ValidationException>(() => _validator.CheckNameIsNotStandardEmoji(name));
+
+            Assert.That(ex.ErrorCode, Is.EqualTo(ErrorCodes.DuplicatesIntolerable));
+        }
+
+        [TestCase("+1-parrot")]
+        [TestCase("party-parrot")]
+        [TestCase("skin-tone-1")]
+        [TestCase("skin-tone-7")]
+        public void Should_Not_Throw_If_Name_Is_Not_A_Standard_Emoji(string name)
+        {
+            Assert.DoesNotThrow(() => _validator.CheckNameIsNotStandardEmoji(name));
         }
 
         [Test]

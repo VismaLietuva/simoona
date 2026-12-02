@@ -373,7 +373,7 @@ namespace Shrooms.Premium.Tests.DomainService
         }
 
         [Test]
-        public void Should_Return_Registration_Deadline_Greater_Than_Start_Date_Exception_While_Creating_Event()
+        public void Should_Return_Registration_Deadline_Greater_Than_End_Date_Exception_While_Creating_Event()
         {
             MockUsers();
             MockEventTypes();
@@ -382,7 +382,7 @@ namespace Shrooms.Premium.Tests.DomainService
             {
                 EndDate = DateTime.Parse("2016-04-10"),
                 StartDate = DateTime.Parse("2016-04-06"),
-                RegistrationDeadlineDate = DateTime.Parse("2016-04-07"),
+                RegistrationDeadlineDate = DateTime.Parse("2016-04-11"),
                 Name = "Name",
                 TypeId = 1,
                 ImageName = "qwer",
@@ -405,7 +405,7 @@ namespace Shrooms.Premium.Tests.DomainService
                 }
             };
             var ex = Assert.ThrowsAsync<EventException>(async () => await _eventService.CreateEventAsync(newEvent));
-            Assert.That(ex.Message, Is.EqualTo(PremiumErrorCodes.EventRegistrationDeadlineGreaterThanStartDateCode));
+            Assert.That(ex.Message, Is.EqualTo(PremiumErrorCodes.EventRegistrationDeadlineGreaterThanEndDateCode));
         }
 
         [Test]
