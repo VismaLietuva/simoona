@@ -1,10 +1,10 @@
 using System.Text.Json;
 
-namespace Shrooms.Domain.Helpers
+namespace Shrooms.Contracts.Emoji
 {
     public static class StandardEmojiTable
     {
-        private const string ResourceName = "Shrooms.Domain.emoji-shortcodes.json";
+        public const string ResourceName = "Shrooms.Contracts.emoji-shortcodes.json";
 
         private static readonly Lazy<Dictionary<string, string[]>> Table = new(Load);
 

@@ -10,7 +10,7 @@ using Shrooms.Contracts.Enums;
 using Shrooms.Contracts.Exceptions;
 using Shrooms.DataLayer.EntityModels.Models.Emoji;
 using Shrooms.DataLayer.EntityModels.Models.Multiwall;
-using Shrooms.Domain.Helpers;
+using Shrooms.Contracts.Emoji;
 
 namespace Shrooms.Domain.Services.Wall.Likes
 {

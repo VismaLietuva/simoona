@@ -5,6 +5,7 @@ using System.Threading.Tasks;
 using Microsoft.EntityFrameworkCore;
 using Shrooms.Contracts.Constants;
 using Shrooms.Contracts.DAL;
+using Shrooms.Contracts.Emoji;
 using Shrooms.Contracts.Exceptions;
 using Shrooms.DataLayer.EntityModels.Models.Emoji;
 using SixLabors.ImageSharp;
@@ -14,6 +15,7 @@ namespace Shrooms.Domain.ServiceValidators.Validators.Emoji
     public class CustomEmojiValidator : ICustomEmojiValidator
     {
         private static readonly Regex NameRegex = new(ValidationConstants.CustomEmojiNameRegexPattern, RegexOptions.Compiled);
+        private static readonly Regex SkinToneNameRegex = new("^skin-tone-[2-6]$", RegexOptions.Compiled);
 
         private readonly DbSet<CustomEmoji> _customEmojisDbSet;
 
@@ -27,6 +29,14 @@ namespace Shrooms.Domain.ServiceValidators.Validators.Emoji
             if (name == null || !NameRegex.IsMatch(name))
             {
                 throw new ValidationException(ErrorCodes.InvalidCustomEmojiName, "Emoji name is invalid");
+            }
+        }
+
+        public void CheckNameIsNotStandardEmoji(string name)
+        {
+            if (StandardEmojiTable.TryGet(name, out _) || SkinToneNameRegex.IsMatch(name))
+            {
+                throw new ValidationException(ErrorCodes.DuplicatesIntolerable, "That name is already used by a standard emoji");
             }
         }
 

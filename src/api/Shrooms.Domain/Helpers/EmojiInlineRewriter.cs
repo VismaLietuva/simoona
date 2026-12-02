@@ -4,6 +4,7 @@ using System.Net;
 using System.Text.RegularExpressions;
 using Markdig.Syntax;
 using Markdig.Syntax.Inlines;
+using Shrooms.Contracts.Emoji;
 
 namespace Shrooms.Domain.Helpers
 {

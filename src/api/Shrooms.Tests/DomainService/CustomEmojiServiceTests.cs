@@ -122,34 +122,11 @@ namespace Shrooms.Tests.DomainService
             Received.InOrder(() =>
             {
                 _validator.CheckNameFormat("party-parrot");
+                _validator.CheckNameIsNotStandardEmoji("party-parrot");
                 _validator.CheckIfNameIsTakenAsync("party-parrot", 2);
                 _validator.CheckImageAsync(stream);
                 _pictureService.UploadOriginalAsync(Arg.Any<Stream>(), "image/png", "parrot.png", 2);
             });
-        }
-
-        [TestCase("+1")]
-        [TestCase("smile")]
-        [TestCase("skin-tone-2")]
-        [TestCase("skin-tone-6")]
-        public void Should_Reject_A_Standard_Emoji_Name_Before_Uploading(string name)
-        {
-            using var stream = new MemoryStream(new byte[] { 1, 2, 3 });
-
-            var newEmojiDto = new NewCustomEmojiDto
-            {
-                Name = name,
-                Content = stream,
-                MimeType = "image/png",
-                FileName = "parrot.png"
-            };
-
-            var ex = Assert.ThrowsAsync<ValidationException>(async () =>
-                await _customEmojiService.CreateAsync(newEmojiDto, _userOrg, "Visma"));
-
-            Assert.That(ex.ErrorCode, Is.EqualTo(ErrorCodes.DuplicatesIntolerable));
-            _pictureService.DidNotReceive().UploadOriginalAsync(Arg.Any<Stream>(), Arg.Any<string>(), Arg.Any<string>(), Arg.Any<int>());
-            _customEmojisDbSet.DidNotReceive().Add(Arg.Any<CustomEmoji>());
         }
 
         [Test]

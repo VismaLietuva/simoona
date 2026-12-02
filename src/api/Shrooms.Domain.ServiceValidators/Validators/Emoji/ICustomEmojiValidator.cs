@@ -7,6 +7,8 @@ namespace Shrooms.Domain.ServiceValidators.Validators.Emoji
     {
         void CheckNameFormat(string name);
 
+        void CheckNameIsNotStandardEmoji(string name);
+
         Task CheckIfNameIsTakenAsync(string name, int organizationId);
 
         Task CheckImageAsync(Stream content);
