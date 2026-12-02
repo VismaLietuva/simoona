@@ -580,6 +580,76 @@ namespace Shrooms.Premium.Tests.DomainService.EventServices
         }
 
         [Test]
+        public async Task Should_Promote_The_Queue_Head_When_An_Attendee_Switches_To_Virtual_Through_Join()
+        {
+            var seatLock = UseRecordingSeatLock();
+            var eventGuid = MockWaitlistEvent(1, Start,
+                ("testUserId", AttendingStatus.Attending, null),
+                ("first", AttendingStatus.Waitlisted, DateTime.Parse("2016-03-20")),
+                ("second", AttendingStatus.Waitlisted, DateTime.Parse("2016-03-21")));
+            _event.MaxVirtualParticipants = 5;
+            MockUsers();
+
+            await _sut.JoinAsync(VirtualJoinDto(eventGuid));
+
+            Assert.That(StatusOf("testUserId"), Is.EqualTo(AttendingStatus.AttendingVirtually));
+            Assert.That(StatusOf("first"), Is.EqualTo(AttendingStatus.Attending));
+            Assert.That(WaitlistedAtOf("first"), Is.Null);
+            Assert.That(StatusOf("second"), Is.EqualTo(AttendingStatus.Waitlisted));
+            Assert.That(seatLock.Calls, Is.EqualTo(1));
+            Assert.That(seatLock.DispatchedInsideLock, Is.False);
+            Assert.That(seatLock.SavedOutsideLock, Is.False);
+            _asyncRunner.Received(1).Run<IEventNotificationService>(Arg.Any<Func<IEventNotificationService, Task>>(), Arg.Any<string>());
+            _asyncRunner.Received(2).Run<IEventCalendarService>(Arg.Any<Func<IEventCalendarService, Task>>(), Arg.Any<string>());
+        }
+
+        [Test]
+        public async Task Should_Not_Promote_When_An_Attendee_Switches_To_Virtual_On_An_Event_Without_A_Waitlist()
+        {
+            var eventGuid = MockWaitlistEvent(1, Start, false,
+                ("testUserId", AttendingStatus.Attending, null),
+                ("first", AttendingStatus.Waitlisted, DateTime.Parse("2016-03-20")));
+            _event.MaxVirtualParticipants = 5;
+            MockUsers();
+
+            await _sut.JoinAsync(VirtualJoinDto(eventGuid));
+
+            Assert.That(StatusOf("testUserId"), Is.EqualTo(AttendingStatus.AttendingVirtually));
+            Assert.That(StatusOf("first"), Is.EqualTo(AttendingStatus.Waitlisted));
+            _asyncRunner.DidNotReceiveWithAnyArgs().Run<IEventNotificationService>(default, default);
+        }
+
+        [Test]
+        public async Task Should_Not_Notify_Anyone_When_An_Attendee_Switches_To_Virtual_With_An_Empty_Queue()
+        {
+            var eventGuid = MockWaitlistEvent(1, Start,
+                ("testUserId", AttendingStatus.Attending, null));
+            _event.MaxVirtualParticipants = 5;
+            MockUsers();
+
+            await _sut.JoinAsync(VirtualJoinDto(eventGuid));
+
+            Assert.That(StatusOf("testUserId"), Is.EqualTo(AttendingStatus.AttendingVirtually));
+            _asyncRunner.DidNotReceiveWithAnyArgs().Run<IEventNotificationService>(default, default);
+        }
+
+        [Test]
+        public async Task Should_Promote_The_Queue_Head_When_The_Host_Moves_An_Attendee_To_Virtual()
+        {
+            var eventGuid = MockWaitlistEvent(1, Start,
+                ("testUserId", AttendingStatus.Attending, null),
+                ("first", AttendingStatus.Waitlisted, DateTime.Parse("2016-03-20")));
+            _event.MaxVirtualParticipants = 5;
+            MockUsers();
+            _permissionService.UserHasPermissionAsync(Arg.Any<UserAndOrganizationDto>(), AdministrationPermissions.Event).Returns(true);
+
+            await _sut.AddColleagueAsync(VirtualJoinDto(eventGuid));
+
+            Assert.That(StatusOf("testUserId"), Is.EqualTo(AttendingStatus.AttendingVirtually));
+            Assert.That(StatusOf("first"), Is.EqualTo(AttendingStatus.Attending));
+        }
+
+        [Test]
         public async Task Should_Keep_A_Waitlisted_User_On_The_Wall_And_Clear_The_Queue_Time_When_They_Join_Virtually()
         {
             var eventGuid = MockFullEvent(hasWaitlist: true, maxVirtualParticipants: 5, queuedUserId: "testUserId", queuedAt: DateTime.Parse("2016-03-20"));
@@ -818,6 +888,13 @@ namespace Shrooms.Premium.Tests.DomainService.EventServices
                 UserId = "testUserId",
                 OrganizationId = 2
             };
+        }
+
+        private static EventJoinDto VirtualJoinDto(Guid eventGuid)
+        {
+            var joinDto = JoinDto(eventGuid);
+            joinDto.AttendStatus = AttendingStatus.AttendingVirtually;
+            return joinDto;
         }
 
         private Guid MockFullEvent(

@@ -91,6 +91,7 @@ namespace Shrooms.Premium.Domain.Services.Events.Participation
         {
             EventJoinValidationDto joinedEvent = null;
             List<EventParticipantFirstTimeJoinDto> firstTimeParticipants = null;
+            WaitlistPromotion promotion = null;
 
             await _semaphoreSlim.WaitAsync();
             try
@@ -110,10 +111,18 @@ namespace Shrooms.Premium.Domain.Services.Events.Participation
                         joinDto.AttendStatus = AttendingStatus.Waitlisted;
                     }
 
+                    var freesSeat = joinDto.AttendStatus != AttendingStatus.Attending &&
+                                    eventDto.Participants.Any(p => joinDto.ParticipantIds.Contains(p.Id) && p.AttendStatus == (int)AttendingStatus.Attending);
+
                     var users = await GetUsersFromParticipantIdsAsync(joinDto.ParticipantIds);
                     var joined = await AddAllFirstTimeParticipantsAsync(users, joinDto, eventDto);
                     await AddAllChangeStatusParticipantsAsync(joinDto, eventDto);
                     await _uow.SaveChangesAsync(false);
+
+                    if (freesSeat)
+                    {
+                        promotion = await PromoteFromWaitlistInsideSeatLockAsync(joinDto.EventId, joinDto.OrganizationId);
+                    }
 
                     if (!waitlisting)
                     {
@@ -131,6 +140,8 @@ namespace Shrooms.Premium.Domain.Services.Events.Participation
             {
                 NotifyJoinedUsers(joinDto, joinedEvent, firstTimeParticipants);
             }
+
+            NotifyPromotedUsers(promotion);
         }
 
         private static bool ShouldJoinWaitlist(EventJoinDto joinDto, EventJoinValidationDto eventDto, bool addedByColleague)
