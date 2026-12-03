@@ -207,7 +207,7 @@ namespace Shrooms.Domain.Services.Polls
             poll.Description = string.IsNullOrWhiteSpace(dto.Description) ? null : dto.Description.Trim();
             var isSuggestion = poll.State == PollState.Pending || poll.State == PollState.Rejected;
             poll.IsOfficial = !isSuggestion && canManage && dto.IsOfficial;
-            poll.AllowVoteChange = !dto.IsAnonymous && dto.AllowVoteChange;
+            poll.AllowVoteChange = !dto.IsAnonymous && (dto.AllowVoteChange ?? poll.AllowVoteChange);
             poll.Deadline = dto.Deadline;
             poll.Modified = now;
             poll.ModifiedBy = dto.UserId;

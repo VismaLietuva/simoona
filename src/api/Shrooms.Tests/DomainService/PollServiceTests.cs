@@ -283,6 +283,17 @@ namespace Shrooms.Tests.DomainService
         }
 
         [Test]
+        public async Task Should_Keep_The_Vote_Change_Setting_When_An_Update_Leaves_It_Out()
+        {
+            var poll = await AddPollAsync(isAnonymous: false, allowVoteChange: true);
+
+            await _pollService.UpdateAsync(BuildUpdate(poll, null, null), canManage: true);
+
+            var saved = await _dbContext.Set<Poll>().SingleAsync(entity => entity.Id == poll.Id);
+            Assert.That(saved.AllowVoteChange, Is.True);
+        }
+
+        [Test]
         public async Task Should_Not_Allow_Vote_Changes_When_An_Anonymous_Poll_Is_Updated()
         {
             var poll = await AddPollAsync(isAnonymous: true);
