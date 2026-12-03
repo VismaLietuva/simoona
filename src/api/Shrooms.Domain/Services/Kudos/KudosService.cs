@@ -334,7 +334,8 @@ namespace Shrooms.Domain.Services.Kudos
         public async Task<IEnumerable<WallKudosLogDto>> GetLastKudosLogsForWallAsync(
             UserAndOrganizationDto userAndOrg,
             int take = BusinessLayerConstants.WallKudosLogCount,
-            int? beforeId = null)
+            int? beforeId = null,
+            CancellationToken cancellationToken = default)
         {
             var logs = _kudosLogsDbSet
                 .AsNoTracking()
@@ -350,7 +351,7 @@ namespace Shrooms.Domain.Services.Kudos
                 var cursor = await logs
                     .Where(log => log.Id == cursorId)
                     .Select(log => new { log.Created })
-                    .FirstOrDefaultAsync();
+                    .FirstOrDefaultAsync(cancellationToken);
 
                 if (cursor == null)
                 {
@@ -385,9 +386,9 @@ namespace Shrooms.Domain.Services.Kudos
                 .OrderByDescending(x => x.Created)
                 .ThenByDescending(x => x.Id)
                 .Take(take)
-                .ToListAsync();
+                .ToListAsync(cancellationToken);
 
-            var likersById = await GetLikersByIdAsync(approvedKudos.Select(x => x.Likes));
+            var likersById = await GetLikersByIdAsync(approvedKudos.Select(x => x.Likes), cancellationToken);
 
             return approvedKudos
                 .Select(x => new WallKudosLogDto
@@ -443,7 +444,9 @@ namespace Shrooms.Domain.Services.Kudos
             }
         }
 
-        private async Task<Dictionary<string, ApplicationUser>> GetLikersByIdAsync(IEnumerable<LikesCollection> likesCollections)
+        private async Task<Dictionary<string, ApplicationUser>> GetLikersByIdAsync(
+            IEnumerable<LikesCollection> likesCollections,
+            CancellationToken cancellationToken = default)
         {
             var likerIds = likesCollections
                 .Where(likes => likes != null)
@@ -453,7 +456,7 @@ namespace Shrooms.Domain.Services.Kudos
 
             return likerIds.Count == 0
                 ? new Dictionary<string, ApplicationUser>()
-                : await _usersDbSet.Where(u => likerIds.Contains(u.Id)).ToDictionaryAsync(u => u.Id);
+                : await _usersDbSet.Where(u => likerIds.Contains(u.Id)).ToDictionaryAsync(u => u.Id, cancellationToken);
         }
 
         private static IEnumerable<LikeDto> MapLikesToDto(LikesCollection likes, IReadOnlyDictionary<string, ApplicationUser> usersById)
