@@ -331,42 +331,85 @@ namespace Shrooms.Domain.Services.Kudos
             };
         }
 
-        public async Task<IEnumerable<WallKudosLogDto>> GetLastKudosLogsForWallAsync(UserAndOrganizationDto userAndOrg)
+        public async Task<IEnumerable<WallKudosLogDto>> GetLastKudosLogsForWallAsync(
+            UserAndOrganizationDto userAndOrg,
+            int take = BusinessLayerConstants.WallKudosLogCount,
+            int? beforeId = null)
         {
-            var approvedKudos = await _kudosLogsDbSet
+            var logs = _kudosLogsDbSet
+                .AsNoTracking()
                 .Where(log =>
                     log.Status == KudosStatus.Approved &&
                     log.KudosSystemType != KudosTypeEnum.Minus &&
                     log.KudosSystemType != KudosTypeEnum.Refund &&
-                    log.OrganizationId == userAndOrg.OrganizationId)
-                .Join(_usersDbSet, l => l.CreatedBy, s => s.Id, (log, sender) => new { Log = log, Sender = sender, Receiver = log.Employee })
-                .OrderByDescending(x => x.Log.Created)
-                .Take(BusinessLayerConstants.WallKudosLogCount)
+                    log.OrganizationId == userAndOrg.OrganizationId);
+
+            if (beforeId.HasValue)
+            {
+                var cursorId = beforeId.Value;
+                var cursor = await logs
+                    .Where(log => log.Id == cursorId)
+                    .Select(log => new { log.Created })
+                    .FirstOrDefaultAsync();
+
+                if (cursor == null)
+                {
+                    logs = logs.Where(log => log.Id < cursorId);
+                }
+                else
+                {
+                    var cursorCreated = cursor.Created;
+                    logs = logs.Where(log => log.Created <= cursorCreated && (log.Created < cursorCreated || log.Id < cursorId));
+                }
+            }
+
+            var approvedKudos = await logs
+                .Join(_usersDbSet, l => l.CreatedBy, s => s.Id, (log, sender) => new
+                {
+                    log.Id,
+                    log.Comments,
+                    log.Points,
+                    log.Created,
+                    log.PictureId,
+                    log.KudosSystemType,
+                    log.CreatedBy,
+                    log.Likes,
+                    SenderFirstName = sender.FirstName,
+                    SenderLastName = sender.LastName,
+                    SenderPictureId = sender.PictureId,
+                    ReceiverId = log.Employee != null ? log.Employee.Id : null,
+                    ReceiverFirstName = log.Employee != null ? log.Employee.FirstName : null,
+                    ReceiverLastName = log.Employee != null ? log.Employee.LastName : null,
+                    ReceiverPictureId = log.Employee != null ? log.Employee.PictureId : null
+                })
+                .OrderByDescending(x => x.Created)
+                .ThenByDescending(x => x.Id)
+                .Take(take)
                 .ToListAsync();
 
-            var likersById = await GetLikersByIdAsync(approvedKudos.Select(x => x.Log.Likes));
+            var likersById = await GetLikersByIdAsync(approvedKudos.Select(x => x.Likes));
 
             return approvedKudos
                 .Select(x => new WallKudosLogDto
                 {
-                    Id = x.Log.Id,
-                    Comment = x.Log.Comments,
-                    Points = x.Log.Points,
-                    Created = x.Log.Created,
-                    PictureId = x.Log.PictureId,
+                    Id = x.Id,
+                    Comment = x.Comments,
+                    Points = x.Points,
+                    Created = x.Created,
+                    PictureId = x.PictureId,
                     Receiver = new KudosLogUserDto
                     {
-                        FullName = x.Receiver != null ? x.Receiver.FirstName + " " + x.Receiver.LastName : null,
-                        Id = x.Receiver != null ? x.Receiver.Id : null,
-                        PictureId = x.Receiver != null ? x.Receiver.PictureId : null
+                        FullName = x.ReceiverId != null ? x.ReceiverFirstName + " " + x.ReceiverLastName : null,
+                        Id = x.ReceiverId,
+                        PictureId = x.ReceiverPictureId
                     },
                     Sender = new KudosLogUserDto
                     {
-                        FullName = x.Sender.FirstName + " " + x.Sender.LastName,
-                        Id = x.Log.KudosSystemType == KudosTypeEnum.Send ? x.Log.CreatedBy : null,
-                        PictureId = x.Log.KudosSystemType == KudosTypeEnum.Send ? x.Sender.PictureId : null
+                        FullName = x.SenderFirstName + " " + x.SenderLastName,
+                        Id = x.KudosSystemType == KudosTypeEnum.Send ? x.CreatedBy : null,
+                        PictureId = x.KudosSystemType == KudosTypeEnum.Send ? x.SenderPictureId : null
                     },
-                    Likes = MapLikesToDto(x.Log.Likes, likersById)
+                    Likes = MapLikesToDto(x.Likes, likersById)
                 })
                 .ToList();
         }

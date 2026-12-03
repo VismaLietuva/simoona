@@ -384,10 +384,11 @@ namespace Shrooms.Presentation.Common.Controllers.Kudos
 
         [HttpGet]
         [PermissionAuthorize(Permission = BasicPermissions.Kudos)]
-        public async Task<IEnumerable<WallKudosLogViewModel>> GetLastKudosLogRecords()
+        public async Task<IEnumerable<WallKudosLogViewModel>> GetLastKudosLogRecords(int? take = null, int? beforeId = null)
         {
             var userAndOrg = GetUserAndOrganization();
-            var wallKudosLogsDto = await _kudosService.GetLastKudosLogsForWallAsync(userAndOrg);
+            var count = Math.Clamp(take ?? BusinessLayerConstants.WallKudosLogCount, 1, BusinessLayerConstants.WallKudosLogMaxCount);
+            var wallKudosLogsDto = await _kudosService.GetLastKudosLogsForWallAsync(userAndOrg, count, beforeId);
             return _mapper.Map<IEnumerable<WallKudosLogDto>, IEnumerable<WallKudosLogViewModel>>(wallKudosLogsDto);
         }
 
