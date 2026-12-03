@@ -385,6 +385,14 @@ namespace Shrooms.Premium.Domain.Services.TimeRegistration
                 .ToListAsync();
         }
 
+        public async Task<IReadOnlyList<string>> ActiveEmployeeIdsAsync(int organizationId, DateTime month)
+        {
+            return (await EmployeeIdsAsync(organizationId))
+                .Concat(await LoggedEmployeeIdsAsync(organizationId, month))
+                .Distinct(StringComparer.OrdinalIgnoreCase)
+                .ToList();
+        }
+
         public async Task<IReadOnlyList<string>> ProjectMemberIdsAsync(int organizationId)
         {
             var members = await _members

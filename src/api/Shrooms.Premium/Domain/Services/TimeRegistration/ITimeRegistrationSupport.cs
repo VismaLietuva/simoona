@@ -61,6 +61,11 @@ namespace Shrooms.Premium.Domain.Services.TimeRegistration
         /// </summary>
         Task<IReadOnlyList<string>> LoggedEmployeeIdsAsync(int organizationId, DateTime month, string managerId = null);
 
+        /// <summary>
+        /// Current users with a time table in the month: <see cref="EmployeeIdsAsync"/> plus <see cref="LoggedEmployeeIdsAsync"/>.
+        /// </summary>
+        Task<IReadOnlyList<string>> ActiveEmployeeIdsAsync(int organizationId, DateTime month);
+
         Task<IReadOnlyList<string>> ProjectMemberIdsAsync(int organizationId);
     }
 }

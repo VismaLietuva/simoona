@@ -152,8 +152,9 @@ namespace Shrooms.Premium.Domain.Services.TimeRegistration
 
                 await _support.ThrowIfLockedAsync(first, userOrg.OrganizationId);
 
-                var employeeIds = await _support.ProjectMemberIdsAsync(userOrg.OrganizationId);
-                var statuses = await _support.StatusesAsync(employeeIds.ToList(), first, userOrg.OrganizationId);
+                var active = new HashSet<string>(await _support.ActiveEmployeeIdsAsync(userOrg.OrganizationId, first), StringComparer.OrdinalIgnoreCase);
+                var employeeIds = (await _support.ProjectMemberIdsAsync(userOrg.OrganizationId)).Where(active.Contains).ToList();
+                var statuses = await _support.StatusesAsync(employeeIds, first, userOrg.OrganizationId);
                 foreach (var employeeId in employeeIds.Where(id => statuses[id] != TimePeriodStatus.Approved))
                 {
                     await _support.MaterializeAutoFillAsync(employeeId, first, userOrg.OrganizationId);
@@ -285,8 +286,7 @@ namespace Shrooms.Premium.Domain.Services.TimeRegistration
 
         private async Task<List<string>> OtherEmployeeIdsAsync(UserAndOrganizationDto userOrg, DateTime month)
         {
-            return (await _support.EmployeeIdsAsync(userOrg.OrganizationId))
-                .Concat(await _support.LoggedEmployeeIdsAsync(userOrg.OrganizationId, month))
+            return (await _support.ActiveEmployeeIdsAsync(userOrg.OrganizationId, month))
                 .Concat(await _support.FormerEmployeeIdsAsync(userOrg.OrganizationId, month))
                 .Distinct(StringComparer.OrdinalIgnoreCase)
                 .Where(id => !TimeRegistrationRules.SameUser(id, userOrg.UserId))
