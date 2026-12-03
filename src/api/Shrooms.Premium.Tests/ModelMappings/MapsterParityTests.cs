@@ -88,10 +88,11 @@ namespace Shrooms.Premium.Tests.ModelMappings
                 () => Filled<EventQuestionViewModel>(q => q.ShowIf.OptionId = null),
                 () => Filled<EventQuestionViewModel>(q => q.ShowIf = null)
             },
-            // The Local* dates convert through the responsible user's time zone, and OfficeIds parses Offices as JSON.
+            // The Local* dates convert through the responsible user's time zone (UserSettings.TimeZone), and OfficeIds parses
+            // Offices as JSON.
             [(typeof(Event), typeof(Event))] = new Func<object>[]
             {
-                () => Filled<Event>(e => (e.ResponsibleUser.TimeZone, e.Offices) = ("FLE Standard Time", "[\"1\",\"2\"]")),
+                () => Filled<Event>(e => (e.ResponsibleUser.GetOrCreateSettings().TimeZone, e.Offices) = ("FLE Standard Time", "[\"1\",\"2\"]")),
                 () => Filled<Event>(e => (e.ResponsibleUser, e.Offices) = (null, null))
             }
         };
