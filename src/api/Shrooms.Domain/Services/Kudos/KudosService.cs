@@ -1174,13 +1174,18 @@ namespace Shrooms.Domain.Services.Kudos
             return welcomeKudos;
         }
 
-        public async Task RemoveWelcomeKudosWithoutPermissionAsync(int organizationId)
+        public async Task RemoveWelcomeKudosWithoutPermissionAsync(IReadOnlyCollection<string> userIds, int organizationId)
         {
+            if (userIds.Count == 0)
+            {
+                return;
+            }
+
             var withKudos = _usersDbSet
                 .Where(_permissionService.OnlyUsersWithPermission(BasicPermissions.Kudos))
                 .Select(user => user.Id);
             var withoutKudos = _usersDbSet
-                .Where(user => user.OrganizationId == organizationId && !withKudos.Contains(user.Id))
+                .Where(user => user.OrganizationId == organizationId && userIds.Contains(user.Id) && !withKudos.Contains(user.Id))
                 .Select(user => user.Id);
 
             var welcomeKudos = await _kudosLogsDbSet

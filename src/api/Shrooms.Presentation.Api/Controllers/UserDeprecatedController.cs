@@ -655,7 +655,7 @@ namespace Shrooms.Presentation.Api.Controllers
 
             if (editorIsAdministrator && model.RoleIds != null)
             {
-                await _kudosService.RemoveWelcomeKudosWithoutPermissionAsync(userOrg.OrganizationId);
+                await _kudosService.RemoveWelcomeKudosWithoutPermissionAsync(new[] { applicationUser.Id }, userOrg.OrganizationId);
             }
 
             return Ok();

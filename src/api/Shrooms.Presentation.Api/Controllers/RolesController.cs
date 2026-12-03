@@ -156,7 +156,6 @@ namespace Shrooms.Presentation.Api.Controllers
             await AssignPermissionsToRoleAsync(roleViewModel, role);
             await AssignUsersToRole(roleViewModel);
             _permissionsCache.Clear();
-            await _kudosService.RemoveWelcomeKudosWithoutPermissionAsync(role.OrganizationId);
 
             return Ok(role.Id);
         }
@@ -178,9 +177,9 @@ namespace Shrooms.Presentation.Api.Controllers
             role.OrganizationId = GetUserAndOrganization().OrganizationId;
 
             await AssignPermissionsToRoleAsync(roleViewModel, role);
-            await AssignUsersToRole(roleViewModel);
+            var removedUserIds = await AssignUsersToRole(roleViewModel);
             _permissionsCache.Clear();
-            await _kudosService.RemoveWelcomeKudosWithoutPermissionAsync(role.OrganizationId);
+            await _kudosService.RemoveWelcomeKudosWithoutPermissionAsync(removedUserIds, role.OrganizationId);
 
             return Ok(role.Id);
         }
@@ -198,9 +197,10 @@ namespace Shrooms.Presentation.Api.Controllers
                 return NotFound();
             }
 
+            var memberIds = (await _userManager.GetUsersInRoleAsync(role.Name)).Select(user => user.Id).ToList();
             await _roleManager.DeleteAsync(role);
             _permissionsCache.Clear();
-            await _kudosService.RemoveWelcomeKudosWithoutPermissionAsync(GetUserAndOrganization().OrganizationId);
+            await _kudosService.RemoveWelcomeKudosWithoutPermissionAsync(memberIds, GetUserAndOrganization().OrganizationId);
 
             return Ok();
         }
@@ -264,13 +264,13 @@ namespace Shrooms.Presentation.Api.Controllers
             await _unitOfWork.SaveAsync();
         }
 
-        private async Task AssignUsersToRole(RoleMiniViewModel roleViewModel)
+        private async Task<IReadOnlyCollection<string>> AssignUsersToRole(RoleMiniViewModel roleViewModel)
         {
             // Like permissions: a request without users leaves the members as they are. Mapping a missing list
             // gives an empty one, which would take every member off the role.
             if (roleViewModel.Users == null)
             {
-                return;
+                return Array.Empty<string>();
             }
 
             var usersInModelIds = _mapper.Map<IEnumerable<ApplicationUserViewModel>, string[]>(roleViewModel.Users);
@@ -298,6 +298,8 @@ namespace Shrooms.Presentation.Api.Controllers
                     throw new SystemException(state.Errors.Aggregate(new StringBuilder(), (sb, a) => sb.AppendLine(string.Join(", ", a.Description)), sb => sb.ToString()));
                 }
             }
+
+            return usersToRemove.Select(user => user.Id).ToList();
         }
     }
 }
