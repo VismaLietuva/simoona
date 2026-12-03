@@ -52,6 +52,10 @@ To list only users who hold a permission, add `PermissionService.OnlyUsersWithPe
 
 A manager without it still manages their reports: team vacations, team time tables, overtime review, and the "approve your team's time" reminder.
 
+### Welcome kudos
+
+Confirming a new user always adds the `User` role and a pending welcome kudos, and administrators often switch to a restricted role afterwards. `KudosService.RemoveWelcomeKudosWithoutPermissionAsync` removes pending welcome kudos of users without `KUDOS_BASIC`. It runs after confirmation and after every role change (`PutJobInfo` roles, role create, edit and delete). A new endpoint that changes roles or role permissions calls it too.
+
 ### Organization filter
 
 `EfRepository` scopes `IOrganization` entities to the signed-in user's `OrganizationId` claim, and falls back to the `DefaultOrganizationId` setting only when there is no request user (background work). One local API serves tenants whose organizations have different ids, so do not filter request data by `DefaultOrganizationId`.
