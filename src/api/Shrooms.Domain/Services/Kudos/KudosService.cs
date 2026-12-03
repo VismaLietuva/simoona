@@ -1174,6 +1174,31 @@ namespace Shrooms.Domain.Services.Kudos
             return welcomeKudos;
         }
 
+        public async Task RemoveWelcomeKudosWithoutPermissionAsync(int organizationId)
+        {
+            var withKudos = _usersDbSet
+                .Where(_permissionService.OnlyUsersWithPermission(BasicPermissions.Kudos))
+                .Select(user => user.Id);
+            var withoutKudos = _usersDbSet
+                .Where(user => user.OrganizationId == organizationId && !withKudos.Contains(user.Id))
+                .Select(user => user.Id);
+
+            var welcomeKudos = await _kudosLogsDbSet
+                .Where(log => log.OrganizationId == organizationId
+                              && log.KudosSystemType == KudosTypeEnum.Welcome
+                              && log.Status == KudosStatus.Pending
+                              && withoutKudos.Contains(log.EmployeeId))
+                .ToListAsync();
+
+            if (welcomeKudos.Count == 0)
+            {
+                return;
+            }
+
+            _kudosLogsDbSet.RemoveRange(welcomeKudos);
+            await _uow.SaveChangesAsync(false);
+        }
+
         private string TranslateKudos(string textToTranslate, CultureInfo culture)
         {
             return ResourceUtilities.GetResourceValue(_resourceManager, textToTranslate, culture);

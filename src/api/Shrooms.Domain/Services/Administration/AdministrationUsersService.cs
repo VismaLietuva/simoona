@@ -208,6 +208,7 @@ namespace Shrooms.Domain.Services.Administration
 
             await AddWallsToNewUser(applicationUser, userAndOrg);
             await _uow.SaveUserSettingsAsync(userAndOrg.UserId);
+            await _kudosService.RemoveWelcomeKudosWithoutPermissionAsync(applicationUser.OrganizationId);
         }
 
         public async Task<IdentityResult> CreateNewUserWithExternalLoginAsync(ExternalLoginInfo info, string requestedOrganization)

@@ -15,6 +15,7 @@ using Shrooms.Contracts.DataTransferObjects.Models.Roles;
 using Shrooms.Contracts.Infrastructure;
 using Shrooms.Contracts.ViewModels;
 using Shrooms.DataLayer.EntityModels.Models;
+using Shrooms.Domain.Services.Kudos;
 using Shrooms.Domain.Services.Permissions;
 using Shrooms.Domain.Services.Roles;
 using Shrooms.Presentation.Common.Controllers;
@@ -41,6 +42,7 @@ namespace Shrooms.Presentation.Api.Controllers
         private readonly IRepository<ApplicationUser> _applicationUserRepository;
 
         private readonly IRoleService _roleService;
+        private readonly IKudosService _kudosService;
 
         private readonly ShroomsRoleManager _roleManager;
         private readonly ShroomsUserManager _userManager;
@@ -50,6 +52,7 @@ namespace Shrooms.Presentation.Api.Controllers
             IPermissionService permissionService,
             ICustomCache<string, IEnumerable<string>> permissionsCache,
             IRoleService roleService,
+            IKudosService kudosService,
             ShroomsUserManager userManager = null,
             ShroomsRoleManager roleManager = null)
         {
@@ -58,6 +61,7 @@ namespace Shrooms.Presentation.Api.Controllers
             _permissionsCache = permissionsCache;
             _permissionService = permissionService;
             _roleService = roleService;
+            _kudosService = kudosService;
             _roleRepository = unitOfWork.GetRepository<ApplicationRole>();
             _permissionRepository = unitOfWork.GetRepository<Permission>();
             _applicationUserRepository = unitOfWork.GetRepository<ApplicationUser>();
@@ -152,6 +156,7 @@ namespace Shrooms.Presentation.Api.Controllers
             await AssignPermissionsToRoleAsync(roleViewModel, role);
             await AssignUsersToRole(roleViewModel);
             _permissionsCache.Clear();
+            await _kudosService.RemoveWelcomeKudosWithoutPermissionAsync(role.OrganizationId);
 
             return Ok(role.Id);
         }
@@ -175,6 +180,7 @@ namespace Shrooms.Presentation.Api.Controllers
             await AssignPermissionsToRoleAsync(roleViewModel, role);
             await AssignUsersToRole(roleViewModel);
             _permissionsCache.Clear();
+            await _kudosService.RemoveWelcomeKudosWithoutPermissionAsync(role.OrganizationId);
 
             return Ok(role.Id);
         }
@@ -194,6 +200,7 @@ namespace Shrooms.Presentation.Api.Controllers
 
             await _roleManager.DeleteAsync(role);
             _permissionsCache.Clear();
+            await _kudosService.RemoveWelcomeKudosWithoutPermissionAsync(GetUserAndOrganization().OrganizationId);
 
             return Ok();
         }

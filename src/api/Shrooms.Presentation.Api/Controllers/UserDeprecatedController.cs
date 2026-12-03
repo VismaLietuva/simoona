@@ -653,6 +653,11 @@ namespace Shrooms.Presentation.Api.Controllers
             await _unitOfWork.SaveAsync();
             _permissionsCache.TryRemoveEntry(applicationUser.Id);
 
+            if (editorIsAdministrator && model.RoleIds != null)
+            {
+                await _kudosService.RemoveWelcomeKudosWithoutPermissionAsync(userOrg.OrganizationId);
+            }
+
             return Ok();
         }
 
