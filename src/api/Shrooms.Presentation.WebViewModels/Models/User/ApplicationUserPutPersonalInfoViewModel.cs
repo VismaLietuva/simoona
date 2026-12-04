@@ -21,7 +21,6 @@ namespace Shrooms.Presentation.WebViewModels.Models.User
         [MaxLength(WebApiConstants.MaxPhoneNumberLength)]
         public string PhoneNumber { get; set; }
 
-        [Required(ErrorMessageResourceType = typeof(Resources.Common), ErrorMessageResourceName = "RequiredError")]
         public string PictureId { get; set; }
 
         [Required(ErrorMessageResourceType = typeof(Resources.Common), ErrorMessageResourceName = "BirthdayNotSet")]

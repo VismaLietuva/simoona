@@ -722,6 +722,16 @@ namespace Shrooms.Presentation.Api.Controllers
 
             var previousPictureId = user.PictureId;
 
+            // A picture is required only from people who may upload one; anyone else keeps the current picture.
+            if (!await HasPermissionAsync(userOrg, BasicPermissions.Picture))
+            {
+                model.PictureId = previousPictureId;
+            }
+            else if (string.IsNullOrEmpty(model.PictureId))
+            {
+                return BadRequest(new[] { string.Format(Resources.Common.RequiredError, nameof(model.PictureId)) });
+            }
+
             // Picture keys are public: a profile may only take a fresh upload, never a key another record uses.
             if (!string.IsNullOrEmpty(model.PictureId) && model.PictureId != previousPictureId
                 && await _pictureService.IsInUseAsync(model.PictureId))
