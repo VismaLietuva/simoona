@@ -23,8 +23,6 @@ using Shrooms.Presentation.Common.Filters;
 using Shrooms.Presentation.Common.Hubs;
 using Shrooms.Presentation.Api.Caching;
 using SixLabors.ImageSharp.Web.Caching;
-using SixLabors.ImageSharp.Web.DependencyInjection;
-using SixLabors.ImageSharp.Web.Processors;
 using System.Text;
 using System.Threading.RateLimiting;
 using Microsoft.AspNetCore.HttpOverrides;
@@ -364,50 +362,8 @@ builder.Services.AddTransient<IScheduledPostPublisher, ScheduledPostPublisher>()
 builder.Services.AddTransient<TimeRegistrationReminderWorker>();
 builder.Services.AddTransient<CommentNotifier>();
 
-// ImageSharp.Web: on-the-fly image resizing for /storage/* URLs that carry
-// width/height/mode query commands. Source images are read via IStorage (local FS in dev,
-// Azure Blob in staging/prod) through our custom StorageImageProvider. Resized variants
-// are cached on the App Service's local disk under <ContentRoot>/storage-cache so the
-// resize work happens at most once per (URL + commands) until the app instance restarts.
-// 'mode=max|crop|pad|stretch' (master/ImageResizer.NET convention) is aliased to the
-// ImageSharp.Web command name 'rmode' so the existing frontend URLs keep working without
-// any client-side change.
-builder.Services.AddImageSharp(options =>
-{
-    var defaultOnParse = options.OnParseCommandsAsync;
-    options.OnParseCommandsAsync = async context =>
-    {
-        if (context.Commands.TryGetValue("mode", out var mode) && !context.Commands.Contains("rmode"))
-        {
-            context.Commands.Remove("mode");
-            context.Commands.Add("rmode", mode);
-        }
-
-        // Anonymous endpoint: bound the requested dimensions and the number of cache variants.
-        ResizeCommandGuard.Clamp(context.Commands);
-        if (defaultOnParse != null)
-        {
-            await defaultOnParse(context);
-        }
-    };
-})
-.Configure<PhysicalFileSystemCacheOptions>(options =>
-{
-    // Simoona is an API-only project with no wwwroot, so PhysicalFileSystemCache's
-    // default of resolving CacheFolder against WebRootPath throws at startup. Pin
-    // CacheRootPath to ContentRootPath instead, so the cache lives next to the
-    // deployed binaries at <ContentRoot>/storage-cache/.
-    options.CacheRootPath = builder.Environment.ContentRootPath;
-    options.CacheFolder = "storage-cache";
-})
-.ClearProviders()
-.AddProvider<StorageImageProvider>()
-// Only resizing is exposed; format/quality/background commands would multiply cache variants.
-.RemoveProcessor<ResizeWebProcessor>()
-.RemoveProcessor<FormatWebProcessor>()
-.RemoveProcessor<QualityWebProcessor>()
-.RemoveProcessor<BackgroundColorWebProcessor>()
-.AddProcessor<ClampingResizeWebProcessor>();
+// ImageSharp.Web: on-the-fly resizing of /storage/* images, cached under <ContentRoot>/storage-cache.
+builder.Services.AddStorageImageResizing(builder.Environment.ContentRootPath);
 
 // Bound a single decode (a small PNG can declare a 40000x40000 canvas); covers images stored before the upload check.
 SixLabors.ImageSharp.Configuration.Default.MemoryAllocator = SixLabors.ImageSharp.Memory.MemoryAllocator.Create(
@@ -596,7 +552,7 @@ if (Directory.Exists(spaRootPath))
 // are routed at the root ([Route("Account")]) and the SPA calls /api/*.
 app.UsePathBase("/api");
 
-app.UseImageSharp();
+app.UseStorageImageResizing();
 
 app.UseRouting();
 app.UseCors();
@@ -659,6 +615,7 @@ app.MapGet("/storage/{tenant}/{filename}", async (string tenant, string filename
     }
 
     httpContext.Response.Headers["X-Content-Type-Options"] = "nosniff";
+    StorageImageHeaders.ApplyCacheControl(httpContext.Response);
     return Results.File(stream, contentType);
 }).AllowAnonymous();
 

@@ -1,29 +1,26 @@
-using System;
 using System.IO;
 using System.Threading.Tasks;
+using Azure;
 using Azure.Storage.Blobs;
 using Azure.Storage.Blobs.Models;
-using Shrooms.Contracts.Infrastructure;
 
 namespace Shrooms.Infrastructure.Storage.AzureBlob
 {
     public class AzureStorage : IStorage
     {
-        private readonly IApplicationSettings _settings;
+        private const int NotFound = 404;
 
-        public AzureStorage(IApplicationSettings settings)
+        // Singleton: a client per call would build a new HTTP pipeline (and connection) every time.
+        private readonly BlobServiceClient _blobServiceClient;
+
+        public AzureStorage(BlobServiceClient blobServiceClient)
         {
-            _settings = settings;
+            _blobServiceClient = blobServiceClient;
         }
 
         public async Task RemovePictureAsync(string blobKey, string tenantPicturesContainer)
         {
-            var blobClient = GetBlobClient(blobKey, tenantPicturesContainer);
-
-            if (await blobClient.ExistsAsync())
-            {
-                await blobClient.DeleteAsync();
-            }
+            await GetBlobClient(blobKey, tenantPicturesContainer).DeleteIfExistsAsync();
         }
 
         public async Task UploadPictureAsync(Stream stream, string blobKey, string mimeType, string tenantPicturesContainer)
@@ -45,12 +42,17 @@ namespace Shrooms.Infrastructure.Storage.AzureBlob
         {
             var blobClient = GetBlobClient(blobKey, tenantPicturesContainer);
 
-            if (!await blobClient.ExistsAsync())
+            // One request: no ExistsAsync first, and no properties call as OpenReadAsync makes.
+            try
             {
+                var download = await blobClient.DownloadStreamingAsync();
+                return download.Value.Content;
+            }
+            catch (RequestFailedException ex) when (ex.Status == NotFound)
+            {
+                // Missing blob or missing container.
                 return null;
             }
-
-            return await blobClient.OpenReadAsync();
         }
 
         private BlobClient GetBlobClient(string blobKey, string containerName)
@@ -59,9 +61,9 @@ namespace Shrooms.Infrastructure.Storage.AzureBlob
             BlobKeyGuard.EnsureSafeContainer(containerName);
             BlobKeyGuard.EnsureSafeBlobKey(blobKey);
 
-            var blobServiceClient = new BlobServiceClient(_settings.StorageConnectionString);
-            var containerClient = blobServiceClient.GetBlobContainerClient(containerName);
-            return containerClient.GetBlobClient(blobKey);
+            return _blobServiceClient
+                .GetBlobContainerClient(containerName)
+                .GetBlobClient(blobKey);
         }
     }
 }
