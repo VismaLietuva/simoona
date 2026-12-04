@@ -103,13 +103,31 @@ namespace Shrooms.Tests.Infrastructure
         }
 
         [Test]
-        public async Task Resize_ChecksTheOriginalWithoutReadingItsContent()
+        public async Task Resize_ChecksTheOriginalOnEveryRequestWithoutReadingItsContent()
         {
             var blobKey = StoreImage();
 
             await SendAsync(blobKey, "?width=32");
+            await SendAsync(blobKey, "?width=32");
 
-            await _storage.Received(1).GetPictureLastModifiedAsync(blobKey, Tenant);
+            await _storage.Received(2).GetPictureLastModifiedAsync(blobKey, Tenant);
+            await _storage.Received(1).GetPictureAsync(blobKey, Tenant);
+        }
+
+        [Test]
+        public async Task Resize_StopsServingACachedCopyOnceTheOriginalIsDeleted()
+        {
+            // Anonymization and a new profile photo delete the original but not the resized copies on disk.
+            var blobKey = StoreImage();
+            var cached = await SendAsync(blobKey, "?width=32");
+            Assert.That(cached.Response.StatusCode, Is.EqualTo(StatusCodes.Status200OK));
+
+            _storage.GetPictureLastModifiedAsync(blobKey, Tenant).Returns(Task.FromResult<DateTime?>(null));
+            var afterDelete = await SendAsync(blobKey, "?width=32");
+
+            Assert.That(afterDelete.Response.StatusCode, Is.EqualTo(StatusCodes.Status404NotFound));
+            Assert.That(ReadBody(afterDelete), Is.Empty);
+            Assert.That(afterDelete.Response.Headers.CacheControl.ToString(), Is.Empty);
         }
 
         [Test]

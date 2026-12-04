@@ -3,9 +3,10 @@ using System;
 namespace Shrooms.Presentation.Api.Middlewares
 {
     /// <summary>
-    /// The source of a resize request is not in storage. <see cref="StorageImageResolver"/> learns this
-    /// only once ImageSharp.Web has missed its cache and asks for the bytes, too late to fall through to
-    /// the next middleware, so <see cref="StorageImageNotFoundMiddleware"/> turns it into a 404.
+    /// The source of a resize request is not in storage. Thrown by <see cref="StorageImageProvider"/>
+    /// (instead of falling through to the plain endpoint, which would ask storage again) and by
+    /// <see cref="StorageImageResolver"/> when the source goes between the check and the download.
+    /// <see cref="StorageImageNotFoundMiddleware"/> turns it into a 404.
     /// </summary>
     public class StorageImageNotFoundException : Exception
     {

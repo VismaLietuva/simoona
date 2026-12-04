@@ -14,6 +14,8 @@ namespace Shrooms.Tests.Infrastructure
         private const string Tenant = "visma";
         private const string BlobKey = "3f2b8c1e-7d4a-4b1f-9a0e-2c6d5e8f1a3b.jpg";
 
+        private static readonly DateTime Uploaded = new(2026, 11, 2, 9, 30, 0, DateTimeKind.Utc);
+
         private IStorage _storage;
         private StorageImageResolver _resolver;
 
@@ -21,29 +23,17 @@ namespace Shrooms.Tests.Infrastructure
         public void SetUp()
         {
             _storage = Substitute.For<IStorage>();
-            _resolver = new StorageImageResolver(_storage, BlobKey, Tenant);
+            _resolver = new StorageImageResolver(_storage, BlobKey, Tenant, Uploaded);
         }
 
         [Test]
-        public async Task GetMetaDataAsync_UsesTheSourceTimestampWithoutReadingTheImage()
+        public async Task GetMetaDataAsync_UsesTheSourceTimestampWithoutAskingStorage()
         {
-            var uploaded = new DateTime(2026, 11, 2, 9, 30, 0, DateTimeKind.Utc);
-            _storage.GetPictureLastModifiedAsync(BlobKey, Tenant).Returns(Task.FromResult<DateTime?>(uploaded));
-
             var metadata = await _resolver.GetMetaDataAsync();
 
-            Assert.That(metadata.LastWriteTimeUtc, Is.EqualTo(uploaded));
+            Assert.That(metadata.LastWriteTimeUtc, Is.EqualTo(Uploaded));
             Assert.That(metadata.CacheControlMaxAge, Is.EqualTo(TimeSpan.FromDays(1)));
-            await _storage.DidNotReceiveWithAnyArgs().GetPictureAsync(default, default);
-        }
-
-        [Test]
-        public void GetMetaDataAsync_RefusesADeletedImage()
-        {
-            // ImageSharp.Web calls this on cache hits too, so a deleted picture is not served from the disk cache.
-            _storage.GetPictureLastModifiedAsync(BlobKey, Tenant).Returns(Task.FromResult<DateTime?>(null));
-
-            Assert.ThrowsAsync<StorageImageNotFoundException>(() => _resolver.GetMetaDataAsync());
+            Assert.That(_storage.ReceivedCalls(), Is.Empty);
         }
 
         [Test]

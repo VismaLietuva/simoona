@@ -59,13 +59,13 @@ namespace Shrooms.Presentation.Api.Middlewares
             return StoragePathRegex.IsMatch(path) && HasImageExtension(path);
         }
 
-        public Task<IImageResolver> GetAsync(HttpContext context)
+        public async Task<IImageResolver> GetAsync(HttpContext context)
         {
             var path = context.Request.Path.Value ?? string.Empty;
             var match = StoragePathRegex.Match(path);
             if (!match.Success)
             {
-                return Task.FromResult<IImageResolver>(null);
+                return null;
             }
 
             var tenant = match.Groups["tenant"].Value.ToLowerInvariant();
@@ -73,21 +73,27 @@ namespace Shrooms.Presentation.Api.Middlewares
 
             if (!BlobKeyGuard.IsSafeBlobKey(file) || !BlobKeyGuard.IsSafeContainer(tenant))
             {
-                return Task.FromResult<IImageResolver>(null);
+                return null;
             }
 
             // ImageSharp runs before MultiTenancyMiddleware: check the container against configured tenants here.
             if (!MultiTenancyMiddleware.IsConfiguredTenant(context.RequestServices.GetRequiredService<IConfiguration>(), tenant))
             {
-                return Task.FromResult<IImageResolver>(null);
+                return null;
             }
 
-            // Per-request scoped resolution (see constructor comment). Nothing is read here:
-            // ImageSharp.Web asks for the resolver before it looks in its cache, so the source's
-            // bytes are fetched only on a cache miss, in StorageImageResolver.OpenReadAsync.
+            // Per-request scoped resolution (see constructor comment).
             var storage = context.RequestServices.GetRequiredService<IStorage>();
 
-            return Task.FromResult<IImageResolver>(new StorageImageResolver(storage, file, tenant));
+            // Most stored images are photos of people. ImageSharp.Web calls this on every request,
+            // cache hits included, and does not remember the answer, so a deleted or anonymized
+            // user's picture stops being served at once, on every instance, even with resized copies
+            // on disk. Only the properties are read; the bytes are fetched on a cache miss, in
+            // StorageImageResolver.OpenReadAsync.
+            var lastModified = await storage.GetPictureLastModifiedAsync(file, tenant)
+                ?? throw new StorageImageNotFoundException();
+
+            return new StorageImageResolver(storage, file, tenant, lastModified);
         }
 
         private static bool HasImageExtension(string path)
@@ -111,35 +117,30 @@ namespace Shrooms.Presentation.Api.Middlewares
     }
 
     /// <summary>
-    /// <see cref="IImageResolver"/> over a stored image. Every request checks that the source still
-    /// exists (one properties request, no content; ImageSharp.Web keeps the answer for 30 seconds
-    /// per URL), so a deleted picture stops being served even when resized copies are on disk. The
-    /// bytes are read only when ImageSharp.Web misses its cache.
+    /// <see cref="IImageResolver"/> over a stored image that <see cref="StorageImageProvider"/> has
+    /// just found in storage. The bytes are read only when ImageSharp.Web misses its cache.
     /// </summary>
     public class StorageImageResolver : IImageResolver
     {
         private readonly IStorage _storage;
         private readonly string _blobKey;
         private readonly string _container;
+        private readonly DateTime _lastModifiedUtc;
 
-        public StorageImageResolver(IStorage storage, string blobKey, string container)
+        public StorageImageResolver(IStorage storage, string blobKey, string container, DateTime lastModifiedUtc)
         {
             _storage = storage;
             _blobKey = blobKey;
             _container = container;
+            _lastModifiedUtc = lastModifiedUtc;
         }
 
         /// <summary>
         /// The source's real timestamp, so a cached copy made from another version is redone. The
         /// source length is not needed: ImageSharp.Web sends the length of the processed image.
         /// </summary>
-        public async Task<ImageMetadata> GetMetaDataAsync()
-        {
-            var lastModified = await _storage.GetPictureLastModifiedAsync(_blobKey, _container)
-                ?? throw new StorageImageNotFoundException();
-
-            return new ImageMetadata(lastModified, StorageImageHeaders.MaxAge, 0);
-        }
+        public Task<ImageMetadata> GetMetaDataAsync()
+            => Task.FromResult(new ImageMetadata(_lastModifiedUtc, StorageImageHeaders.MaxAge, 0));
 
         public async Task<Stream> OpenReadAsync()
         {
