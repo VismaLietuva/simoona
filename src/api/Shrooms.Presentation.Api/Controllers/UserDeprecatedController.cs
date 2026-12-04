@@ -2,6 +2,7 @@
 using System.Collections.Generic;
 using System.Linq;
 using System.Net;
+using System.Threading;
 using System.Threading.Tasks;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -300,11 +301,11 @@ namespace Shrooms.Presentation.Api.Controllers
         [Route("GetDetails/{id}")]
         [PermissionAuthorize(Permission = BasicPermissions.ApplicationUser, OwnUserIdParameter = "id")]
         [ProducesResponseType(typeof(ApplicationUserDetailsViewModel), StatusCodes.Status200OK)]
-        public async Task<IActionResult> GetDetails(string id)
+        public async Task<IActionResult> GetDetails(string id, CancellationToken cancellationToken = default)
         {
             var user = await _applicationUserRepository
                 .Get(u => u.Id == id, includeProperties: WebApiConstants.PropertiesForUserDetails)
-                .FirstOrDefaultAsync();
+                .FirstOrDefaultAsync(cancellationToken);
 
             if (user == null)
             {
@@ -316,10 +317,21 @@ namespace Shrooms.Presentation.Api.Controllers
 
             var model = _mapper.Map<ApplicationUserDetailsViewModel>(user);
 
+            // Working hours belong to job info, which only applies to people on the employee list
+            // and to new users who are not confirmed yet.
+            if (!(await _permissionService.GetUserPermissionsAsync(user.Id, user.OrganizationId, cancellationToken)).Contains(BasicPermissions.EmployeeList)
+                && !await _applicationUserRepository
+                    .Get(u => u.Id == user.Id)
+                    .Where(_roleService.OnlyUsersWithRoleName(Roles.NewUser))
+                    .AnyAsync(cancellationToken))
+            {
+                model.WorkingHours = null;
+            }
+
             // One permanent desk per person, enforced by SeatService.
             var permanentSeat = await _seatRepository
                 .Get(s => s.OwnerId == user.Id && s.Type == SeatType.Permanent, includeProperties: "Room,Room.Floor,Room.Floor.Office")
-                .FirstOrDefaultAsync();
+                .FirstOrDefaultAsync(cancellationToken);
             model.PermanentSeat = _mapper.Map<PermanentSeatViewModel>(permanentSeat);
 
             await InfoWithAdditionalPermissionsAsync(user, model);
@@ -597,6 +609,13 @@ namespace Shrooms.Presentation.Api.Controllers
                 return StatusCode(403);
             }
 
+            // Job info (manager, job title, working hours) only applies to people on the employee list,
+            // and to new users filling in their profile before they are confirmed.
+            if (!editorIsAdministrator && !User.IsInRole(Roles.NewUser) && !await _permissionService.UserHasPermissionAsync(userOrg, BasicPermissions.EmployeeList))
+            {
+                return StatusCode(403);
+            }
+
             var validatedModelInfo = await ValidateModelInfoAsync(model);
             if (validatedModelInfo != null)
             {
@@ -633,6 +652,11 @@ namespace Shrooms.Presentation.Api.Controllers
 
             await _unitOfWork.SaveAsync();
             _permissionsCache.TryRemoveEntry(applicationUser.Id);
+
+            if (editorIsAdministrator && model.RoleIds != null)
+            {
+                await _kudosService.RemoveWelcomeKudosWithoutPermissionAsync(new[] { applicationUser.Id }, userOrg.OrganizationId);
+            }
 
             return Ok();
         }
@@ -697,6 +721,16 @@ namespace Shrooms.Presentation.Api.Controllers
             }
 
             var previousPictureId = user.PictureId;
+
+            // A picture is required only from people who may upload one; anyone else keeps the current picture.
+            if (!await HasPermissionAsync(userOrg, BasicPermissions.Picture))
+            {
+                model.PictureId = previousPictureId;
+            }
+            else if (string.IsNullOrEmpty(model.PictureId))
+            {
+                return BadRequest(new[] { string.Format(Resources.Common.RequiredError, nameof(model.PictureId)) });
+            }
 
             // Picture keys are public: a profile may only take a fresh upload, never a key another record uses.
             if (!string.IsNullOrEmpty(model.PictureId) && model.PictureId != previousPictureId

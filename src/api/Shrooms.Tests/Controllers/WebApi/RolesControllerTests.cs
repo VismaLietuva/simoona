@@ -14,6 +14,7 @@ using Shrooms.Contracts.Constants;
 using Shrooms.Contracts.Infrastructure;
 using Shrooms.DataLayer.DAL;
 using Shrooms.DataLayer.EntityModels.Models;
+using Shrooms.Domain.Services.Kudos;
 using Shrooms.Domain.Services.Permissions;
 using Shrooms.Domain.Services.Roles;
 using Shrooms.Presentation.Api.Controllers;
@@ -115,6 +116,7 @@ namespace Shrooms.Tests.Controllers.WebApi
                 permissionService,
                 permissionsCache,
                 new RoleService(unitOfWork2, permissionService),
+                Substitute.For<IKudosService>(),
                 _userManager,
                 roleManager);
             _rolesController.SetUpControllerForTesting();

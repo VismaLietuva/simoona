@@ -36,7 +36,7 @@ namespace Shrooms.Premium.Domain.Services.TimeRegistration
             var first = TimeMonth.Parse(month);
             var last = TimeMonth.LastDay(first);
             var organizationId = userOrg.OrganizationId;
-            var activeIds = await _support.EmployeeIdsAsync(organizationId);
+            var activeIds = await _support.ActiveEmployeeIdsAsync(organizationId, first);
             var active = new HashSet<string>(activeIds, StringComparer.OrdinalIgnoreCase);
             var formerIds = await _support.FormerEmployeeIdsAsync(organizationId, first);
 

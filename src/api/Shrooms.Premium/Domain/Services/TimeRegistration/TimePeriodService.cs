@@ -11,6 +11,7 @@ using Shrooms.Contracts.Exceptions;
 using Shrooms.DataLayer.EntityModels.Models;
 using Shrooms.DataLayer.EntityModels.Models.TimeRegistration;
 using Shrooms.Domain.Exceptions.Exceptions;
+using Shrooms.Domain.Services.Permissions;
 using Shrooms.Premium.DataTransferObjects.Models.TimeRegistration;
 
 namespace Shrooms.Premium.Domain.Services.TimeRegistration
@@ -26,14 +27,16 @@ namespace Shrooms.Premium.Domain.Services.TimeRegistration
 
         private readonly IUnitOfWork2 _uow;
         private readonly ITimeRegistrationSupport _support;
+        private readonly IPermissionService _permissionService;
         private readonly DbSet<ApplicationUser> _users;
         private readonly DbSet<TimeMonthLock> _locks;
         private readonly DbSet<TimeOvertimeRequest> _overtimeRequests;
 
-        public TimePeriodService(IUnitOfWork2 uow, ITimeRegistrationSupport support)
+        public TimePeriodService(IUnitOfWork2 uow, ITimeRegistrationSupport support, IPermissionService permissionService)
         {
             _uow = uow;
             _support = support;
+            _permissionService = permissionService;
             _users = uow.GetDbSet<ApplicationUser>();
             _locks = uow.GetDbSet<TimeMonthLock>();
             _overtimeRequests = uow.GetDbSet<TimeOvertimeRequest>();
@@ -42,6 +45,7 @@ namespace Shrooms.Premium.Domain.Services.TimeRegistration
         public async Task SubmitAsync(string month, UserAndOrganizationDto userOrg)
         {
             var first = TimeMonth.Parse(month);
+            await _support.ThrowIfNotEmployeeAsync(userOrg);
             await _support.InUserMonthAsync(userOrg.OrganizationId, first, userOrg.UserId, async () =>
             {
                 await _support.ThrowIfLockedAsync(first, userOrg.OrganizationId);
@@ -65,6 +69,7 @@ namespace Shrooms.Premium.Domain.Services.TimeRegistration
         public async Task WithdrawAsync(string month, UserAndOrganizationDto userOrg)
         {
             var first = TimeMonth.Parse(month);
+            await _support.ThrowIfNotEmployeeAsync(userOrg);
             await _support.InUserMonthAsync(userOrg.OrganizationId, first, userOrg.UserId, async () =>
             {
                 await _support.ThrowIfLockedAsync(first, userOrg.OrganizationId);
@@ -147,8 +152,9 @@ namespace Shrooms.Premium.Domain.Services.TimeRegistration
 
                 await _support.ThrowIfLockedAsync(first, userOrg.OrganizationId);
 
-                var employeeIds = await _support.ProjectMemberIdsAsync(userOrg.OrganizationId);
-                var statuses = await _support.StatusesAsync(employeeIds.ToList(), first, userOrg.OrganizationId);
+                var active = new HashSet<string>(await _support.ActiveEmployeeIdsAsync(userOrg.OrganizationId, first), StringComparer.OrdinalIgnoreCase);
+                var employeeIds = (await _support.ProjectMemberIdsAsync(userOrg.OrganizationId)).Where(active.Contains).ToList();
+                var statuses = await _support.StatusesAsync(employeeIds, first, userOrg.OrganizationId);
                 foreach (var employeeId in employeeIds.Where(id => statuses[id] != TimePeriodStatus.Approved))
                 {
                     await _support.MaterializeAutoFillAsync(employeeId, first, userOrg.OrganizationId);
@@ -270,16 +276,19 @@ namespace Shrooms.Premium.Domain.Services.TimeRegistration
             var ids = await _users
                 .AsNoTracking()
                 .Where(user => user.OrganizationId == userOrg.OrganizationId && user.ManagerId == userOrg.UserId)
+                .Where(_permissionService.OnlyUsersWithPermission(BasicPermissions.EmployeeList))
                 .Select(user => user.Id)
                 .ToListAsync();
+            ids.AddRange(await _support.LoggedEmployeeIdsAsync(userOrg.OrganizationId, month, userOrg.UserId));
             ids.AddRange(await _support.FormerEmployeeIdsAsync(userOrg.OrganizationId, month, userOrg.UserId));
-            return ids;
+            return ids.Distinct(StringComparer.OrdinalIgnoreCase).ToList();
         }
 
         private async Task<List<string>> OtherEmployeeIdsAsync(UserAndOrganizationDto userOrg, DateTime month)
         {
-            return (await _support.EmployeeIdsAsync(userOrg.OrganizationId))
+            return (await _support.ActiveEmployeeIdsAsync(userOrg.OrganizationId, month))
                 .Concat(await _support.FormerEmployeeIdsAsync(userOrg.OrganizationId, month))
+                .Distinct(StringComparer.OrdinalIgnoreCase)
                 .Where(id => !TimeRegistrationRules.SameUser(id, userOrg.UserId))
                 .ToList();
         }

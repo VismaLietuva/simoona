@@ -78,15 +78,19 @@ namespace Shrooms.Premium.Domain.Services.Email.TimeRegistration
             var employeeIds = await _permissionService.FilterUserIdsByPermissionAsync(
                 await _support.EmployeeIdsAsync(organizationId),
                 BasicPermissions.TimeRegistration);
-            var formerIds = await _support.FormerEmployeeIdsAsync(organizationId, month);
-            var ids = employeeIds.Concat(formerIds).ToList();
+            var submitting = new HashSet<string>(employeeIds, StringComparer.OrdinalIgnoreCase);
+            var ids = employeeIds
+                .Concat(await _support.LoggedEmployeeIdsAsync(organizationId, month))
+                .Concat(await _support.FormerEmployeeIdsAsync(organizationId, month))
+                .Distinct(StringComparer.OrdinalIgnoreCase)
+                .ToList();
             var statuses = await _support.StatusesAsync(ids, month, organizationId);
             var people = await PeopleAsync(organizationId, ids);
             var period = month.ToString("MMMM yyyy", CultureInfo.InvariantCulture);
             var settingsUrl = GetNotificationSettingsUrl(organization);
 
             var submitModel = new TimeSubmitReminderEmailTemplateViewModel(settingsUrl, period, _appSettings.TimeTableUrl(organization));
-            foreach (var person in people.Where(person => !person.IsFormer && statuses[person.Id] == TimePeriodStatus.Open))
+            foreach (var person in people.Where(person => submitting.Contains(person.Id) && statuses[person.Id] == TimePeriodStatus.Open))
             {
                 await SendAsync(person.Email, $"Submit your time for {period}", submitModel, EmailPremiumTemplateCacheKeys.TimeSubmitReminder);
             }

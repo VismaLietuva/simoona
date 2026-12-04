@@ -15,6 +15,7 @@ using Shrooms.Contracts.DataTransferObjects.Models.Roles;
 using Shrooms.Contracts.Infrastructure;
 using Shrooms.Contracts.ViewModels;
 using Shrooms.DataLayer.EntityModels.Models;
+using Shrooms.Domain.Services.Kudos;
 using Shrooms.Domain.Services.Permissions;
 using Shrooms.Domain.Services.Roles;
 using Shrooms.Presentation.Common.Controllers;
@@ -41,6 +42,7 @@ namespace Shrooms.Presentation.Api.Controllers
         private readonly IRepository<ApplicationUser> _applicationUserRepository;
 
         private readonly IRoleService _roleService;
+        private readonly IKudosService _kudosService;
 
         private readonly ShroomsRoleManager _roleManager;
         private readonly ShroomsUserManager _userManager;
@@ -50,6 +52,7 @@ namespace Shrooms.Presentation.Api.Controllers
             IPermissionService permissionService,
             ICustomCache<string, IEnumerable<string>> permissionsCache,
             IRoleService roleService,
+            IKudosService kudosService,
             ShroomsUserManager userManager = null,
             ShroomsRoleManager roleManager = null)
         {
@@ -58,6 +61,7 @@ namespace Shrooms.Presentation.Api.Controllers
             _permissionsCache = permissionsCache;
             _permissionService = permissionService;
             _roleService = roleService;
+            _kudosService = kudosService;
             _roleRepository = unitOfWork.GetRepository<ApplicationRole>();
             _permissionRepository = unitOfWork.GetRepository<Permission>();
             _applicationUserRepository = unitOfWork.GetRepository<ApplicationUser>();
@@ -173,8 +177,9 @@ namespace Shrooms.Presentation.Api.Controllers
             role.OrganizationId = GetUserAndOrganization().OrganizationId;
 
             await AssignPermissionsToRoleAsync(roleViewModel, role);
-            await AssignUsersToRole(roleViewModel);
+            var removedUserIds = await AssignUsersToRole(roleViewModel);
             _permissionsCache.Clear();
+            await _kudosService.RemoveWelcomeKudosWithoutPermissionAsync(removedUserIds, role.OrganizationId);
 
             return Ok(role.Id);
         }
@@ -192,8 +197,10 @@ namespace Shrooms.Presentation.Api.Controllers
                 return NotFound();
             }
 
+            var memberIds = (await _userManager.GetUsersInRoleAsync(role.Name)).Select(user => user.Id).ToList();
             await _roleManager.DeleteAsync(role);
             _permissionsCache.Clear();
+            await _kudosService.RemoveWelcomeKudosWithoutPermissionAsync(memberIds, GetUserAndOrganization().OrganizationId);
 
             return Ok();
         }
@@ -257,13 +264,13 @@ namespace Shrooms.Presentation.Api.Controllers
             await _unitOfWork.SaveAsync();
         }
 
-        private async Task AssignUsersToRole(RoleMiniViewModel roleViewModel)
+        private async Task<IReadOnlyCollection<string>> AssignUsersToRole(RoleMiniViewModel roleViewModel)
         {
             // Like permissions: a request without users leaves the members as they are. Mapping a missing list
             // gives an empty one, which would take every member off the role.
             if (roleViewModel.Users == null)
             {
-                return;
+                return Array.Empty<string>();
             }
 
             var usersInModelIds = _mapper.Map<IEnumerable<ApplicationUserViewModel>, string[]>(roleViewModel.Users);
@@ -291,6 +298,8 @@ namespace Shrooms.Presentation.Api.Controllers
                     throw new SystemException(state.Errors.Aggregate(new StringBuilder(), (sb, a) => sb.AppendLine(string.Join(", ", a.Description)), sb => sb.ToString()));
                 }
             }
+
+            return usersToRemove.Select(user => user.Id).ToList();
         }
     }
 }
