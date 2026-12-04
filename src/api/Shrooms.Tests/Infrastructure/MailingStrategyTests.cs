@@ -4,11 +4,13 @@ using System.Net.Mail;
 using System.Threading.Tasks;
 using Microsoft.ApplicationInsights;
 using Microsoft.ApplicationInsights.Extensibility;
+using Microsoft.Extensions.Configuration;
 using NSubstitute;
 using NUnit.Framework;
 using Shrooms.Contracts.DataTransferObjects;
 using Shrooms.Contracts.Enums;
 using Shrooms.Contracts.Infrastructure;
+using Shrooms.Infrastructure.Configuration;
 using Shrooms.Infrastructure.Email;
 
 namespace Shrooms.Tests.Infrastructure
@@ -66,6 +68,59 @@ namespace Shrooms.Tests.Infrastructure
             // Assert
             Assert.That(actualSent.Count, Is.EqualTo(1));
             Assert.That(_recipients, Is.EqualTo(actualSent[0].Bcc.Select(x => x.Address)));
+            Assert.That(actualSent[0].To, Is.Empty);
+        }
+
+        [Test]
+        public async Task AllBcc_CommaSeparatedReceiver_CountsEachMailbox()
+        {
+            // Arrange
+            _settings.EmailBuildingStrategy.Returns(EmailBuildingStrategy.AllBcc);
+            var actualSent = new List<MailMessage>();
+            TrackActualSent(actualSent);
+
+            var service = new MailingService(_smtpService, _settings, new TelemetryClient(new TelemetryConfiguration()));
+
+            // Act
+            await service.SendEmailAsync(new EmailDto("sender", "senderemail@yes.no", "support@yes.no, Help <help@yes.no>", "subject", "body"));
+
+            // Assert
+            Assert.That(actualSent.Count, Is.EqualTo(1));
+            Assert.That(actualSent[0].Bcc.Select(x => x.Address), Is.EqualTo(new[] { "support@yes.no", "help@yes.no" }));
+            Assert.That(actualSent[0].To, Is.Empty);
+        }
+
+        [Test]
+        public async Task AllBcc_SingleRecipient_PutIntoTo()
+        {
+            // Arrange
+            _settings.EmailBuildingStrategy.Returns(EmailBuildingStrategy.AllBcc);
+            var actualSent = new List<MailMessage>();
+            TrackActualSent(actualSent);
+
+            var service = new MailingService(_smtpService, _settings, new TelemetryClient(new TelemetryConfiguration()));
+
+            // Act
+            await service.SendEmailAsync(new EmailDto("sender", "senderemail@yes.no", "support@yes.no", "subject", "body"));
+
+            // Assert
+            Assert.That(actualSent.Count, Is.EqualTo(1));
+            Assert.That(actualSent[0].To.Select(x => x.Address), Is.EqualTo(new[] { "support@yes.no" }));
+            Assert.That(actualSent[0].Bcc, Is.Empty);
+        }
+
+        [TestCase(null)]
+        [TestCase("")]
+        [TestCase("Unknown")]
+        public void Settings_MissingOrInvalidStrategy_DefaultsToAllBcc(string configured)
+        {
+            var configuration = new ConfigurationBuilder()
+                .AddInMemoryCollection(new Dictionary<string, string> { ["EmailBuildingStrategy"] = configured })
+                .Build();
+
+            var settings = new ApplicationSettings(configuration);
+
+            Assert.That(settings.EmailBuildingStrategy, Is.EqualTo(EmailBuildingStrategy.AllBcc));
         }
 
         [Test]
