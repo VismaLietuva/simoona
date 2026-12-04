@@ -14,6 +14,7 @@ namespace Shrooms.Contracts.Constants
         public const string DefaultEmailTemplate = "<div>{0}</div>{1}";
         public const int MaxMessageLength = 300;
         public const int WallKudosLogCount = 5;
+        public const int WallKudosLogMaxCount = 50;
         public static readonly char[] SearchSplitter = { ' ', ',', ';', '|' };
 
         public const string DeletedUserName = "Deleted Account";
