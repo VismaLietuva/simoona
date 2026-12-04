@@ -15,6 +15,7 @@ namespace Shrooms.IoC.Modules
             services.AddScoped<IPictureReferenceService, PictureReferenceService>();
             services.AddScoped<IUserService, UserService>();
             services.AddScoped<ISidebarFavoritesService, SidebarFavoritesService>();
+            services.AddScoped<IUiPreferencesService, UiPreferencesService>();
             services.AddScoped<INotificationService, NotificationService>();
             services.AddScoped<IVacationPageService, VacationPageService>();
             return services;

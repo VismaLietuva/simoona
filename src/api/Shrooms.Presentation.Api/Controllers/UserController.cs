@@ -27,12 +27,59 @@ namespace Shrooms.Presentation.Api.Controllers
         private readonly IMapper _mapper;
         private readonly IUserService _userService;
         private readonly ISidebarFavoritesService _sidebarFavoritesService;
+        private readonly IUiPreferencesService _uiPreferencesService;
 
-        public UserController(IMapper mapper, IUserService userService, ISidebarFavoritesService sidebarFavoritesService)
+        public UserController(IMapper mapper, IUserService userService, ISidebarFavoritesService sidebarFavoritesService, IUiPreferencesService uiPreferencesService)
         {
             _mapper = mapper;
             _userService = userService;
             _sidebarFavoritesService = sidebarFavoritesService;
+            _uiPreferencesService = uiPreferencesService;
+        }
+
+        /// <summary>
+        /// Returns what the current user picked in the web client: theme, interface language and the kudos celebration switch.
+        /// </summary>
+        /// <response code="200">The saved values. Theme and the switch are null when never saved; locale is the language of the user's culture</response>
+        [HttpGet]
+        [Route("UiPreferences")]
+        [ProducesResponseType(typeof(UiPreferencesViewModel), StatusCodes.Status200OK)]
+        public async Task<UiPreferencesViewModel> GetUiPreferences(CancellationToken cancellationToken = default)
+        {
+            var preferences = await _uiPreferencesService.GetAsync(GetUserAndOrganization(), cancellationToken);
+
+            return new UiPreferencesViewModel { Theme = preferences.Theme, Locale = preferences.Locale, KudosCelebration = preferences.KudosCelebration };
+        }
+
+        /// <summary>
+        /// Saves the theme, the interface language, the kudos celebration switch, or any of them together. A value left out stays as it was. The language is saved as the user's culture, the same one GeneralSettings changes.
+        /// </summary>
+        /// <param name="preferences">The values to save</param>
+        /// <response code="204">Preferences saved</response>
+        /// <response code="400">No value was sent, the theme is not shaped like one, or the locale is not a supported language</response>
+        [HttpPut]
+        [Route("UiPreferences")]
+        [ProducesResponseType(StatusCodes.Status204NoContent)]
+        [ProducesResponseType(StatusCodes.Status400BadRequest)]
+        public async Task<IActionResult> SaveUiPreferences([FromBody] UiPreferencesViewModel preferences)
+        {
+            if (!ModelState.IsValid)
+            {
+                return BadRequest(ModelState);
+            }
+
+            try
+            {
+                await _uiPreferencesService.SaveAsync(
+                    new UiPreferencesDto { Theme = preferences?.Theme, Locale = preferences?.Locale, KudosCelebration = preferences?.KudosCelebration },
+                    GetUserAndOrganization());
+            }
+            catch (ValidationException e)
+            {
+                return BadRequestWithError(e);
+            }
+
+            return NoContent();
         }
 
         /// <summary>

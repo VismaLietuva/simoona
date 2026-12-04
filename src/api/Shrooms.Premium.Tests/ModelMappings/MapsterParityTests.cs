@@ -4,8 +4,17 @@ using System.Linq;
 using AutoMapper;
 using Mapster;
 using NUnit.Framework;
+using Shrooms.Contracts.DataTransferObjects.Wall.Posts;
+using Shrooms.DataLayer.EntityModels.Models.Committee;
+using Shrooms.DataLayer.EntityModels.Models.Multiwall;
+using Shrooms.Premium.DataTransferObjects.Models.Books.BooksByOffice;
+using Shrooms.Premium.DataTransferObjects.Models.LazyPaged;
+using Shrooms.Premium.Presentation.WebViewModels.Book.BooksByOffice;
+using Shrooms.Premium.Presentation.WebViewModels.Committees;
+using Shrooms.Premium.Presentation.WebViewModels.Wall.Posts;
 using Shrooms.Presentation.ModelMappings;
 using Shrooms.Presentation.ModelMappings.MapsterSetup;
+using CoreWebViewModels = Shrooms.Presentation.WebViewModels.Models;
 
 namespace Shrooms.Premium.Tests.ModelMappings
 {
@@ -20,7 +29,39 @@ namespace Shrooms.Premium.Tests.ModelMappings
         // Samples on top of the generated ones: for a source that cannot be generated (abstract types), for values AutoMapper
         // needs in a certain shape (strings it parses as JSON or time zone ids), for the branches of conditional maps, and for
         // self-referencing maps whose cycle the generated sample cannot close. The check says when a map needs one.
-        private static readonly Dictionary<(Type Source, Type Destination), Func<object>[]> HandWrittenSamples = new();
+        private static readonly Dictionary<(Type Source, Type Destination), Func<object>[]> HandWrittenSamples = new()
+        {
+            // AutoMapper has no LikeViewModel -> LikesCollection map, so only a comment without likes maps.
+            [(typeof(CoreWebViewModels.CommentViewModel), typeof(Comment))] = new Func<object>[]
+            {
+                () => Filled<CoreWebViewModels.CommentViewModel>(c => c.Likes = null)
+            },
+            // AutoMapper has no ApplicationUserMinimalViewModel -> ApplicationUser map, so only a committee without people maps.
+            [(typeof(CommitteeViewModel), typeof(Committee))] = new Func<object>[]
+            {
+                () => Filled<CommitteeViewModel>(c => (c.Members, c.Leads, c.Delegates) = (null, null, null))
+            },
+            [(typeof(CommitteePostViewModel), typeof(Committee))] = new Func<object>[]
+            {
+                () => Filled<CommitteePostViewModel>(c => (c.Members, c.Leads, c.Delegates) = (null, null, null))
+            },
+            // AutoMapper has no LikeDto -> UserViewModel map, so only a post without likes maps.
+            [(typeof(PostDto), typeof(EventPostViewModel))] = new Func<object>[]
+            {
+                () => Filled<PostDto>(p => p.Likes = null)
+            },
+            // The source is an interface. The PageCount that disagrees with the other members shows it is copied from the
+            // source, not computed by the constructor; null Entries come out as [].
+            [(typeof(ILazyPaged<BooksByOfficeDto>), typeof(LazyPaged<BooksByOfficeViewModel>))] = new Func<object>[]
+            {
+                () => new LazyPaged<BooksByOfficeDto>(
+                    new[] { (BooksByOfficeDto)MappingSamples.Fill(typeof(BooksByOfficeDto)), (BooksByOfficeDto)MappingSamples.Fill(typeof(BooksByOfficeDto), "second") },
+                    2,
+                    10,
+                    25) { PageCount = 7 },
+                () => new LazyPaged<BooksByOfficeDto>(null, 1, 10, 0)
+            }
+        };
 
         // Maps not translated yet whose Mapster convention result differs from AutoMapper's, with the reason: the work left
         // before PR 6 switches over, which needs this list empty. A listed map that starts matching, an unlisted one that
@@ -37,14 +78,12 @@ namespace Shrooms.Premium.Tests.ModelMappings
             ["ApplicationRoleViewModel → ApplicationRole"] = "differs from AutoMapper on the generated sample at OrganizationId.",
             ["ApplicationUser → AbstractViewModel"] = "AutoMapper throws FormatException on the generated sample; add a hand-written sample.",
             ["ApplicationUser → AdministrationUserDto"] = "differs from AutoMapper on the generated sample at JobTitle, HasRoom.",
-            ["ApplicationUser → ApplicationUserDetailsViewModel"] = "differs from AutoMapper on the generated sample at JobTitle.",
+            ["ApplicationUser → ApplicationUserDetailsViewModel"] = "differs from AutoMapper on the generated sample at JobTitle, DailyMailingHour.",
+            ["ApplicationUser → ApplicationUserShroomsInfoViewModel"] = "differs from AutoMapper on the generated sample at DailyMailingHour.",
             ["ApplicationUser → ApplicationUserViewModel"] = "AutoMapper tracks references on this self-referencing map; add .PreserveReference(true).",
             ["ApplicationUser → ChangeProfileInfoViewModel"] = "differs from AutoMapper on the generated sample at JobTitle.",
             ["ApplicationUser → ChangeProfileOfficeViewModel"] = "differs from AutoMapper on the generated sample mapped onto an existing destination at Room.Office.",
-            ["ApplicationUser → OfficeUserDto"] = "differs from AutoMapper on the generated sample at JobTitle.",
             ["ApplicationUser → String"] = "differs from AutoMapper on the generated sample at (value).",
-            ["ApplicationUser → UserDto"] = "differs from AutoMapper on the generated sample at UserId.",
-            ["ApplicationUserMinimalDto → ApplicationUser"] = "Mapster throws InvalidCastException on the generated sample.",
             ["ApplicationUserMinimalDto → String"] = "differs from AutoMapper on the generated sample at (value).",
             ["ApplicationUserViewModel → ApplicationUser"] = "AutoMapper tracks references on this self-referencing map; add .PreserveReference(true).",
             ["ApplicationUserViewModel → String"] = "differs from AutoMapper on the generated sample at (value).",
@@ -54,16 +93,7 @@ namespace Shrooms.Premium.Tests.ModelMappings
             ["CertificateViewModel → Certificate"] = "Mapster throws InvalidOperationException on the empty sample.",
             ["ChangeProfileInfoViewModel → ApplicationUser"] = "differs from AutoMapper on the empty sample at Certificates.",
             ["ChangeProfileOfficeViewModel → ApplicationUser"] = "differs from AutoMapper on the generated sample at RoomId, Room.",
-            ["Comment → CommentDto"] = "differs from AutoMapper on the generated sample at Likes, Author.",
-            ["CommentViewModel → Comment"] = "AutoMapper throws AutoMapperMappingException on the generated sample; add a hand-written sample.",
-            ["CommitteePostDto → Committee"] = "Mapster throws InvalidCastException on the generated sample.",
-            ["CommitteePostViewModel → Committee"] = "AutoMapper throws AutoMapperMappingException on the generated sample; add a hand-written sample.",
-            ["CommitteeViewModel → Committee"] = "AutoMapper throws AutoMapperMappingException on the generated sample; add a hand-written sample.",
             ["CreateEventViewModel → CreateEventDto"] = "differs from AutoMapper on the generated sample at Offices.",
-            ["CreateWallPostViewModel → NewPostDto"] = "differs from AutoMapper on the generated sample at Images[0].",
-            ["CreateWallViewModel → CreateWallDto"] = "differs from AutoMapper on the generated sample at ModeratorsIds.",
-            ["EditCommentViewModel → EditCommentDto"] = "differs from AutoMapper on the generated sample at Images[0].",
-            ["EditPostViewModel → EditPostDto"] = "differs from AutoMapper on the generated sample at Images[0].",
             ["Event → Event"] = "differs from AutoMapper on the empty sample at EventParticipants.",
             ["EventChangeOptionViewModel → EventChangeOptionsDto"] = "differs from AutoMapper on the generated sample at Answers.",
             ["EventDetailsDto → EventDetailsViewModel"] = "differs from AutoMapper on the generated sample at OfficesName.",
@@ -78,17 +108,9 @@ namespace Shrooms.Premium.Tests.ModelMappings
             ["ExamPostViewModel → Exam"] = "differs from AutoMapper on the generated sample at Id.",
             ["ExamPostViewModel → Int32"] = "Mapster throws InvalidOperationException on the generated sample.",
             ["Floor → FloorViewModel"] = "AutoMapper tracks references on this self-referencing map; add .PreserveReference(true).",
-            ["Floor → MapFloorViewModel"] = "differs from AutoMapper on the generated sample at OrganizationName.",
             ["FloorPostViewModel → Floor"] = "differs from AutoMapper on the empty sample mapped onto an existing destination at Id.",
-            ["ILazyPaged<BooksByOfficeDto> → LazyPaged<BooksByOfficeViewModel>"] = "no sample can be generated for the source; add a hand-written one.",
-            ["LotteryDetailsViewModel → LotteryDetailsDto"] = "differs from AutoMapper on the generated sample at Buyer.",
-            ["NewCommentViewModel → NewCommentDto"] = "differs from AutoMapper on the generated sample at Images[0].",
-            ["Notification → NotificationDto"] = "differs from AutoMapper on the generated sample at SourceIds.",
-            ["NotificationDto → NotificationViewModel"] = "differs from AutoMapper on the generated sample at StackedIds, Others.",
             ["Office → OfficeViewModel"] = "AutoMapper tracks references on this self-referencing map; add .PreserveReference(true).",
             ["OfficePostViewModel → Office"] = "differs from AutoMapper on the generated sample at Id.",
-            ["Post → PostDto"] = "differs from AutoMapper on the generated sample at Author, Comments, Likes.",
-            ["PostDto → EventPostViewModel"] = "AutoMapper throws AutoMapperMappingException on the generated sample; add a hand-written sample.",
             ["QualificationLevelPostViewModel → QualificationLevel"] = "differs from AutoMapper on the empty sample mapped onto an existing destination at Id.",
             ["QualificationLevelViewModel → QualificationLevel"] = "differs from AutoMapper on the generated sample at ApplicationUsers.",
             ["RoleMiniViewModel → ApplicationRole"] = "differs from AutoMapper on the generated sample at OrganizationId, Permissions.",
@@ -97,13 +119,9 @@ namespace Shrooms.Premium.Tests.ModelMappings
             ["RoomPostViewModel → Room"] = "differs from AutoMapper on the generated sample at Floor, RoomType, ApplicationUsers, Id.",
             ["RoomTypePostViewModel → RoomType"] = "differs from AutoMapper on the generated sample at Id.",
             ["RoomViewModel → Room"] = "AutoMapper tracks references on this self-referencing map; add .PreserveReference(true).",
-            ["ServiceRequestCategoryViewModel → ServiceRequestCategoryDto"] = "differs from AutoMapper on the generated sample at IsNecessary.",
-            ["ShareEventViewModel → NewPostDto"] = "differs from AutoMapper on the generated sample at SharedEventId, MentionedUserIds.",
             ["UpdateAttendStatusViewModel → UpdateAttendStatusDto"] = "differs from AutoMapper on the generated sample at ChosenOptions, Answers.",
             ["UpdateEventViewModel → EditEventDto"] = "differs from AutoMapper on the generated sample at Offices.",
-            ["UpdateWallViewModel → UpdateWallDto"] = "differs from AutoMapper on the generated sample at ModeratorsIds.",
             ["UserKudosInformationDto → UserKudosInformationViewModel"] = "AutoMapper throws AutoMapperMappingException on the generated sample; add a hand-written sample.",
-            ["WallPostViewModel → NotificationDto"] = "differs from AutoMapper on the generated sample at Title, Description.",
         };
 
         private static readonly Dictionary<(Type Source, Type Destination), Func<object>[]> NoSamples = new();
@@ -384,6 +402,14 @@ namespace Shrooms.Premium.Tests.ModelMappings
 
             Assert.That(withoutSample.Failures, Has.One.Contains("add a hand-written one"));
             Assert.That(withSample.Failures, Is.Empty);
+        }
+
+        // The generated (filled) sample of T, with the members AutoMapper cannot map adjusted.
+        private static T Filled<T>(Action<T> adjust)
+        {
+            var sample = (T)MappingSamples.Fill(typeof(T));
+            adjust(sample);
+            return sample;
         }
 
         private static Dictionary<(Type Source, Type Destination), Func<object>[]> Samples<TSource, TDestination>(params Func<object>[] samples)
