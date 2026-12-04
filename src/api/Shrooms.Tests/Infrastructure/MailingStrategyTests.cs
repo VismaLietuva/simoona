@@ -68,7 +68,26 @@ namespace Shrooms.Tests.Infrastructure
             // Assert
             Assert.That(actualSent.Count, Is.EqualTo(1));
             Assert.That(_recipients, Is.EqualTo(actualSent[0].Bcc.Select(x => x.Address)));
-            Assert.That(actualSent[0].To.Select(x => x.Address), Is.EqualTo(new[] { "senderemail@simoona.com" }));
+            Assert.That(actualSent[0].To, Is.Empty);
+        }
+
+        [Test]
+        public async Task AllBcc_CommaSeparatedReceiver_CountsEachMailbox()
+        {
+            // Arrange
+            _settings.EmailBuildingStrategy.Returns(EmailBuildingStrategy.AllBcc);
+            var actualSent = new List<MailMessage>();
+            TrackActualSent(actualSent);
+
+            var service = new MailingService(_smtpService, _settings, new TelemetryClient(new TelemetryConfiguration()));
+
+            // Act
+            await service.SendEmailAsync(new EmailDto("sender", "senderemail@yes.no", "support@yes.no, Help <help@yes.no>", "subject", "body"));
+
+            // Assert
+            Assert.That(actualSent.Count, Is.EqualTo(1));
+            Assert.That(actualSent[0].Bcc.Select(x => x.Address), Is.EqualTo(new[] { "support@yes.no", "help@yes.no" }));
+            Assert.That(actualSent[0].To, Is.Empty);
         }
 
         [Test]

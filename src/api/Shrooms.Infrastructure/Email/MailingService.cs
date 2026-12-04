@@ -85,11 +85,20 @@ namespace Shrooms.Infrastructure.Email
                     break;
                 default:
                 case EmailBuildingStrategy.AllBcc:
-                    // A lone recipient stays in To: hiding it gains nothing, and the support form
-                    // would otherwise address its mail to the user's rewritten @simoona.com sender.
-                    yield return BuildMessage(email, skipDomainChange, recipientsTo: !email.Receivers.Skip(1).Any());
+                    yield return BuildMessage(email, skipDomainChange, recipientsTo: CountMailboxes(email.Receivers) == 1);
                     break;
             }
+        }
+
+        private static int CountMailboxes(IEnumerable<string> receivers)
+        {
+            var mailboxes = new MailAddressCollection();
+            foreach (var receiver in receivers)
+            {
+                mailboxes.Add(receiver);
+            }
+
+            return mailboxes.Count;
         }
 
         private MailMessage BuildMessage(EmailDto email, bool skipDomainChange, bool recipientsTo)
@@ -111,7 +120,6 @@ namespace Shrooms.Infrastructure.Email
             }
             else
             {
-                mailMessage.To.Add(sender);
                 foreach (var receiver in email.Receivers)
                 {
                     mailMessage.Bcc.Add(receiver);
