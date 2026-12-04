@@ -80,12 +80,14 @@ namespace Shrooms.Infrastructure.Email
                             recipientsTo: true);
                     }
                     break;
-                default:
                 case EmailBuildingStrategy.AllTo:
                     yield return BuildMessage(email, skipDomainChange, recipientsTo: true);
                     break;
+                default:
                 case EmailBuildingStrategy.AllBcc:
-                    yield return BuildMessage(email, skipDomainChange, recipientsTo: false);
+                    // A lone recipient stays in To: hiding it gains nothing, and the support form
+                    // would otherwise address its mail to the user's rewritten @simoona.com sender.
+                    yield return BuildMessage(email, skipDomainChange, recipientsTo: !email.Receivers.Skip(1).Any());
                     break;
             }
         }
