@@ -38,9 +38,9 @@ namespace Shrooms.Presentation.Api.Controllers
         }
 
         /// <summary>
-        /// Returns what the current user picked in the web client: theme, interface language and the kudos celebration switch.
+        /// Returns what the current user picked in the web client: theme, interface language, the kudos celebration switch and the seasonal theme answers.
         /// </summary>
-        /// <response code="200">The saved values. Theme and the switch are null when never saved; locale is the language of the user's culture</response>
+        /// <response code="200">The saved values. Each is null when never saved, except locale, which is the language of the user's culture</response>
         [HttpGet]
         [Route("UiPreferences")]
         [ProducesResponseType(typeof(UiPreferencesViewModel), StatusCodes.Status200OK)]
@@ -48,15 +48,23 @@ namespace Shrooms.Presentation.Api.Controllers
         {
             var preferences = await _uiPreferencesService.GetAsync(GetUserAndOrganization(), cancellationToken);
 
-            return new UiPreferencesViewModel { Theme = preferences.Theme, Locale = preferences.Locale, KudosCelebration = preferences.KudosCelebration };
+            return new UiPreferencesViewModel
+            {
+                Theme = preferences.Theme,
+                Locale = preferences.Locale,
+                KudosCelebration = preferences.KudosCelebration,
+                SeasonalThemesByDefault = preferences.SeasonalThemesByDefault,
+                SeasonalThemeSeen = preferences.SeasonalThemeSeen,
+                SeasonalThemeKept = preferences.SeasonalThemeKept
+            };
         }
 
         /// <summary>
-        /// Saves the theme, the interface language, the kudos celebration switch, or any of them together. A value left out stays as it was. The language is saved as the user's culture, the same one GeneralSettings changes.
+        /// Saves the theme, the interface language, the kudos celebration switch, the seasonal theme answers, or any of them together. A value left out stays as it was. The language is saved as the user's culture, the same one GeneralSettings changes.
         /// </summary>
         /// <param name="preferences">The values to save</param>
         /// <response code="204">Preferences saved</response>
-        /// <response code="400">No value was sent, the theme is not shaped like one, or the locale is not a supported language</response>
+        /// <response code="400">No value was sent, the theme or season is not shaped like one, or the locale is not a supported language</response>
         [HttpPut]
         [Route("UiPreferences")]
         [ProducesResponseType(StatusCodes.Status204NoContent)]
@@ -71,7 +79,15 @@ namespace Shrooms.Presentation.Api.Controllers
             try
             {
                 await _uiPreferencesService.SaveAsync(
-                    new UiPreferencesDto { Theme = preferences?.Theme, Locale = preferences?.Locale, KudosCelebration = preferences?.KudosCelebration },
+                    new UiPreferencesDto
+                    {
+                        Theme = preferences?.Theme,
+                        Locale = preferences?.Locale,
+                        KudosCelebration = preferences?.KudosCelebration,
+                        SeasonalThemesByDefault = preferences?.SeasonalThemesByDefault,
+                        SeasonalThemeSeen = preferences?.SeasonalThemeSeen,
+                        SeasonalThemeKept = preferences?.SeasonalThemeKept
+                    },
                     GetUserAndOrganization());
             }
             catch (ValidationException e)
