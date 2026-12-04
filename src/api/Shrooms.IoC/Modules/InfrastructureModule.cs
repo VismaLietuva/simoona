@@ -1,5 +1,7 @@
 using System;
+using Azure.Storage.Blobs;
 using Hangfire;
+using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Shrooms.Contracts.Infrastructure;
 using Shrooms.Contracts.Infrastructure.Email;
@@ -42,6 +44,11 @@ namespace Shrooms.IoC.Modules
 
         private static void RegisterStorage(IServiceCollection services)
         {
+            // One client for the process: it owns the HTTP pipeline and its connections. Only resolved when
+            // AzureStorage is, so local development without a connection string never builds it.
+            services.AddSingleton(sp => new BlobServiceClient(
+                sp.GetRequiredService<IConfiguration>().GetConnectionString(ApplicationSettings.StorageConnectionStringName)));
+
             services.AddScoped<IStorage>(sp =>
             {
                 var settings = sp.GetRequiredService<IApplicationSettings>();

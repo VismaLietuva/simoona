@@ -18,7 +18,7 @@ namespace Shrooms.Presentation.Api.Middlewares
     /// Matches paths of the shape "/storage/{tenant}/{file}" (optionally prefixed with "/api/"
     /// for virtual-application hosting) and only processes when resize commands are present
     /// (<see cref="ProcessingBehavior.CommandOnly"/>) — so requests for the original file fall
-    /// through to the next middleware (e.g. the redirect-to-blob middleware).
+    /// through to the "/storage/{tenant}/{filename}" endpoint in Program.cs.
     /// </summary>
     public class StorageImageProvider : IImageProvider
     {
@@ -41,7 +41,7 @@ namespace Shrooms.Presentation.Api.Middlewares
 
         /// <summary>
         /// Only kick in when resize commands are on the URL — without commands the
-        /// request falls through to <see cref="StorageRedirectMiddleware"/> (302 to blob).
+        /// request falls through to the "/storage/{tenant}/{filename}" endpoint.
         /// </summary>
         public ProcessingBehavior ProcessingBehavior => ProcessingBehavior.CommandOnly;
 
@@ -84,23 +84,16 @@ namespace Shrooms.Presentation.Api.Middlewares
 
             // Per-request scoped resolution (see constructor comment).
             var storage = context.RequestServices.GetRequiredService<IStorage>();
-            var source = await storage.GetPictureAsync(file, tenant);
-            if (source == null)
-            {
-                return null;
-            }
 
-            // Buffer the source so ImageSharp.Web can read it (potentially multiple times
-            // across processing/caching). Use a recyclable memory stream-style copy to
-            // a plain MemoryStream — fine for typical web image sizes (<5 MB upload cap).
-            var buffer = new MemoryStream();
-            await using (source)
-            {
-                await source.CopyToAsync(buffer);
-            }
-            buffer.Position = 0;
+            // Most stored images are photos of people. ImageSharp.Web calls this on every request,
+            // cache hits included, and does not remember the answer, so a deleted or anonymized
+            // user's picture stops being served at once, on every instance, even with resized copies
+            // on disk. Only the properties are read; the bytes are fetched on a cache miss, in
+            // StorageImageResolver.OpenReadAsync.
+            var lastModified = await storage.GetPictureLastModifiedAsync(file, tenant)
+                ?? throw new StorageImageNotFoundException();
 
-            return new StorageImageResolver(buffer);
+            return new StorageImageResolver(storage, file, tenant, lastModified);
         }
 
         private static bool HasImageExtension(string path)
@@ -124,34 +117,45 @@ namespace Shrooms.Presentation.Api.Middlewares
     }
 
     /// <summary>
-    /// Backing <see cref="IImageResolver"/> that hands ImageSharp.Web the in-memory
-    /// buffered source bytes. Uses a sentinel "last modified" so the cache treats the
-    /// source as stable — Simoona blobs are GUID-named and effectively immutable, so we
-    /// never want the cache to invalidate based on the source timestamp.
+    /// <see cref="IImageResolver"/> over a stored image that <see cref="StorageImageProvider"/> has
+    /// just found in storage. The bytes are read only when ImageSharp.Web misses its cache.
     /// </summary>
     public class StorageImageResolver : IImageResolver
     {
-        // Use the Unix epoch as a stable sentinel: every cache lookup will see the same
-        // LastModified value, so cache entries never appear stale and we always serve
-        // from cache after the first hit per (URL + commands) combination.
-        private static readonly DateTime StableEpoch = new(1970, 1, 1, 0, 0, 0, DateTimeKind.Utc);
+        private readonly IStorage _storage;
+        private readonly string _blobKey;
+        private readonly string _container;
+        private readonly DateTime _lastModifiedUtc;
 
-        private readonly MemoryStream _content;
-
-        public StorageImageResolver(MemoryStream content)
+        public StorageImageResolver(IStorage storage, string blobKey, string container, DateTime lastModifiedUtc)
         {
-            _content = content;
+            _storage = storage;
+            _blobKey = blobKey;
+            _container = container;
+            _lastModifiedUtc = lastModifiedUtc;
         }
 
+        /// <summary>
+        /// The source's real timestamp, so a cached copy made from another version is redone. The
+        /// source length is not needed: ImageSharp.Web sends the length of the processed image.
+        /// </summary>
         public Task<ImageMetadata> GetMetaDataAsync()
-            => Task.FromResult(new ImageMetadata(StableEpoch, _content.Length));
+            => Task.FromResult(new ImageMetadata(_lastModifiedUtc, StorageImageHeaders.MaxAge, 0));
 
-        public Task<Stream> OpenReadAsync()
+        public async Task<Stream> OpenReadAsync()
         {
-            // Hand out a fresh read-only stream over the same underlying buffer so
-            // ImageSharp.Web can read it without affecting subsequent calls.
-            var bytes = _content.ToArray();
-            return Task.FromResult<Stream>(new MemoryStream(bytes, writable: false));
+            var source = await _storage.GetPictureAsync(_blobKey, _container)
+                ?? throw new StorageImageNotFoundException();
+
+            // Blob download streams cannot seek; buffer so the decoder can. Uploads are capped at a few MB.
+            var buffer = new MemoryStream();
+            await using (source)
+            {
+                await source.CopyToAsync(buffer);
+            }
+
+            buffer.Position = 0;
+            return buffer;
         }
     }
 }
