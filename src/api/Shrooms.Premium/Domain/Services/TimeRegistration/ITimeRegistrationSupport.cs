@@ -17,6 +17,12 @@ namespace Shrooms.Premium.Domain.Services.TimeRegistration
 
         Task<TimeActor> ResolveAsync(UserAndOrganizationDto viewer, string employeeId);
 
+        /// <summary>
+        /// Only people on the employee list keep a time table of their own. A manager whose role leaves
+        /// the employee list out still manages their reports.
+        /// </summary>
+        Task ThrowIfNotEmployeeAsync(UserAndOrganizationDto viewer);
+
         Task<DateTime> TodayAsync(int organizationId);
 
         Task<IReadOnlyDictionary<DateTime, string>> HolidaysAsync(DateTime month);
@@ -48,6 +54,17 @@ namespace Shrooms.Premium.Domain.Services.TimeRegistration
         Task<IReadOnlyList<string>> EmployeeIdsAsync(int organizationId);
 
         Task<IReadOnlyList<string>> FormerEmployeeIdsAsync(int organizationId, DateTime month, string managerId = null);
+
+        /// <summary>
+        /// Current users who logged time in the month, on the employee list or not, so a month
+        /// stays reviewable after someone's role drops <c>EMPLOYEELIST_BASIC</c>.
+        /// </summary>
+        Task<IReadOnlyList<string>> LoggedEmployeeIdsAsync(int organizationId, DateTime month, string managerId = null);
+
+        /// <summary>
+        /// Current users with a time table in the month: <see cref="EmployeeIdsAsync"/> plus <see cref="LoggedEmployeeIdsAsync"/>.
+        /// </summary>
+        Task<IReadOnlyList<string>> ActiveEmployeeIdsAsync(int organizationId, DateTime month);
 
         Task<IReadOnlyList<string>> ProjectMemberIdsAsync(int organizationId);
     }

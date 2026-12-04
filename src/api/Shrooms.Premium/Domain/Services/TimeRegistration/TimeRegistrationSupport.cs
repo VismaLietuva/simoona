@@ -77,6 +77,7 @@ namespace Shrooms.Premium.Domain.Services.TimeRegistration
             var isAccountant = await IsAccountantAsync(viewer);
             if (string.IsNullOrWhiteSpace(employeeId))
             {
+                await ThrowIfNotEmployeeAsync(viewer);
                 return new TimeActor(viewer, viewer.UserId, isAccountant);
             }
 
@@ -89,6 +90,7 @@ namespace Shrooms.Premium.Domain.Services.TimeRegistration
 
             if (TimeRegistrationRules.SameUser(target.Id, viewer.UserId))
             {
+                await ThrowIfNotEmployeeAsync(viewer);
                 return new TimeActor(viewer, viewer.UserId, isAccountant);
             }
 
@@ -98,6 +100,14 @@ namespace Shrooms.Premium.Domain.Services.TimeRegistration
             }
 
             return new TimeActor(viewer, target.Id, isAccountant);
+        }
+
+        public async Task ThrowIfNotEmployeeAsync(UserAndOrganizationDto viewer)
+        {
+            if (!await _permissionService.UserHasPermissionAsync(viewer, BasicPermissions.EmployeeList))
+            {
+                throw new UnauthorizedException();
+            }
         }
 
         public async Task<DateTime> TodayAsync(int organizationId)
@@ -335,6 +345,7 @@ namespace Shrooms.Premium.Domain.Services.TimeRegistration
                 .AsNoTracking()
                 .Where(user => user.OrganizationId == organizationId)
                 .Where(_roleService.ExcludeUsersWithRoleName(Roles.NewUser))
+                .Where(_permissionService.OnlyUsersWithPermission(BasicPermissions.EmployeeList))
                 .Select(user => user.Id)
                 .ToListAsync();
         }
@@ -356,6 +367,30 @@ namespace Shrooms.Premium.Domain.Services.TimeRegistration
                 .Where(_roleService.ExcludeUsersWithRoleName(Roles.NewUser))
                 .Select(user => user.Id)
                 .ToListAsync();
+        }
+
+        public async Task<IReadOnlyList<string>> LoggedEmployeeIdsAsync(int organizationId, DateTime month, string managerId = null)
+        {
+            var last = TimeMonth.LastDay(month);
+            var logged = _entries
+                .Where(entry => entry.OrganizationId == organizationId && entry.Date >= month && entry.Date <= last)
+                .Select(entry => entry.UserId);
+
+            return await _users
+                .AsNoTracking()
+                .Where(user => user.OrganizationId == organizationId
+                               && (managerId == null || user.ManagerId == managerId)
+                               && logged.Contains(user.Id))
+                .Select(user => user.Id)
+                .ToListAsync();
+        }
+
+        public async Task<IReadOnlyList<string>> ActiveEmployeeIdsAsync(int organizationId, DateTime month)
+        {
+            return (await EmployeeIdsAsync(organizationId))
+                .Concat(await LoggedEmployeeIdsAsync(organizationId, month))
+                .Distinct(StringComparer.OrdinalIgnoreCase)
+                .ToList();
         }
 
         public async Task<IReadOnlyList<string>> ProjectMemberIdsAsync(int organizationId)

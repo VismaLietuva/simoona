@@ -21,6 +21,12 @@ namespace Shrooms.Domain.Services.Kudos
 
         Task<WelcomeKudosDto> GetWelcomeKudosAsync();
 
+        /// <summary>
+        /// Removes pending welcome kudos of the given users who do not hold <c>KUDOS_BASIC</c>. Confirming
+        /// a user always adds the User role, so call it after confirmation and for users who lose a role.
+        /// </summary>
+        Task RemoveWelcomeKudosWithoutPermissionAsync(IReadOnlyCollection<string> userIds, int organizationId);
+
         Task<IEnumerable<KudosPieChartSliceDto>> GetKudosPieChartDataAsync(int organizationId, string userId);
 
         Task<IEnumerable<KudosTypeDto>> GetKudosTypesAsync(UserAndOrganizationDto userAndOrg);
