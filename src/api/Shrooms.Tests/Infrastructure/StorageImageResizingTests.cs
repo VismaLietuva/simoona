@@ -26,6 +26,9 @@ namespace Shrooms.Tests.Infrastructure
     {
         private const string Tenant = "visma";
         private const int FallThroughStatus = StatusCodes.Status418ImATeapot;
+        private const string ExpectedCacheControl = "private, max-age=86400";
+
+        private static readonly DateTime Uploaded = new(2026, 11, 2, 9, 30, 0, DateTimeKind.Utc);
 
         private string _cacheRoot;
         private IStorage _storage;
@@ -85,7 +88,7 @@ namespace Shrooms.Tests.Infrastructure
         }
 
         [Test]
-        public async Task Resize_ServesARepeatRequestFromTheCacheWithoutReadingStorage()
+        public async Task Resize_ServesARepeatRequestFromTheCacheWithoutDownloading()
         {
             var blobKey = StoreImage();
 
@@ -100,6 +103,16 @@ namespace Shrooms.Tests.Infrastructure
         }
 
         [Test]
+        public async Task Resize_ChecksTheOriginalWithoutReadingItsContent()
+        {
+            var blobKey = StoreImage();
+
+            await SendAsync(blobKey, "?width=32");
+
+            await _storage.Received(1).GetPictureLastModifiedAsync(blobKey, Tenant);
+        }
+
+        [Test]
         public async Task Resize_ReadsStorageOncePerVariant()
         {
             var blobKey = StoreImage();
@@ -111,27 +124,28 @@ namespace Shrooms.Tests.Infrastructure
         }
 
         [Test]
-        public async Task Resize_TellsBrowsersTheImageNeverChanges()
+        public async Task Resize_KeepsTheImageOutOfSharedCachesForADay()
         {
             var blobKey = StoreImage();
 
             var fresh = await SendAsync(blobKey, "?width=32");
             var cached = await SendAsync(blobKey, "?width=32");
 
-            Assert.That(fresh.Response.Headers.CacheControl.ToString(), Is.EqualTo("public, max-age=31536000, immutable"));
-            Assert.That(cached.Response.Headers.CacheControl.ToString(), Is.EqualTo("public, max-age=31536000, immutable"));
+            Assert.That(fresh.Response.Headers.CacheControl.ToString(), Is.EqualTo(ExpectedCacheControl));
+            Assert.That(cached.Response.Headers.CacheControl.ToString(), Is.EqualTo(ExpectedCacheControl));
         }
 
         [Test]
         public async Task Resize_AnswersAMissingImageWith404()
         {
             var blobKey = $"{Guid.NewGuid()}.png";
-            _storage.GetPictureAsync(blobKey, Tenant).Returns(Task.FromResult<Stream>(null));
+            _storage.GetPictureLastModifiedAsync(blobKey, Tenant).Returns(Task.FromResult<DateTime?>(null));
 
             var context = await SendAsync(blobKey, "?width=32");
 
             Assert.That(context.Response.StatusCode, Is.EqualTo(StatusCodes.Status404NotFound));
             Assert.That(context.Response.Headers.CacheControl.ToString(), Is.Empty);
+            await _storage.DidNotReceiveWithAnyArgs().GetPictureAsync(default, default);
         }
 
         [Test]
@@ -162,6 +176,7 @@ namespace Shrooms.Tests.Infrastructure
             var png = CreatePng();
 
             // Download streams cannot seek; make sure the resolver does not rely on it.
+            _storage.GetPictureLastModifiedAsync(blobKey, Tenant).Returns(Task.FromResult<DateTime?>(Uploaded));
             _storage.GetPictureAsync(blobKey, Tenant)
                 .Returns(_ => Task.FromResult<Stream>(new ForwardOnlyStream(png)));
 

@@ -1,3 +1,4 @@
+using System;
 using System.IO;
 using System.Threading.Tasks;
 using Azure;
@@ -51,6 +52,21 @@ namespace Shrooms.Infrastructure.Storage.AzureBlob
             catch (RequestFailedException ex) when (ex.Status == NotFound)
             {
                 // Missing blob or missing container.
+                return null;
+            }
+        }
+
+        public async Task<DateTime?> GetPictureLastModifiedAsync(string blobKey, string tenantPicturesContainer)
+        {
+            var blobClient = GetBlobClient(blobKey, tenantPicturesContainer);
+
+            try
+            {
+                var properties = await blobClient.GetPropertiesAsync();
+                return properties.Value.LastModified.UtcDateTime;
+            }
+            catch (RequestFailedException ex) when (ex.Status == NotFound)
+            {
                 return null;
             }
         }

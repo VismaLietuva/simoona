@@ -108,5 +108,18 @@ namespace Shrooms.Tests.Infrastructure
 
             Assert.That(stream, Is.Null);
         }
+
+        [Test]
+        public async Task GetPictureLastModifiedAsync_ReturnsTheFileTimeOrNullWhenMissing()
+        {
+            const string key = "11111111-1111-1111-1111-111111111111.jpg";
+            var written = new DateTime(2026, 11, 2, 9, 30, 0, DateTimeKind.Utc);
+            var path = Path.Combine(_tenantFolder, key);
+            File.WriteAllBytes(path, new byte[] { 1 });
+            File.SetLastWriteTimeUtc(path, written);
+
+            Assert.That(await _storage.GetPictureLastModifiedAsync(key, Tenant), Is.EqualTo(written));
+            Assert.That(await _storage.GetPictureLastModifiedAsync("00000000-0000-0000-0000-000000000000.jpg", Tenant), Is.Null);
+        }
     }
 }

@@ -1,5 +1,8 @@
+using System;
+using System.IO;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
 using SixLabors.ImageSharp.Web.Caching;
 using SixLabors.ImageSharp.Web.DependencyInjection;
 using SixLabors.ImageSharp.Web.Processors;
@@ -10,12 +13,15 @@ namespace Shrooms.Presentation.Api.Middlewares
     /// ImageSharp.Web: on-the-fly image resizing for /storage/* URLs that carry width/height/mode
     /// query commands. Source images are read via IStorage (local FS in dev, Azure Blob in
     /// staging/prod) through <see cref="StorageImageProvider"/>, and only on a cache miss. Resized
-    /// variants are cached on the App Service's disk under &lt;ContentRoot&gt;/storage-cache, so the
-    /// resize work happens at most once per (URL + commands).
+    /// variants are cached on the App Service's disk under &lt;ContentRoot&gt;/storage-cache for at most
+    /// <see cref="CacheRetention"/>: they are mostly photos of people, so a deleted picture's copies must
+    /// not stay on disk indefinitely (<see cref="StorageImageCacheCleanup"/> removes old files).
     /// </summary>
     public static class StorageImageResizing
     {
         public const string CacheFolder = "storage-cache";
+
+        public static readonly TimeSpan CacheRetention = TimeSpan.FromDays(30);
 
         public static IServiceCollection AddStorageImageResizing(this IServiceCollection services, string cacheRootPath)
         {
@@ -40,7 +46,10 @@ namespace Shrooms.Presentation.Api.Middlewares
                     }
                 };
 
-                // ImageSharp.Web adds must-revalidate; resized copies of a never-overwritten blob are immutable too.
+                // An older entry is resized again, even if the cleanup has not removed it yet.
+                options.CacheMaxAge = CacheRetention;
+
+                // ImageSharp.Web sends "public, must-revalidate"; use the same header as the plain endpoint.
                 options.BrowserMaxAge = StorageImageHeaders.MaxAge;
                 var defaultOnPrepareResponse = options.OnPrepareResponseAsync;
                 options.OnPrepareResponseAsync = async context =>
@@ -69,6 +78,10 @@ namespace Shrooms.Presentation.Api.Middlewares
             .RemoveProcessor<QualityWebProcessor>()
             .RemoveProcessor<BackgroundColorWebProcessor>()
             .AddProcessor<ClampingResizeWebProcessor>();
+
+            services.AddHostedService(sp => new StorageImageCacheCleanup(
+                Path.Combine(cacheRootPath, CacheFolder),
+                sp.GetRequiredService<ILogger<StorageImageCacheCleanup>>()));
 
             return services;
         }

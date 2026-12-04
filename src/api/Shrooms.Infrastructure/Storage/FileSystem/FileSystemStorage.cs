@@ -49,6 +49,13 @@ namespace Shrooms.Infrastructure.Storage.FileSystem
             return Task.FromResult<Stream>(File.OpenRead(filePath));
         }
 
+        public Task<DateTime?> GetPictureLastModifiedAsync(string blobKey, string tenantPicturesContainer)
+        {
+            var filePath = ResolvePath(blobKey, tenantPicturesContainer);
+
+            return Task.FromResult<DateTime?>(File.Exists(filePath) ? File.GetLastWriteTimeUtc(filePath) : null);
+        }
+
         /// <summary>On-disk path for a blob, guaranteed to stay inside the storage root.</summary>
         private string ResolvePath(string blobKey, string tenantPicturesContainer)
         {

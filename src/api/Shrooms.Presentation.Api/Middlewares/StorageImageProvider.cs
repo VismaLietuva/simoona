@@ -82,9 +82,9 @@ namespace Shrooms.Presentation.Api.Middlewares
                 return Task.FromResult<IImageResolver>(null);
             }
 
-            // Per-request scoped resolution (see constructor comment). Nothing is downloaded here:
-            // ImageSharp.Web asks for the resolver before it looks in its cache, so the source is
-            // fetched only on a cache miss, in StorageImageResolver.OpenReadAsync.
+            // Per-request scoped resolution (see constructor comment). Nothing is read here:
+            // ImageSharp.Web asks for the resolver before it looks in its cache, so the source's
+            // bytes are fetched only on a cache miss, in StorageImageResolver.OpenReadAsync.
             var storage = context.RequestServices.GetRequiredService<IStorage>();
 
             return Task.FromResult<IImageResolver>(new StorageImageResolver(storage, file, tenant));
@@ -111,17 +111,13 @@ namespace Shrooms.Presentation.Api.Middlewares
     }
 
     /// <summary>
-    /// <see cref="IImageResolver"/> over a stored image that reads the source only when asked to.
-    /// The metadata is a fixed sentinel, so a resized copy already in the ImageSharp.Web cache is
-    /// served without touching storage: Simoona blobs are GUID-named and never overwritten, so the
-    /// cache never needs to compare against the source's timestamp.
+    /// <see cref="IImageResolver"/> over a stored image. Every request checks that the source still
+    /// exists (one properties request, no content; ImageSharp.Web keeps the answer for 30 seconds
+    /// per URL), so a deleted picture stops being served even when resized copies are on disk. The
+    /// bytes are read only when ImageSharp.Web misses its cache.
     /// </summary>
     public class StorageImageResolver : IImageResolver
     {
-        // Every lookup sees the same LastModified, so cache entries never look stale and each
-        // (URL + commands) combination is resized at most once per cache lifetime.
-        private static readonly DateTime StableEpoch = new(1970, 1, 1, 0, 0, 0, DateTimeKind.Utc);
-
         private readonly IStorage _storage;
         private readonly string _blobKey;
         private readonly string _container;
@@ -133,10 +129,17 @@ namespace Shrooms.Presentation.Api.Middlewares
             _container = container;
         }
 
-        // The source length is unknown without a request, and ImageSharp.Web does not use it: the
-        // response length comes from the processed image.
-        public Task<ImageMetadata> GetMetaDataAsync()
-            => Task.FromResult(new ImageMetadata(StableEpoch, StorageImageHeaders.MaxAge, 0));
+        /// <summary>
+        /// The source's real timestamp, so a cached copy made from another version is redone. The
+        /// source length is not needed: ImageSharp.Web sends the length of the processed image.
+        /// </summary>
+        public async Task<ImageMetadata> GetMetaDataAsync()
+        {
+            var lastModified = await _storage.GetPictureLastModifiedAsync(_blobKey, _container)
+                ?? throw new StorageImageNotFoundException();
+
+            return new ImageMetadata(lastModified, StorageImageHeaders.MaxAge, 0);
+        }
 
         public async Task<Stream> OpenReadAsync()
         {

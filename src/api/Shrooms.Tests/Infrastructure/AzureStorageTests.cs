@@ -72,6 +72,30 @@ namespace Shrooms.Tests.Infrastructure
         }
 
         [Test]
+        public async Task GetPictureLastModifiedAsync_ReadsOnlyTheBlobProperties()
+        {
+            var lastModified = new DateTimeOffset(2026, 11, 2, 11, 30, 0, TimeSpan.FromHours(2));
+            var properties = BlobsModelFactory.BlobProperties(lastModified: lastModified);
+            _blobClient.GetPropertiesAsync(Arg.Any<BlobRequestConditions>(), Arg.Any<CancellationToken>())
+                .Returns(Response.FromValue(properties, Substitute.For<Response>()));
+
+            var result = await _storage.GetPictureLastModifiedAsync(BlobKey, Tenant);
+
+            Assert.That(result, Is.EqualTo(new DateTime(2026, 11, 2, 9, 30, 0, DateTimeKind.Utc)));
+            Assert.That(result!.Value.Kind, Is.EqualTo(DateTimeKind.Utc));
+            await _blobClient.DidNotReceiveWithAnyArgs().DownloadStreamingAsync(default(BlobDownloadOptions));
+        }
+
+        [Test]
+        public async Task GetPictureLastModifiedAsync_ReturnsNullWhenTheBlobIsMissing()
+        {
+            _blobClient.GetPropertiesAsync(Arg.Any<BlobRequestConditions>(), Arg.Any<CancellationToken>())
+                .ThrowsAsync(new RequestFailedException(404, "The specified blob does not exist.", "BlobNotFound", null));
+
+            Assert.That(await _storage.GetPictureLastModifiedAsync(BlobKey, Tenant), Is.Null);
+        }
+
+        [Test]
         public void GetPictureAsync_RefusesAnUnsafeKeyBeforeAnyRequest()
         {
             Assert.CatchAsync<ArgumentException>(() => _storage.GetPictureAsync("../appsettings.json", Tenant));
