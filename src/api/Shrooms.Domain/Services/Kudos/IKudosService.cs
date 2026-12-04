@@ -1,5 +1,7 @@
 ﻿using System.Collections.Generic;
+using System.Threading;
 using System.Threading.Tasks;
+using Shrooms.Contracts.Constants;
 using Shrooms.Contracts.DataTransferObjects;
 using Shrooms.Contracts.DataTransferObjects.Kudos;
 using Shrooms.Contracts.DataTransferObjects.Models.Kudos;
@@ -43,7 +45,11 @@ namespace Shrooms.Domain.Services.Kudos
 
         Task<UserKudosDto> GetUserKudosInformationByIdAsync(string id, int organizationId);
 
-        Task<IEnumerable<WallKudosLogDto>> GetLastKudosLogsForWallAsync(UserAndOrganizationDto userAndOrg);
+        Task<IEnumerable<WallKudosLogDto>> GetLastKudosLogsForWallAsync(
+            UserAndOrganizationDto userAndOrg,
+            int take = BusinessLayerConstants.WallKudosLogCount,
+            int? beforeId = null,
+            CancellationToken cancellationToken = default);
 
         Task ToggleLikeAsync(AddLikeDto addLikeDto, UserAndOrganizationDto userOrg);
 

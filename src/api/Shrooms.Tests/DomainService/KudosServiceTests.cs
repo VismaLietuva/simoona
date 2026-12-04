@@ -438,6 +438,72 @@ namespace Shrooms.Tests.DomainService
             Assert.That(ex.ErrorCode, Is.EqualTo(ErrorCodes.ContentDoesNotExist));
         }
 
+        [Test]
+        public async Task Should_Return_Requested_Number_Of_Wall_Kudos_Logs_Newest_First()
+        {
+            _kudosLogsDbSet.SetDbSetDataForAsync(ApprovedWallKudosLogs(12).AsQueryable());
+
+            var result = (await _kudosService.GetLastKudosLogsForWallAsync(new UserAndOrganizationDto { OrganizationId = 2 }, 10)).ToList();
+
+            Assert.That(result.Select(log => log.Id), Is.EqualTo(new[] { 12, 11, 10, 9, 8, 7, 6, 5, 4, 3 }));
+        }
+
+        [Test]
+        public async Task Should_Return_Wall_Kudos_Logs_Older_Than_Cursor()
+        {
+            _kudosLogsDbSet.SetDbSetDataForAsync(ApprovedWallKudosLogs(12).AsQueryable());
+
+            var result = (await _kudosService.GetLastKudosLogsForWallAsync(new UserAndOrganizationDto { OrganizationId = 2 }, 5, 8)).ToList();
+
+            Assert.That(result.Select(log => log.Id), Is.EqualTo(new[] { 7, 6, 5, 4, 3 }));
+        }
+
+        [Test]
+        public async Task Should_Page_Wall_Kudos_Logs_By_Created_When_Ids_Are_Out_Of_Order()
+        {
+            var created = new DateTime(2026, 11, 1, 12, 0, 0);
+            var logs = new List<KudosLog>
+            {
+                ApprovedWallKudosLog(1, created.AddHours(3)),
+                ApprovedWallKudosLog(2, created.AddHours(1)),
+                ApprovedWallKudosLog(3, created.AddHours(2)),
+                ApprovedWallKudosLog(4, created.AddHours(2))
+            };
+            _kudosLogsDbSet.SetDbSetDataForAsync(logs.AsQueryable());
+
+            var result = (await _kudosService.GetLastKudosLogsForWallAsync(new UserAndOrganizationDto { OrganizationId = 2 }, 5, 4)).ToList();
+
+            Assert.That(result.Select(log => log.Id), Is.EqualTo(new[] { 3, 2 }));
+        }
+
+        [Test]
+        public async Task Should_Fall_Back_To_Id_When_Wall_Kudos_Log_Cursor_Is_Missing()
+        {
+            var logs = ApprovedWallKudosLogs(6).Where(log => log.Id != 4).ToList();
+            _kudosLogsDbSet.SetDbSetDataForAsync(logs.AsQueryable());
+
+            var result = (await _kudosService.GetLastKudosLogsForWallAsync(new UserAndOrganizationDto { OrganizationId = 2 }, 5, 4)).ToList();
+
+            Assert.That(result.Select(log => log.Id), Is.EqualTo(new[] { 3, 2, 1 }));
+        }
+
+        private static List<KudosLog> ApprovedWallKudosLogs(int count)
+        {
+            var start = new DateTime(2026, 11, 1, 12, 0, 0);
+            return Enumerable.Range(1, count)
+                .Select(id => ApprovedWallKudosLog(id, start.AddHours(id)))
+                .ToList();
+        }
+
+        private static KudosLog ApprovedWallKudosLog(int id, DateTime created)
+        {
+            var log = ApprovedKudosLogForLikes();
+            log.Id = id;
+            log.Created = created;
+            log.Employee = new ApplicationUser { Id = "testUserId", FirstName = "name", LastName = "surname" };
+            return log;
+        }
+
         private static KudosLog ApprovedKudosLogForLikes()
         {
             return new KudosLog
