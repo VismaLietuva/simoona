@@ -1,5 +1,6 @@
 using System;
 using System.IO;
+using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 using Microsoft.Extensions.Hosting;
@@ -43,15 +44,17 @@ namespace Shrooms.Presentation.Api.Middlewares
                 return 0;
             }
 
+            // One walk of the tree. Metadata files first, then the images themselves and any file left
+            // behind by an interrupted write.
+            var files = Directory.GetFiles(cacheFolder, "*", SearchOption.AllDirectories);
             var deleted = 0;
 
-            foreach (var metadata in Directory.EnumerateFiles(cacheFolder, "*" + MetadataExtension, SearchOption.AllDirectories))
+            foreach (var metadata in files.Where(IsMetadata))
             {
                 deleted += TryDeleteIfOlder(metadata, cutoffUtc);
             }
 
-            // The images themselves, and any file left behind by an interrupted write.
-            foreach (var file in Directory.EnumerateFiles(cacheFolder, "*", SearchOption.AllDirectories))
+            foreach (var file in files.Where(file => !IsMetadata(file)))
             {
                 deleted += TryDeleteIfOlder(file, cutoffUtc);
             }
@@ -93,6 +96,8 @@ namespace Shrooms.Presentation.Api.Middlewares
                 _logger.LogWarning(ex, "Could not clean the image cache in {Folder}", _cacheFolder);
             }
         }
+
+        private static bool IsMetadata(string path) => path.EndsWith(MetadataExtension, StringComparison.OrdinalIgnoreCase);
 
         private static int TryDeleteIfOlder(string path, DateTime cutoffUtc)
         {

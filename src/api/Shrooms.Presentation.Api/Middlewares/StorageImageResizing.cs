@@ -21,6 +21,16 @@ namespace Shrooms.Presentation.Api.Middlewares
     {
         public const string CacheFolder = "storage-cache";
 
+        /// <summary>
+        /// Folder levels above each cache entry, one hex character of its key per level. ImageSharp.Web's
+        /// default of 8 spreads entries over up to 16^8 folders, which <see cref="StorageImageCacheCleanup"/>
+        /// would leave behind empty. Two levels cap the tree at 16 + 256 folders, reused rather than
+        /// piling up, and still keep a few hundred entries per folder at 100k cached images.
+        /// The cleanup leaves empty folders alone: ImageSharp.Web creates an entry's folder before
+        /// writing its files, so removing one in between would fail that request.
+        /// </summary>
+        public const uint CacheFolderDepth = 2;
+
         public static readonly TimeSpan CacheRetention = TimeSpan.FromDays(30);
 
         public static IServiceCollection AddStorageImageResizing(this IServiceCollection services, string cacheRootPath)
@@ -69,6 +79,7 @@ namespace Shrooms.Presentation.Api.Middlewares
                 // CacheRootPath instead, so the cache lives next to the deployed binaries.
                 options.CacheRootPath = cacheRootPath;
                 options.CacheFolder = CacheFolder;
+                options.CacheFolderDepth = CacheFolderDepth;
             })
             .SetCache(sp => new StorageImageCache(ActivatorUtilities.CreateInstance<PhysicalFileSystemCache>(sp)))
             .SetCacheKey<StorageImageCacheKey>()

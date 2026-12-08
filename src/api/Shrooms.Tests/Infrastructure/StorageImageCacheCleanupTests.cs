@@ -1,5 +1,6 @@
 using System;
 using System.IO;
+using System.Linq;
 using NUnit.Framework;
 using Shrooms.Presentation.Api.Middlewares;
 
@@ -65,6 +66,23 @@ namespace Shrooms.Tests.Infrastructure
 
             Assert.That(deleted, Is.EqualTo(1));
             Assert.That(File.Exists(orphan), Is.False);
+        }
+
+        [Test]
+        public void DeleteEntriesOlderThan_SortsOldFromRecentInOneFolderAndKeepsTheFolders()
+        {
+            var (oldImage, oldMeta) = WriteEntry("a/b/0123456789ab", Now - TimeSpan.FromDays(31));
+            var (recentImage, recentMeta) = WriteEntry("a/b/0123456789cd", Now - TimeSpan.FromDays(1));
+
+            var deleted = StorageImageCacheCleanup.DeleteEntriesOlderThan(_cacheFolder, Cutoff);
+
+            Assert.That(deleted, Is.EqualTo(2));
+            Assert.That(new[] { oldImage, oldMeta }.Select(File.Exists), Is.All.False);
+            Assert.That(new[] { recentImage, recentMeta }.Select(File.Exists), Is.All.True);
+
+            // Left for ImageSharp to reuse: it creates an entry's folder before writing its files.
+            StorageImageCacheCleanup.DeleteEntriesOlderThan(_cacheFolder, Now + TimeSpan.FromDays(1));
+            Assert.That(Directory.Exists(Path.Combine(_cacheFolder, "a", "b")), Is.True);
         }
 
         [Test]

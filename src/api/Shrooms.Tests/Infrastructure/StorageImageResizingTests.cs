@@ -166,6 +166,21 @@ namespace Shrooms.Tests.Infrastructure
         }
 
         [Test]
+        public async Task Resize_NestsCacheEntriesTwoFoldersDeep()
+        {
+            var cacheFolder = Path.Combine(_cacheRoot, StorageImageResizing.CacheFolder);
+
+            await SendAsync(StoreImage(), "?width=32");
+            await SendAsync(StoreImage(), "?width=64");
+
+            var files = Directory.GetFiles(cacheFolder, "*", SearchOption.AllDirectories);
+            Assert.That(files, Has.Length.EqualTo(4));
+            Assert.That(
+                files.Select(file => Path.GetRelativePath(cacheFolder, file).Split(Path.DirectorySeparatorChar).Length),
+                Is.All.EqualTo(3));
+        }
+
+        [Test]
         public async Task Resize_PassesTheRequestTokenToEveryStorageRead()
         {
             var blobKey = StoreImage();
