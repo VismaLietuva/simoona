@@ -41,6 +41,21 @@ To list only users who hold a permission, add `PermissionService.OnlyUsersWithPe
 - **When the id is in the body,** the attribute cannot see it. Check "the user themself or an `APPLICATIONUSER_ADMINISTRATION` holder" in the action, as `PutPersonalInfo` (`CanAccessAsync`), `PutJobInfo`, `PutOfficeInfo` and `PutExams` do, and leave the basic-permission attribute off.
 - **Endpoints that only read or change the signed-in user** (`User/GeneralSettings`, `User/Notifications`, `User/Logins`) take the user from the token and need only `[Authorize]`.
 
+### The employee list
+
+`EMPLOYEELIST_BASIC` marks the people on the employee list. Only they:
+
+- request their own vacations (`POST` and `PUT Vacations/Requests` carry the permission);
+- keep their own time table and overtime. Every time registration action on the caller's own record goes through `TimeRegistrationSupport.ThrowIfNotEmployeeAsync`, either through `ResolveAsync` or called directly;
+- appear in time registration's employee lists (`EmployeeIdsAsync`, a manager's team), and so get the month-end "submit your time" reminder. Someone off the list still has a time table in a month they logged time in, so their months stay reviewable after a role change. `ActiveEmployeeIdsAsync` (the employee list plus `LoggedEmployeeIdsAsync`) is that set: lists, the report, auto-fill on lock and the manager reminder use it;
+- save job info and show working hours on their profile. New users who are not confirmed yet (`NewUser` role) can too, so they can fill in their profile.
+
+A manager without it still manages their reports: team vacations, team time tables, overtime review, and the "approve your team's time" reminder.
+
+### Welcome kudos
+
+Confirming a new user always adds the `User` role and a pending welcome kudos, and administrators often switch to a restricted role afterwards. `KudosService.RemoveWelcomeKudosWithoutPermissionAsync` removes pending welcome kudos of the given users when they do not hold `KUDOS_BASIC`. Pass only the users whose roles changed: the confirmed user, the `PutJobInfo` target, users taken off a role and members of a deleted role. Changing a role's permissions does not call it, so unticking a permission by mistake removes nothing. A new endpoint that takes users off roles calls it too.
+
 ### Organization filter
 
 `EfRepository` scopes `IOrganization` entities to the signed-in user's `OrganizationId` claim, and falls back to the `DefaultOrganizationId` setting only when there is no request user (background work). One local API serves tenants whose organizations have different ids, so do not filter request data by `DefaultOrganizationId`.

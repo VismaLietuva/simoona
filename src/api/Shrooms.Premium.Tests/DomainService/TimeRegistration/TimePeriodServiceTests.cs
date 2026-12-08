@@ -25,7 +25,7 @@ namespace Shrooms.Premium.Tests.DomainService.TimeRegistration
         [SetUp]
         public void SetUp()
         {
-            _service = new TimePeriodService(Uow, Support);
+            _service = new TimePeriodService(Uow, Support, Permissions);
         }
 
         [Test]
