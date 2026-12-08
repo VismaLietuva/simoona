@@ -23,7 +23,7 @@ namespace Shrooms.Premium.Presentation.ModelMappings.Profiles
             config.NewConfig<OfficeDto, EventOfficeViewModel>();
             config.NewConfig<EventTypeDto, EventTypeViewModel>();
             config.NewConfig<EventListItemDto, EventListItemViewModel>()
-                .Map(dest => dest.OfficeIds, src => src.Offices == null ? null : JsonConvert.DeserializeObject<string[]>(src.Offices.Value));
+                .Map(dest => dest.OfficeIds, src => src.Offices == null || src.Offices.Value == null ? null : JsonConvert.DeserializeObject<string[]>(src.Offices.Value));
             config.NewConfig<EventDetailsListItemDto, EventDetailsListItemViewModel>();
             config.NewConfig<FoodTeamEventDto, FoodTeamEventViewModel>();
             config.NewConfig<FoodTeamWidgetDto, FoodTeamWidgetViewModel>();
@@ -47,7 +47,7 @@ namespace Shrooms.Premium.Presentation.ModelMappings.Profiles
             config.NewConfig<EventParticipantReportDto, EventParticipantReportViewModel>();
 
             config.NewConfig<EventEditDetailsDto, EventEditDetailsViewModel>()
-                .Map(dest => dest.OfficeIds, src => src.Offices == null ? null : JsonConvert.DeserializeObject<string[]>(src.Offices.Value));
+                .Map(dest => dest.OfficeIds, src => src.Offices == null || src.Offices.Value == null ? null : JsonConvert.DeserializeObject<string[]>(src.Offices.Value));
             config.NewConfig<EventOptionsDto, EventOptionsViewModel>();
 
             // Read side. Id is non-null on anything that came out of the database, so the

@@ -64,16 +64,18 @@ namespace Shrooms.Premium.Tests.ModelMappings
                     25) { PageCount = 7 },
                 () => new LazyPaged<BooksByOfficeDto>(null, 1, 10, 0)
             },
-            // Offices.Value is a JSON array of office ids, which both maps parse.
+            // Offices.Value is a JSON array of office ids, which both maps parse; a null Value maps to no ids.
             [(typeof(EventListItemDto), typeof(EventListItemViewModel))] = new Func<object>[]
             {
                 () => Filled<EventListItemDto>(e => e.Offices.Value = "[\"1\",\"2\"]"),
-                () => Filled<EventListItemDto>(e => e.Offices.Value = "[]")
+                () => Filled<EventListItemDto>(e => e.Offices.Value = "[]"),
+                () => Filled<EventListItemDto>(e => e.Offices.Value = null)
             },
             [(typeof(EventEditDetailsDto), typeof(EventEditDetailsViewModel))] = new Func<object>[]
             {
                 () => Filled<EventEditDetailsDto>(e => e.Offices.Value = "[\"1\",\"2\"]"),
-                () => Filled<EventEditDetailsDto>(e => e.Offices.Value = "[]")
+                () => Filled<EventEditDetailsDto>(e => e.Offices.Value = "[]"),
+                () => Filled<EventEditDetailsDto>(e => e.Offices.Value = null)
             },
             // The ShowIf branches the generated samples miss: a condition named only by the option's client id.
             [(typeof(EventQuestionStructureDto), typeof(EventQuestionViewModel))] = new Func<object>[]
