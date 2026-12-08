@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 using Microsoft.AspNetCore.Builder;
@@ -135,6 +136,32 @@ namespace Shrooms.Tests.Infrastructure
             Assert.That(deleting.Deleted, Is.True);
             Assert.That(context.Response.StatusCode, Is.EqualTo(StatusCodes.Status200OK));
             Assert.That(ReadBody(context), Is.Not.Empty);
+            await _storage.Received(2).GetPictureAsync(blobKey, Tenant, Arg.Any<CancellationToken>());
+        }
+
+        [TestCase(1)]
+        [TestCase(3)]
+        public async Task Resize_TreatsACachedImageWhoseFileWentMissingAsAMiss(int requests)
+        {
+            // A request rewrote an expired entry while the cleanup was deleting it: the new metadata
+            // stayed, the new image went. ImageSharp's own retry would find the same metadata again.
+            var blobKey = StoreImage();
+            await SendAsync(blobKey, "?width=32");
+            var images = Directory.GetFiles(_cacheRoot, "*", SearchOption.AllDirectories)
+                .Where(path => !path.EndsWith(StorageImageCacheCleanup.MetadataExtension, StringComparison.Ordinal))
+                .ToList();
+            Assert.That(images, Is.Not.Empty);
+            images.ForEach(File.Delete);
+
+            for (var i = 0; i < requests; i++)
+            {
+                var context = await SendAsync(blobKey, "?width=32");
+
+                Assert.That(context.Response.StatusCode, Is.EqualTo(StatusCodes.Status200OK));
+                Assert.That(ReadBody(context), Is.Not.Empty);
+            }
+
+            // Resized once more, then served from the rewritten entry.
             await _storage.Received(2).GetPictureAsync(blobKey, Tenant, Arg.Any<CancellationToken>());
         }
 

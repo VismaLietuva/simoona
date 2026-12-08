@@ -45,6 +45,33 @@ namespace Shrooms.Tests.Infrastructure
         }
 
         [Test]
+        public async Task GetAsync_TreatsAnImageFileThatVanishedAsAMiss()
+        {
+            var resolver = Substitute.For<IImageCacheResolver>();
+            resolver.GetMetaDataAsync().Returns(Task.FromResult(Metadata));
+            resolver.OpenReadAsync().ThrowsAsync(new FileNotFoundException());
+            _inner.GetAsync("key").Returns(Task.FromResult(resolver));
+
+            Assert.That(await _cache.GetAsync("key"), Is.Null);
+        }
+
+        [Test]
+        public async Task GetAsync_ClosesTheImageFileItOpenedToCheck()
+        {
+            var probe = new MemoryStream(new byte[] { 1 });
+            var served = new MemoryStream(new byte[] { 2 });
+            var resolver = Substitute.For<IImageCacheResolver>();
+            resolver.GetMetaDataAsync().Returns(Task.FromResult(Metadata));
+            resolver.OpenReadAsync().Returns(Task.FromResult<Stream>(probe), Task.FromResult<Stream>(served));
+            _inner.GetAsync("key").Returns(Task.FromResult(resolver));
+
+            var result = await _cache.GetAsync("key");
+
+            Assert.That(probe.CanRead, Is.False);
+            Assert.That(await result.OpenReadAsync(), Is.SameAs(served));
+        }
+
+        [Test]
         public async Task GetAsync_ReadsTheMetadataOnce()
         {
             var resolver = Substitute.For<IImageCacheResolver>();
