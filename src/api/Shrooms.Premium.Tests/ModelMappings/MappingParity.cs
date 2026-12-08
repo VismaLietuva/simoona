@@ -81,6 +81,18 @@ namespace Shrooms.Premium.Tests.ModelMappings
 
             // The filled sample is the main one: where AutoMapper cannot map it, a hand-written sample has to stand in.
             var generated = MappingSamples.Fill(sourceType);
+
+            // AutoMapper cannot create an abstract destination and throws on every source, so no sample can match it. Such a
+            // map only runs nested, on a null member, or onto an existing object; the translation must refuse to create one
+            // too rather than return something AutoMapper never does.
+            if (generated != null && typeMap.DestinationType.IsAbstract && !typeMap.DestinationType.IsInterface
+                && Throws(() => mappers.AutoMapper.Map(generated, sourceType, typeMap.DestinationType)))
+            {
+                return Throws(() => mappers.Mapster.Map(generated, sourceType, typeMap.DestinationType))
+                    ? null
+                    : new Problem("AutoMapper cannot create the abstract destination, but Mapster creates one; make the translation refuse it with ConstructUsing(src => AbstractDestination.Refuse<T>()).");
+            }
+
             Problem generatedProblem = null;
             if (generated != null)
             {
@@ -214,6 +226,19 @@ namespace Shrooms.Premium.Tests.ModelMappings
             return differing.Count == 0
                 ? (Outcome.Same, null)
                 : (Outcome.Differs, new Problem($"differs from AutoMapper on the {on} at {MappingSamples.Paths(differing)}."));
+        }
+
+        private static bool Throws(Action map)
+        {
+            try
+            {
+                map();
+                return false;
+            }
+            catch (Exception)
+            {
+                return true;
+            }
         }
 
         // Updates map onto objects: classes with members, not strings or collections, that a sample can be built for.
