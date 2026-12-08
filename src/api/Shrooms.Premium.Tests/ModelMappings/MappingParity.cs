@@ -86,11 +86,9 @@ namespace Shrooms.Premium.Tests.ModelMappings
             // map only runs nested, on a null member, or onto an existing object; the translation must refuse to create one
             // too rather than return something AutoMapper never does.
             if (generated != null && typeMap.DestinationType.IsAbstract && !typeMap.DestinationType.IsInterface
-                && Throws(() => mappers.AutoMapper.Map(generated, sourceType, typeMap.DestinationType)))
+                && Failure(() => mappers.AutoMapper.Map(generated, sourceType, typeMap.DestinationType)) != null)
             {
-                return Throws(() => mappers.Mapster.Map(generated, sourceType, typeMap.DestinationType))
-                    ? null
-                    : new Problem("AutoMapper cannot create the abstract destination, but Mapster creates one; make the translation refuse it with ConstructUsing(src => AbstractDestination.Refuse<T>()).");
+                return CheckRefusals(mappers, typeMap, generated, handWritten);
             }
 
             Problem generatedProblem = null;
@@ -142,6 +140,47 @@ namespace Shrooms.Premium.Tests.ModelMappings
             }
 
             return typeMap.PreserveReferences && !cyclicCompared ? CheckGeneratedCycle(mappers, typeMap) : null;
+        }
+
+        // Every sample, as for any other map: wherever AutoMapper refuses to create the abstract destination, Mapster must
+        // refuse with the same exception. Anything else it throws, such as a map that does not compile, is no refusal.
+        private static Problem CheckRefusals(Mappers mappers, TypeMap typeMap, object generated, Func<object>[] handWritten)
+        {
+            var samples = new List<(string Label, object Source)> { ("generated sample", generated) };
+            var empty = MappingSamples.Empty(typeMap.SourceType);
+            if (empty != null)
+            {
+                samples.Add(("empty sample", empty));
+            }
+
+            samples.AddRange(handWritten.Select((sample, i) => (handWritten.Length == 1 ? "hand-written sample" : $"hand-written sample {i + 1}", sample())));
+
+            foreach (var (label, source) in samples)
+            {
+                var expected = Failure(() => mappers.AutoMapper.Map(source, typeMap.SourceType, typeMap.DestinationType));
+                if (expected == null)
+                {
+                    // AutoMapper creates one from this sample after all, so the result is compared as usual.
+                    var (outcome, problem) = CompareSample(mappers, typeMap, source, label);
+                    if (outcome != Outcome.Same)
+                    {
+                        return problem;
+                    }
+
+                    continue;
+                }
+
+                var actual = Failure(() => mappers.Mapster.Map(source, typeMap.SourceType, typeMap.DestinationType));
+                if (actual == null || actual.GetType() != expected.GetType() || actual.Message != expected.Message)
+                {
+                    return new Problem(
+                        $"AutoMapper refuses to create the abstract destination on the {label}, and Mapster does not refuse it the way AutoMapper does; " +
+                        "make the translation refuse it with ConstructUsing(src => AbstractDestination.Refuse<T>()).",
+                        actual == null ? "Mapster creates one." : $"Mapster throws {actual.GetType().Name}: {actual.Message}");
+                }
+            }
+
+            return null;
         }
 
         private static Problem CheckGeneratedCycle(Mappers mappers, TypeMap typeMap)
@@ -228,16 +267,17 @@ namespace Shrooms.Premium.Tests.ModelMappings
                 : (Outcome.Differs, new Problem($"differs from AutoMapper on the {on} at {MappingSamples.Paths(differing)}."));
         }
 
-        private static bool Throws(Action map)
+        // What the mapping throws, unwrapped from the mappers' own exceptions; null when it maps.
+        private static Exception Failure(Action map)
         {
             try
             {
                 map();
-                return false;
+                return null;
             }
-            catch (Exception)
+            catch (Exception ex)
             {
-                return true;
+                return ex.GetBaseException();
             }
         }
 

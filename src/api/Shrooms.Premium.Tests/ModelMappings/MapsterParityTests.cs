@@ -476,7 +476,46 @@ namespace Shrooms.Premium.Tests.ModelMappings
             var creatingResult = MappingParity.Check(AutoMapperConfig(), creating, NoSamples);
 
             Assert.That(refusingResult.Failures, Is.Empty);
-            Assert.That(creatingResult.Failures, Has.One.StartsWith("VehicleForm → Vehicle").And.Contains("refuse it"));
+            Assert.That(creatingResult.Failures, Has.One.StartsWith("VehicleForm → Vehicle").And.Contains("Mapster creates one"));
+        }
+
+        [Test]
+        public void Check_RequiresTheRefusalOnEverySample()
+        {
+            // Refuses the generated sample, which has a Name, but creates a Vehicle from the empty one and the hand-written one.
+            var mapster = MapsterSettings.Create();
+            mapster.NewConfig<VehicleForm, Vehicle>().ConstructUsing(s => s.Name == null || s.Name == "hand-written" ? new Car() : AbstractDestination.Refuse<Vehicle>());
+            var samples = Samples<VehicleForm, Vehicle>(() => new VehicleForm { Name = "hand-written" });
+
+            var result = MappingParity.Check(AutoMapperConfig(), mapster, NoSamples);
+            var withSample = MappingParity.Check(AutoMapperConfig(), mapster, samples);
+
+            Assert.That(result.Failures, Has.One.StartsWith("VehicleForm → Vehicle").And.Contains("on the empty sample"));
+            Assert.That(withSample.Failures, Has.One.StartsWith("VehicleForm → Vehicle").And.Contains("on the empty sample"));
+
+            mapster = MapsterSettings.Create();
+            mapster.NewConfig<VehicleForm, Vehicle>().ConstructUsing(s => s.Name == "hand-written" ? new Car() : AbstractDestination.Refuse<Vehicle>());
+            Assert.That(MappingParity.Check(AutoMapperConfig(), mapster, samples).Failures, Has.One.Contains("on the hand-written sample"));
+        }
+
+        [Test]
+        public void Check_AcceptsOnlyTheRefusalAutoMapperGives()
+        {
+            // Mapster cannot compile an unregistered map to an abstract type, and a broken constructor throws something else:
+            // neither is the refusal AutoMapper gives.
+            var broken = MapsterSettings.Create();
+            broken.NewConfig<VehicleForm, Vehicle>().ConstructUsing(s => BrokenVehicle());
+
+            var unregistered = MappingParity.Check(AutoMapperConfig(), MapsterSettings.Create(), NoSamples);
+            var brokenResult = MappingParity.Check(AutoMapperConfig(), broken, NoSamples);
+
+            Assert.That(unregistered.Untranslated["VehicleForm → Vehicle"], Does.Contain("does not refuse it the way AutoMapper does"));
+            Assert.That(brokenResult.Failures, Has.One.StartsWith("VehicleForm → Vehicle").And.Contains("Mapster throws InvalidOperationException"));
+        }
+
+        private static Vehicle BrokenVehicle()
+        {
+            throw new InvalidOperationException("Not a refusal.");
         }
 
         // The generated (filled) sample of T, with the members AutoMapper cannot map adjusted.
