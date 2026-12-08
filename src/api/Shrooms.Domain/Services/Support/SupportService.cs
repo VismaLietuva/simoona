@@ -29,7 +29,10 @@ namespace Shrooms.Domain.Services.Support
         {
             var currentApplicationUser = await _applicationUsers.SingleAsync(u => u.Id == userAndOrganization.UserId);
 
-            var email = new EmailDto(currentApplicationUser.FullName, currentApplicationUser.Email, _applicationSettings.SupportEmail, $"{support.Type}: {support.Subject}", support.Message);
+            var email = new EmailDto(currentApplicationUser.FullName, currentApplicationUser.Email, _applicationSettings.SupportEmail, $"{support.Type}: {support.Subject}", support.Message)
+            {
+                KeepReceiversInTo = true
+            };
 
             // The streams backing the MailAttachments must stay open until the message
             // is sent, so they are disposed only after SendEmailAsync completes.

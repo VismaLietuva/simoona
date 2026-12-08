@@ -50,6 +50,14 @@ namespace Shrooms.Tests.DomainService
         }
 
         [Test]
+        public async Task SubmitTicketAsync_KeepsSupportMailboxesInTo()
+        {
+            await _sut.SubmitTicketAsync(UserAndOrganization(), Ticket());
+
+            await _mailingService.Received(1).SendEmailAsync(Arg.Is<EmailDto>(email => email.KeepReceiversInTo), true);
+        }
+
+        [Test]
         public async Task SubmitTicketAsync_WithoutAttachments_SendsEmailWithNoAttachments()
         {
             var sent = CaptureSentEmail();

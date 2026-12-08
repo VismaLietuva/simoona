@@ -82,12 +82,35 @@ namespace Shrooms.Tests.Infrastructure
             var service = new MailingService(_smtpService, _settings, new TelemetryClient(new TelemetryConfiguration()));
 
             // Act
-            await service.SendEmailAsync(new EmailDto("sender", "senderemail@yes.no", "support@yes.no, Help <help@yes.no>", "subject", "body"));
+            await service.SendEmailAsync(new EmailDto("sender", "senderemail@yes.no", "one@one.qqq, Two <two@two.qqq>", "subject", "body"));
 
             // Assert
             Assert.That(actualSent.Count, Is.EqualTo(1));
-            Assert.That(actualSent[0].Bcc.Select(x => x.Address), Is.EqualTo(new[] { "support@yes.no", "help@yes.no" }));
+            Assert.That(actualSent[0].Bcc.Select(x => x.Address), Is.EqualTo(new[] { "one@one.qqq", "two@two.qqq" }));
             Assert.That(actualSent[0].To, Is.Empty);
+        }
+
+        [Test]
+        public async Task AllBcc_KeepReceiversInTo_PutsEveryMailboxIntoTo()
+        {
+            // Arrange
+            _settings.EmailBuildingStrategy.Returns(EmailBuildingStrategy.AllBcc);
+            var actualSent = new List<MailMessage>();
+            TrackActualSent(actualSent);
+
+            var service = new MailingService(_smtpService, _settings, new TelemetryClient(new TelemetryConfiguration()));
+            var email = new EmailDto("sender", "senderemail@yes.no", "support@yes.no, Help <help@yes.no>", "subject", "body")
+            {
+                KeepReceiversInTo = true
+            };
+
+            // Act
+            await service.SendEmailAsync(email);
+
+            // Assert
+            Assert.That(actualSent.Count, Is.EqualTo(1));
+            Assert.That(actualSent[0].To.Select(x => x.Address), Is.EqualTo(new[] { "support@yes.no", "help@yes.no" }));
+            Assert.That(actualSent[0].Bcc, Is.Empty);
         }
 
         [Test]
