@@ -6,11 +6,14 @@ using Mapster;
 using NUnit.Framework;
 using Shrooms.Contracts.DataTransferObjects.Wall.Posts;
 using Shrooms.DataLayer.EntityModels.Models.Committee;
+using Shrooms.DataLayer.EntityModels.Models.Events;
 using Shrooms.DataLayer.EntityModels.Models.Multiwall;
 using Shrooms.Premium.DataTransferObjects.Models.Books.BooksByOffice;
+using Shrooms.Premium.DataTransferObjects.Models.Events;
 using Shrooms.Premium.DataTransferObjects.Models.LazyPaged;
 using Shrooms.Premium.Presentation.WebViewModels.Book.BooksByOffice;
 using Shrooms.Premium.Presentation.WebViewModels.Committees;
+using Shrooms.Premium.Presentation.WebViewModels.Events;
 using Shrooms.Premium.Presentation.WebViewModels.Wall.Posts;
 using Shrooms.Presentation.ModelMappings;
 using Shrooms.Presentation.ModelMappings.MapsterSetup;
@@ -60,6 +63,39 @@ namespace Shrooms.Premium.Tests.ModelMappings
                     10,
                     25) { PageCount = 7 },
                 () => new LazyPaged<BooksByOfficeDto>(null, 1, 10, 0)
+            },
+            // Offices.Value is a JSON array of office ids, which both maps parse; a null Value maps to no ids.
+            [(typeof(EventListItemDto), typeof(EventListItemViewModel))] = new Func<object>[]
+            {
+                () => Filled<EventListItemDto>(e => e.Offices.Value = "[\"1\",\"2\"]"),
+                () => Filled<EventListItemDto>(e => e.Offices.Value = "[]"),
+                () => Filled<EventListItemDto>(e => e.Offices.Value = null)
+            },
+            [(typeof(EventEditDetailsDto), typeof(EventEditDetailsViewModel))] = new Func<object>[]
+            {
+                () => Filled<EventEditDetailsDto>(e => e.Offices.Value = "[\"1\",\"2\"]"),
+                () => Filled<EventEditDetailsDto>(e => e.Offices.Value = "[]"),
+                () => Filled<EventEditDetailsDto>(e => e.Offices.Value = null)
+            },
+            // The ShowIf branches the generated samples miss: a condition named only by the option's client id.
+            [(typeof(EventQuestionStructureDto), typeof(EventQuestionViewModel))] = new Func<object>[]
+            {
+                () => Filled<EventQuestionStructureDto>(q => q.ShowIfOptionId = null),
+                () => Filled<EventQuestionStructureDto>(q => (q.ShowIfOptionId, q.ShowIfOptionClientId) = (null, null))
+            },
+            // A present but empty ShowIf falls back to the ShowIfOptionId scalar; one with only a client id keeps it.
+            [(typeof(EventQuestionViewModel), typeof(EventQuestionStructureDto))] = new Func<object>[]
+            {
+                () => Filled<EventQuestionViewModel>(q => q.ShowIf = new EventQuestionConditionViewModel()),
+                () => Filled<EventQuestionViewModel>(q => q.ShowIf.OptionId = null),
+                () => Filled<EventQuestionViewModel>(q => q.ShowIf = null)
+            },
+            // The Local* dates convert through the responsible user's time zone (UserSettings.TimeZone), and OfficeIds parses
+            // Offices as JSON.
+            [(typeof(Event), typeof(Event))] = new Func<object>[]
+            {
+                () => Filled<Event>(e => (e.ResponsibleUser.GetOrCreateSettings().TimeZone, e.Offices) = ("FLE Standard Time", "[\"1\",\"2\"]")),
+                () => Filled<Event>(e => (e.ResponsibleUser, e.Offices) = (null, null))
             }
         };
 
@@ -93,17 +129,6 @@ namespace Shrooms.Premium.Tests.ModelMappings
             ["CertificateViewModel → Certificate"] = "Mapster throws InvalidOperationException on the empty sample.",
             ["ChangeProfileInfoViewModel → ApplicationUser"] = "differs from AutoMapper on the empty sample at Certificates.",
             ["ChangeProfileOfficeViewModel → ApplicationUser"] = "differs from AutoMapper on the generated sample at RoomId, Room.",
-            ["CreateEventViewModel → CreateEventDto"] = "differs from AutoMapper on the generated sample at Offices.",
-            ["Event → Event"] = "differs from AutoMapper on the empty sample at EventParticipants.",
-            ["EventChangeOptionViewModel → EventChangeOptionsDto"] = "differs from AutoMapper on the generated sample at Answers.",
-            ["EventDetailsDto → EventDetailsViewModel"] = "differs from AutoMapper on the generated sample at OfficesName.",
-            ["EventEditDetailsDto → EventEditDetailsViewModel"] = "differs from AutoMapper on the empty sample at OfficeIds.",
-            ["EventJoinMultipleViewModel → EventJoinDto"] = "differs from AutoMapper on the generated sample at Answers.",
-            ["EventJoinViewModel → EventJoinDto"] = "differs from AutoMapper on the generated sample at Answers.",
-            ["EventListItemDto → EventListItemViewModel"] = "differs from AutoMapper on the empty sample at OfficeIds.",
-            ["EventQuestionStructureDto → EventQuestionViewModel"] = "differs from AutoMapper on the generated sample at ShowIf.",
-            ["EventQuestionViewModel → EventQuestionStructureDto"] = "differs from AutoMapper on the generated sample at ShowIfOptionId.",
-            ["EventReminderDetailsDto → EventReminderDetailsViewModel"] = "differs from AutoMapper on the generated sample at IsDisabled.",
             ["Exam → Int32"] = "Mapster throws InvalidOperationException on the generated sample.",
             ["ExamPostViewModel → Exam"] = "differs from AutoMapper on the generated sample at Id.",
             ["ExamPostViewModel → Int32"] = "Mapster throws InvalidOperationException on the generated sample.",
@@ -119,8 +144,6 @@ namespace Shrooms.Premium.Tests.ModelMappings
             ["RoomPostViewModel → Room"] = "differs from AutoMapper on the generated sample at Floor, RoomType, ApplicationUsers, Id.",
             ["RoomTypePostViewModel → RoomType"] = "differs from AutoMapper on the generated sample at Id.",
             ["RoomViewModel → Room"] = "AutoMapper tracks references on this self-referencing map; add .PreserveReference(true).",
-            ["UpdateAttendStatusViewModel → UpdateAttendStatusDto"] = "differs from AutoMapper on the generated sample at ChosenOptions, Answers.",
-            ["UpdateEventViewModel → EditEventDto"] = "differs from AutoMapper on the generated sample at Offices.",
             ["UserKudosInformationDto → UserKudosInformationViewModel"] = "AutoMapper throws AutoMapperMappingException on the generated sample; add a hand-written sample.",
         };
 
