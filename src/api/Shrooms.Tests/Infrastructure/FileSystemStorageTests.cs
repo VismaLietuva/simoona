@@ -1,6 +1,7 @@
 using System;
 using System.IO;
 using System.Text;
+using System.Threading;
 using System.Threading.Tasks;
 using Microsoft.AspNetCore.Hosting;
 using NSubstitute;
@@ -107,6 +108,28 @@ namespace Shrooms.Tests.Infrastructure
             var stream = await _storage.GetPictureAsync("00000000-0000-0000-0000-000000000000.jpg", Tenant);
 
             Assert.That(stream, Is.Null);
+        }
+
+        [Test]
+        public void GetPictureAsync_AndGetPictureLastModifiedAsync_HonourACancelledToken()
+        {
+            var cancelled = new CancellationToken(true);
+
+            Assert.That(() => _storage.GetPictureAsync("00000000-0000-0000-0000-000000000000.jpg", Tenant, cancelled), Throws.InstanceOf<OperationCanceledException>());
+            Assert.That(() => _storage.GetPictureLastModifiedAsync("00000000-0000-0000-0000-000000000000.jpg", Tenant, cancelled), Throws.InstanceOf<OperationCanceledException>());
+        }
+
+        [Test]
+        public async Task GetPictureLastModifiedAsync_ReturnsTheFileTimeOrNullWhenMissing()
+        {
+            const string key = "11111111-1111-1111-1111-111111111111.jpg";
+            var written = new DateTime(2026, 11, 2, 9, 30, 0, DateTimeKind.Utc);
+            var path = Path.Combine(_tenantFolder, key);
+            File.WriteAllBytes(path, new byte[] { 1 });
+            File.SetLastWriteTimeUtc(path, written);
+
+            Assert.That(await _storage.GetPictureLastModifiedAsync(key, Tenant), Is.EqualTo(written));
+            Assert.That(await _storage.GetPictureLastModifiedAsync("00000000-0000-0000-0000-000000000000.jpg", Tenant), Is.Null);
         }
     }
 }
