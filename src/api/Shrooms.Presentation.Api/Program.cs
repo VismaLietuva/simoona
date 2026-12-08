@@ -603,7 +603,7 @@ app.MapGet("/storage/{tenant}/{filename}", async (string tenant, string filename
         return Results.NotFound();
     }
 
-    var stream = await storage.GetPictureAsync(filename, tenant.ToLowerInvariant());
+    var stream = await storage.GetPictureAsync(filename, tenant.ToLowerInvariant(), httpContext.RequestAborted);
     if (stream == null)
     {
         return Results.NotFound();

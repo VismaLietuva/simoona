@@ -96,6 +96,23 @@ namespace Shrooms.Tests.Infrastructure
         }
 
         [Test]
+        public async Task GetPictureAsync_AndGetPictureLastModifiedAsync_PassTheTokenToTheRequest()
+        {
+            using var aborted = new CancellationTokenSource();
+            var download = BlobsModelFactory.BlobDownloadStreamingResult(content: new MemoryStream());
+            _blobClient.DownloadStreamingAsync(Arg.Any<BlobDownloadOptions>(), Arg.Any<CancellationToken>())
+                .Returns(Response.FromValue(download, Substitute.For<Response>()));
+            _blobClient.GetPropertiesAsync(Arg.Any<BlobRequestConditions>(), Arg.Any<CancellationToken>())
+                .Returns(Response.FromValue(BlobsModelFactory.BlobProperties(), Substitute.For<Response>()));
+
+            await _storage.GetPictureAsync(BlobKey, Tenant, aborted.Token);
+            await _storage.GetPictureLastModifiedAsync(BlobKey, Tenant, aborted.Token);
+
+            await _blobClient.Received(1).DownloadStreamingAsync(Arg.Any<BlobDownloadOptions>(), aborted.Token);
+            await _blobClient.Received(1).GetPropertiesAsync(Arg.Any<BlobRequestConditions>(), aborted.Token);
+        }
+
+        [Test]
         public void GetPictureAsync_RefusesAnUnsafeKeyBeforeAnyRequest()
         {
             Assert.CatchAsync<ArgumentException>(() => _storage.GetPictureAsync("../appsettings.json", Tenant));

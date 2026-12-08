@@ -1,19 +1,24 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
-using System.Linq;
+using System.Threading;
 using System.Threading.Tasks;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 using NSubstitute;
 using NUnit.Framework;
 using Shrooms.Infrastructure.Storage;
+using Shrooms.Presentation.Api.Filters;
 using Shrooms.Presentation.Api.Middlewares;
 using SixLabors.ImageSharp;
 using SixLabors.ImageSharp.PixelFormats;
+using SixLabors.ImageSharp.Web;
+using SixLabors.ImageSharp.Web.Caching;
+using SixLabors.ImageSharp.Web.Resolvers;
 
 namespace Shrooms.Tests.Infrastructure
 {
@@ -42,38 +47,7 @@ namespace Shrooms.Tests.Infrastructure
             Directory.CreateDirectory(_cacheRoot);
 
             _storage = Substitute.For<IStorage>();
-
-            var configuration = new ConfigurationBuilder()
-                .AddInMemoryCollection(new Dictionary<string, string>
-                {
-                    [$"Organizations:{Tenant}"] = "Visma",
-                    [$"ConnectionStrings:{Tenant}"] = "Server=unused"
-                })
-                .Build();
-
-            var environment = Substitute.For<IWebHostEnvironment>();
-            environment.ContentRootPath.Returns(_cacheRoot);
-            environment.WebRootPath.Returns(_cacheRoot);
-
-            var services = new ServiceCollection();
-            services.AddLogging();
-            services.AddSingleton<IConfiguration>(configuration);
-            services.AddSingleton(environment);
-            services.AddSingleton(_storage);
-            services.AddStorageImageResizing(_cacheRoot);
-            _services = services.BuildServiceProvider();
-
-            var app = new ApplicationBuilder(_services);
-            app.UseStorageImageResizing();
-
-            // Stands in for the plain "/storage" endpoint and everything after ImageSharp.
-            app.Run(context =>
-            {
-                context.Response.StatusCode = FallThroughStatus;
-                return Task.CompletedTask;
-            });
-
-            _pipeline = app.Build();
+            BuildPipeline();
         }
 
         [TearDown]
@@ -99,7 +73,7 @@ namespace Shrooms.Tests.Infrastructure
             Assert.That(second.Response.StatusCode, Is.EqualTo(StatusCodes.Status200OK));
             Assert.That(ReadBody(second), Is.EqualTo(ReadBody(first)));
             Assert.That(ReadBody(second), Is.Not.Empty);
-            await _storage.Received(1).GetPictureAsync(blobKey, Tenant);
+            await _storage.Received(1).GetPictureAsync(blobKey, Tenant, Arg.Any<CancellationToken>());
         }
 
         [Test]
@@ -110,8 +84,8 @@ namespace Shrooms.Tests.Infrastructure
             await SendAsync(blobKey, "?width=32");
             await SendAsync(blobKey, "?width=32");
 
-            await _storage.Received(2).GetPictureLastModifiedAsync(blobKey, Tenant);
-            await _storage.Received(1).GetPictureAsync(blobKey, Tenant);
+            await _storage.Received(2).GetPictureLastModifiedAsync(blobKey, Tenant, Arg.Any<CancellationToken>());
+            await _storage.Received(1).GetPictureAsync(blobKey, Tenant, Arg.Any<CancellationToken>());
         }
 
         [Test]
@@ -122,12 +96,69 @@ namespace Shrooms.Tests.Infrastructure
             var cached = await SendAsync(blobKey, "?width=32");
             Assert.That(cached.Response.StatusCode, Is.EqualTo(StatusCodes.Status200OK));
 
-            _storage.GetPictureLastModifiedAsync(blobKey, Tenant).Returns(Task.FromResult<DateTime?>(null));
+            _storage.GetPictureLastModifiedAsync(blobKey, Tenant, Arg.Any<CancellationToken>()).Returns(Task.FromResult<DateTime?>(null));
             var afterDelete = await SendAsync(blobKey, "?width=32");
 
             Assert.That(afterDelete.Response.StatusCode, Is.EqualTo(StatusCodes.Status404NotFound));
             Assert.That(ReadBody(afterDelete), Is.Empty);
             Assert.That(afterDelete.Response.Headers.CacheControl.ToString(), Is.Empty);
+        }
+
+        [Test]
+        public async Task Resize_RedoesTheCopyWhenTheSourceIsReplacedUnderTheSameName()
+        {
+            var blobKey = StoreImage();
+            var original = await SendAsync(blobKey, "?width=32");
+
+            // Same name, new content and timestamp; within ImageSharp's 30 s source-metadata memory.
+            StoreImage(blobKey, Color.OrangeRed, Uploaded.AddMinutes(5));
+            var replaced = await SendAsync(blobKey, "?width=32");
+
+            Assert.That(replaced.Response.StatusCode, Is.EqualTo(StatusCodes.Status200OK));
+            Assert.That(ReadBody(replaced), Is.Not.EqualTo(ReadBody(original)));
+            await _storage.Received(2).GetPictureAsync(blobKey, Tenant, Arg.Any<CancellationToken>());
+        }
+
+        [Test]
+        public async Task Resize_TreatsCacheMetadataDeletedMidRequestAsAMiss()
+        {
+            // The cleanup (or another instance) deletes an expired entry's metadata after the cache found
+            // it but before ImageSharp reads it.
+            var deleting = new DeleteMetadataAfterLookupCache(_cacheRoot);
+            BuildPipeline(inner => deleting.Wrap(inner));
+            var blobKey = StoreImage();
+            await SendAsync(blobKey, "?width=32");
+
+            deleting.Armed = true;
+            var context = await SendAsync(blobKey, "?width=32");
+
+            Assert.That(deleting.Deleted, Is.True);
+            Assert.That(context.Response.StatusCode, Is.EqualTo(StatusCodes.Status200OK));
+            Assert.That(ReadBody(context), Is.Not.Empty);
+            await _storage.Received(2).GetPictureAsync(blobKey, Tenant, Arg.Any<CancellationToken>());
+        }
+
+        [Test]
+        public async Task Resize_PassesTheRequestTokenToEveryStorageRead()
+        {
+            var blobKey = StoreImage();
+            using var aborted = new CancellationTokenSource();
+
+            await SendAsync(blobKey, "?width=32", requestAborted: aborted.Token);
+
+            await _storage.Received(1).GetPictureLastModifiedAsync(blobKey, Tenant, aborted.Token);
+            await _storage.Received(1).GetPictureAsync(blobKey, Tenant, aborted.Token);
+        }
+
+        [Test]
+        public async Task Resize_AnswersAnAbortedRequestWith499WithoutDownloading()
+        {
+            var blobKey = StoreImage();
+
+            var context = await SendAsync(blobKey, "?width=32", requestAborted: new CancellationToken(true));
+
+            Assert.That(context.Response.StatusCode, Is.EqualTo(RequestAbortedExceptionFilter.ClientClosedRequest));
+            await _storage.DidNotReceiveWithAnyArgs().GetPictureAsync(default, default, default);
         }
 
         [Test]
@@ -138,7 +169,7 @@ namespace Shrooms.Tests.Infrastructure
             await SendAsync(blobKey, "?width=32");
             await SendAsync(blobKey, "?width=64");
 
-            await _storage.Received(2).GetPictureAsync(blobKey, Tenant);
+            await _storage.Received(2).GetPictureAsync(blobKey, Tenant, Arg.Any<CancellationToken>());
         }
 
         [Test]
@@ -157,13 +188,13 @@ namespace Shrooms.Tests.Infrastructure
         public async Task Resize_AnswersAMissingImageWith404()
         {
             var blobKey = $"{Guid.NewGuid()}.png";
-            _storage.GetPictureLastModifiedAsync(blobKey, Tenant).Returns(Task.FromResult<DateTime?>(null));
+            _storage.GetPictureLastModifiedAsync(blobKey, Tenant, Arg.Any<CancellationToken>()).Returns(Task.FromResult<DateTime?>(null));
 
             var context = await SendAsync(blobKey, "?width=32");
 
             Assert.That(context.Response.StatusCode, Is.EqualTo(StatusCodes.Status404NotFound));
             Assert.That(context.Response.Headers.CacheControl.ToString(), Is.Empty);
-            await _storage.DidNotReceiveWithAnyArgs().GetPictureAsync(default, default);
+            await _storage.DidNotReceiveWithAnyArgs().GetPictureAsync(default, default, default);
         }
 
         [Test]
@@ -188,24 +219,78 @@ namespace Shrooms.Tests.Infrastructure
             Assert.That(_storage.ReceivedCalls(), Is.Empty);
         }
 
-        private string StoreImage()
+        private void BuildPipeline(Func<IImageCache, IImageCache> wrapDiskCache = null)
         {
-            var blobKey = $"{Guid.NewGuid()}.png";
-            var png = CreatePng();
+            _services?.Dispose();
 
-            // Download streams cannot seek; make sure the resolver does not rely on it.
-            _storage.GetPictureLastModifiedAsync(blobKey, Tenant).Returns(Task.FromResult<DateTime?>(Uploaded));
-            _storage.GetPictureAsync(blobKey, Tenant)
-                .Returns(_ => Task.FromResult<Stream>(new ForwardOnlyStream(png)));
+            var configuration = new ConfigurationBuilder()
+                .AddInMemoryCollection(new Dictionary<string, string>
+                {
+                    [$"Organizations:{Tenant}"] = "Visma",
+                    [$"ConnectionStrings:{Tenant}"] = "Server=unused"
+                })
+                .Build();
+
+            var environment = Substitute.For<IWebHostEnvironment>();
+            environment.ContentRootPath.Returns(_cacheRoot);
+            environment.WebRootPath.Returns(_cacheRoot);
+
+            var services = new ServiceCollection();
+            services.AddLogging();
+            services.AddSingleton<IConfiguration>(configuration);
+            services.AddSingleton(environment);
+            services.AddSingleton(_storage);
+            services.AddStorageImageResizing(_cacheRoot);
+
+            if (wrapDiskCache != null)
+            {
+                services.Replace(ServiceDescriptor.Singleton<IImageCache>(sp => new StorageImageCache(
+                    wrapDiskCache(ActivatorUtilities.CreateInstance<PhysicalFileSystemCache>(sp)))));
+            }
+
+            _services = services.BuildServiceProvider();
+
+            var app = new ApplicationBuilder(_services);
+            app.UseStorageImageResizing();
+
+            // Stands in for the plain "/storage" endpoint and everything after ImageSharp.
+            app.Run(context =>
+            {
+                context.Response.StatusCode = FallThroughStatus;
+                return Task.CompletedTask;
+            });
+
+            _pipeline = app.Build();
+        }
+
+        private string StoreImage(string blobKey = null, Color? color = null, DateTime? lastModified = null)
+        {
+            blobKey ??= $"{Guid.NewGuid()}.png";
+            var png = CreatePng(color ?? Color.CornflowerBlue);
+
+            // Storage honours the token as the Azure SDK does. Download streams cannot seek; make sure
+            // the resolver does not rely on it.
+            _storage.GetPictureLastModifiedAsync(blobKey, Tenant, Arg.Any<CancellationToken>())
+                .Returns(call =>
+                {
+                    call.Arg<CancellationToken>().ThrowIfCancellationRequested();
+                    return Task.FromResult<DateTime?>(lastModified ?? Uploaded);
+                });
+            _storage.GetPictureAsync(blobKey, Tenant, Arg.Any<CancellationToken>())
+                .Returns(call =>
+                {
+                    call.Arg<CancellationToken>().ThrowIfCancellationRequested();
+                    return Task.FromResult<Stream>(new ForwardOnlyStream(png));
+                });
 
             return blobKey;
         }
 
-        private async Task<HttpContext> SendAsync(string blobKey, string query, string tenant = Tenant)
+        private async Task<HttpContext> SendAsync(string blobKey, string query, string tenant = Tenant, CancellationToken requestAborted = default)
         {
             using var scope = _services.CreateScope();
 
-            var context = new DefaultHttpContext { RequestServices = scope.ServiceProvider };
+            var context = new DefaultHttpContext { RequestServices = scope.ServiceProvider, RequestAborted = requestAborted };
             context.Request.Method = HttpMethods.Get;
             context.Request.Scheme = "http";
             context.Request.Host = new HostString("localhost");
@@ -223,12 +308,48 @@ namespace Shrooms.Tests.Infrastructure
             return ((MemoryStream)context.Response.Body).ToArray();
         }
 
-        private static byte[] CreatePng()
+        private static byte[] CreatePng(Color color)
         {
-            using var image = new Image<Rgba32>(100, 100, Color.CornflowerBlue);
+            using var image = new Image<Rgba32>(100, 100, color);
             using var stream = new MemoryStream();
             image.SaveAsPng(stream);
             return stream.ToArray();
+        }
+
+        /// <summary>Deletes every cached metadata file right after the disk cache has found an entry.</summary>
+        private sealed class DeleteMetadataAfterLookupCache : IImageCache
+        {
+            private readonly string _cacheRoot;
+            private IImageCache _inner;
+
+            public DeleteMetadataAfterLookupCache(string cacheRoot) => _cacheRoot = cacheRoot;
+
+            public bool Armed { get; set; }
+
+            public bool Deleted { get; private set; }
+
+            public IImageCache Wrap(IImageCache inner)
+            {
+                _inner = inner;
+                return this;
+            }
+
+            public async Task<IImageCacheResolver> GetAsync(string key)
+            {
+                var resolver = await _inner.GetAsync(key);
+                if (resolver != null && Armed)
+                {
+                    foreach (var metadata in Directory.GetFiles(_cacheRoot, "*" + StorageImageCacheCleanup.MetadataExtension, SearchOption.AllDirectories))
+                    {
+                        File.Delete(metadata);
+                        Deleted = true;
+                    }
+                }
+
+                return resolver;
+            }
+
+            public Task SetAsync(string key, Stream stream, ImageCacheMetadata metadata) => _inner.SetAsync(key, stream, metadata);
         }
 
         private sealed class ForwardOnlyStream : MemoryStream

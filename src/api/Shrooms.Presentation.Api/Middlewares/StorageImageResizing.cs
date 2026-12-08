@@ -70,6 +70,8 @@ namespace Shrooms.Presentation.Api.Middlewares
                 options.CacheRootPath = cacheRootPath;
                 options.CacheFolder = CacheFolder;
             })
+            .SetCache(sp => new StorageImageCache(ActivatorUtilities.CreateInstance<PhysicalFileSystemCache>(sp)))
+            .SetCacheKey<StorageImageCacheKey>()
             .ClearProviders()
             .AddProvider<StorageImageProvider>()
             // Only resizing is exposed; format/quality/background commands would multiply cache variants.
@@ -88,7 +90,7 @@ namespace Shrooms.Presentation.Api.Middlewares
 
         public static IApplicationBuilder UseStorageImageResizing(this IApplicationBuilder app)
         {
-            app.UseMiddleware<StorageImageNotFoundMiddleware>();
+            app.UseMiddleware<StorageImageErrorMiddleware>();
             return app.UseImageSharp();
         }
     }

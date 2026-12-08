@@ -1,5 +1,6 @@
 using System;
 using System.IO;
+using System.Threading;
 using System.Threading.Tasks;
 using Azure;
 using Azure.Storage.Blobs;
@@ -39,14 +40,14 @@ namespace Shrooms.Infrastructure.Storage.AzureBlob
             await blobClient.UploadAsync(stream, uploadOptions);
         }
 
-        public async Task<Stream> GetPictureAsync(string blobKey, string tenantPicturesContainer)
+        public async Task<Stream> GetPictureAsync(string blobKey, string tenantPicturesContainer, CancellationToken cancellationToken = default)
         {
             var blobClient = GetBlobClient(blobKey, tenantPicturesContainer);
 
             // One request: no ExistsAsync first, and no properties call as OpenReadAsync makes.
             try
             {
-                var download = await blobClient.DownloadStreamingAsync();
+                var download = await blobClient.DownloadStreamingAsync(cancellationToken: cancellationToken);
                 return download.Value.Content;
             }
             catch (RequestFailedException ex) when (ex.Status == NotFound)
@@ -56,13 +57,13 @@ namespace Shrooms.Infrastructure.Storage.AzureBlob
             }
         }
 
-        public async Task<DateTime?> GetPictureLastModifiedAsync(string blobKey, string tenantPicturesContainer)
+        public async Task<DateTime?> GetPictureLastModifiedAsync(string blobKey, string tenantPicturesContainer, CancellationToken cancellationToken = default)
         {
             var blobClient = GetBlobClient(blobKey, tenantPicturesContainer);
 
             try
             {
-                var properties = await blobClient.GetPropertiesAsync();
+                var properties = await blobClient.GetPropertiesAsync(cancellationToken: cancellationToken);
                 return properties.Value.LastModified.UtcDateTime;
             }
             catch (RequestFailedException ex) when (ex.Status == NotFound)

@@ -1,6 +1,7 @@
 using System;
 using System.IO;
 using System.Text.RegularExpressions;
+using System.Threading;
 using System.Threading.Tasks;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.Configuration;
@@ -50,8 +51,9 @@ namespace Shrooms.Presentation.Api.Middlewares
         /// before the more expensive <see cref="GetAsync"/>. Allows ImageSharp.Web to
         /// skip our provider entirely for non-storage URLs.
         /// </summary>
-        public Func<HttpContext, bool> Match { get; set; } =
-            ctx => StoragePathRegex.IsMatch(ctx.Request.Path.Value ?? string.Empty);
+        public Func<HttpContext, bool> Match { get; set; } = ctx => IsStoragePath(ctx.Request.Path);
+
+        public static bool IsStoragePath(PathString path) => StoragePathRegex.IsMatch(path.Value ?? string.Empty);
 
         public bool IsValidRequest(HttpContext context)
         {
@@ -90,10 +92,13 @@ namespace Shrooms.Presentation.Api.Middlewares
             // user's picture stops being served at once, on every instance, even with resized copies
             // on disk. Only the properties are read; the bytes are fetched on a cache miss, in
             // StorageImageResolver.OpenReadAsync.
-            var lastModified = await storage.GetPictureLastModifiedAsync(file, tenant)
+            var lastModified = await storage.GetPictureLastModifiedAsync(file, tenant, context.RequestAborted)
                 ?? throw new StorageImageNotFoundException();
 
-            return new StorageImageResolver(storage, file, tenant, lastModified);
+            // A source replaced under the same name gets its own cache entries (see StorageImageCacheKey).
+            StorageImageCacheKey.SetSourceVersion(context, lastModified.Ticks);
+
+            return new StorageImageResolver(storage, file, tenant, lastModified, context.RequestAborted);
         }
 
         private static bool HasImageExtension(string path)
@@ -126,13 +131,15 @@ namespace Shrooms.Presentation.Api.Middlewares
         private readonly string _blobKey;
         private readonly string _container;
         private readonly DateTime _lastModifiedUtc;
+        private readonly CancellationToken _requestAborted;
 
-        public StorageImageResolver(IStorage storage, string blobKey, string container, DateTime lastModifiedUtc)
+        public StorageImageResolver(IStorage storage, string blobKey, string container, DateTime lastModifiedUtc, CancellationToken requestAborted = default)
         {
             _storage = storage;
             _blobKey = blobKey;
             _container = container;
             _lastModifiedUtc = lastModifiedUtc;
+            _requestAborted = requestAborted;
         }
 
         /// <summary>
@@ -144,14 +151,15 @@ namespace Shrooms.Presentation.Api.Middlewares
 
         public async Task<Stream> OpenReadAsync()
         {
-            var source = await _storage.GetPictureAsync(_blobKey, _container)
+            // ImageSharp.Web takes no token for the resize itself, so stop before it when the caller is gone.
+            var source = await _storage.GetPictureAsync(_blobKey, _container, _requestAborted)
                 ?? throw new StorageImageNotFoundException();
 
             // Blob download streams cannot seek; buffer so the decoder can. Uploads are capped at a few MB.
             var buffer = new MemoryStream();
             await using (source)
             {
-                await source.CopyToAsync(buffer);
+                await source.CopyToAsync(buffer, _requestAborted);
             }
 
             buffer.Position = 0;

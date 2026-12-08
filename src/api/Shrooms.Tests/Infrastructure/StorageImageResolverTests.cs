@@ -1,5 +1,6 @@
 using System;
 using System.IO;
+using System.Threading;
 using System.Threading.Tasks;
 using NSubstitute;
 using NUnit.Framework;
@@ -39,7 +40,7 @@ namespace Shrooms.Tests.Infrastructure
         [Test]
         public async Task OpenReadAsync_ReturnsASeekableCopyOfTheSource()
         {
-            _storage.GetPictureAsync(BlobKey, Tenant).Returns(Task.FromResult<Stream>(new MemoryStream(new byte[] { 1, 2, 3 })));
+            _storage.GetPictureAsync(BlobKey, Tenant, Arg.Any<CancellationToken>()).Returns(Task.FromResult<Stream>(new MemoryStream(new byte[] { 1, 2, 3 })));
 
             await using var stream = await _resolver.OpenReadAsync();
 
@@ -51,9 +52,26 @@ namespace Shrooms.Tests.Infrastructure
         [Test]
         public void OpenReadAsync_RefusesAnImageDeletedSinceTheCheck()
         {
-            _storage.GetPictureAsync(BlobKey, Tenant).Returns(Task.FromResult<Stream>(null));
+            _storage.GetPictureAsync(BlobKey, Tenant, Arg.Any<CancellationToken>()).Returns(Task.FromResult<Stream>(null));
 
             Assert.ThrowsAsync<StorageImageNotFoundException>(() => _resolver.OpenReadAsync());
+        }
+
+        [Test]
+        public async Task OpenReadAsync_StopsWhenTheCallerHasGone()
+        {
+            using var aborted = new CancellationTokenSource();
+            var resolver = new StorageImageResolver(_storage, BlobKey, Tenant, Uploaded, aborted.Token);
+            _storage.GetPictureAsync(BlobKey, Tenant, Arg.Any<CancellationToken>())
+                .Returns(call =>
+                {
+                    call.Arg<CancellationToken>().ThrowIfCancellationRequested();
+                    return Task.FromResult<Stream>(new MemoryStream(new byte[] { 1 }));
+                });
+            aborted.Cancel();
+
+            Assert.That(() => resolver.OpenReadAsync(), Throws.InstanceOf<OperationCanceledException>());
+            await _storage.Received(1).GetPictureAsync(BlobKey, Tenant, aborted.Token);
         }
     }
 }

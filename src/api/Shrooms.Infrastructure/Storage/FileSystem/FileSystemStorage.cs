@@ -1,5 +1,6 @@
 using System;
 using System.IO;
+using System.Threading;
 using System.Threading.Tasks;
 using Microsoft.AspNetCore.Hosting;
 
@@ -38,8 +39,9 @@ namespace Shrooms.Infrastructure.Storage.FileSystem
             await stream.CopyToAsync(destinationStream);
         }
 
-        public Task<Stream> GetPictureAsync(string blobKey, string tenantPicturesContainer)
+        public Task<Stream> GetPictureAsync(string blobKey, string tenantPicturesContainer, CancellationToken cancellationToken = default)
         {
+            cancellationToken.ThrowIfCancellationRequested();
             var filePath = ResolvePath(blobKey, tenantPicturesContainer);
             if (!File.Exists(filePath))
             {
@@ -49,8 +51,9 @@ namespace Shrooms.Infrastructure.Storage.FileSystem
             return Task.FromResult<Stream>(File.OpenRead(filePath));
         }
 
-        public Task<DateTime?> GetPictureLastModifiedAsync(string blobKey, string tenantPicturesContainer)
+        public Task<DateTime?> GetPictureLastModifiedAsync(string blobKey, string tenantPicturesContainer, CancellationToken cancellationToken = default)
         {
+            cancellationToken.ThrowIfCancellationRequested();
             var filePath = ResolvePath(blobKey, tenantPicturesContainer);
 
             return Task.FromResult<DateTime?>(File.Exists(filePath) ? File.GetLastWriteTimeUtc(filePath) : null);
