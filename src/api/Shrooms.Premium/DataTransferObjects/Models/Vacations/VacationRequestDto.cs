@@ -30,7 +30,7 @@ namespace Shrooms.Premium.DataTransferObjects.Models.Vacations
         /// The employee's manager as it stands now, not at submission. Loaded for
         /// the administration register only; null on the other lists.
         /// </summary>
-        public VacationPersonDto Coach { get; set; }
+        public VacationPersonDto Manager { get; set; }
 
         public string DateFrom { get; set; }
 

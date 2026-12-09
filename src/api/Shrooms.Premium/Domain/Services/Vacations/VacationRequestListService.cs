@@ -191,7 +191,7 @@ namespace Shrooms.Premium.Domain.Services.Vacations
                 "employee" => descending
                     ? query.OrderByDescending(r => r.Employee.FirstName).ThenByDescending(r => r.Employee.LastName).ThenBy(r => r.Id)
                     : query.OrderBy(r => r.Employee.FirstName).ThenBy(r => r.Employee.LastName).ThenBy(r => r.Id),
-                "coach" => descending
+                "manager" => descending
                     ? query.OrderByDescending(r => r.Employee.Manager.IsDeleted ? null : r.Employee.Manager.FirstName)
                         .ThenByDescending(r => r.Employee.Manager.IsDeleted ? null : r.Employee.Manager.LastName)
                         .ThenBy(r => r.Id)
