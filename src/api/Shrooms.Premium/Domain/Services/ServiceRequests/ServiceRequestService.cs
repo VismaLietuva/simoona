@@ -267,6 +267,20 @@ namespace Shrooms.Premium.Domain.Services.ServiceRequests
             _asyncRunner.Run<IServiceRequestNotificationService>(async notifier => await notifier.NotifyAboutNewCommentAsync(createdComment), _uow.ConnectionName);
         }
 
+        public async Task<int> GetTeamPendingCountAsync(UserAndOrganizationDto userAndOrganizationDto, CancellationToken cancellationToken = default)
+        {
+            var coachId = userAndOrganizationDto.UserId;
+
+            return await _serviceRequestsDbSet.CountAsync(x =>
+                x.OrganizationId == userAndOrganizationDto.OrganizationId &&
+                x.CategoryName == ServiceRequestCategoryAdditionalHardware &&
+                x.Employee.ManagerId == coachId &&
+                !x.Employee.IsDeleted &&
+                PendingServiceRequestStatuses.Contains(x.Status.Title) &&
+                !_serviceRequestCommentsDbSet.Any(comment => comment.ServiceRequestId == x.Id && comment.EmployeeId == coachId),
+                cancellationToken);
+        }
+
         public async Task<IEnumerable<ServiceRequestCategoryDto>> GetCategoriesAsync(CancellationToken cancellationToken = default)
         {
             var categories = await _serviceRequestCategoryDbSet

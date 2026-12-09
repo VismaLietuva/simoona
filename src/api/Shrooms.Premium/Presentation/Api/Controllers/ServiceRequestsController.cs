@@ -169,6 +169,15 @@ namespace Shrooms.Premium.Presentation.Api.Controllers
             return serviceRequestPage;
         }
 
+        [HttpGet]
+        [PermissionAuthorize(BasicPermissions.ServiceRequest)]
+        public async Task<IActionResult> TeamPendingCount(CancellationToken cancellationToken = default)
+        {
+            var count = await _serviceRequestService.GetTeamPendingCountAsync(GetUserAndOrganization(), cancellationToken);
+
+            return Ok(new { count });
+        }
+
         private async Task<PagedViewModel<ServiceRequestViewModel>> GetFilteredPagedAsync(string includeProperties = null, int page = 1, int pageSize = WebApiConstants.DefaultPageSize, string sort = null, string dir = "", Expression<Func<ServiceRequest, bool>> filter = null, CancellationToken cancellationToken = default)
         {
             var sortQuery = string.IsNullOrEmpty(sort) ? null : $"{sort} {dir}";

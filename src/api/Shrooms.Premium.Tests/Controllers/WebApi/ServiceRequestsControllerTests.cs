@@ -271,6 +271,19 @@ namespace Shrooms.Premium.Tests.Controllers.WebApi
             ClassicAssert.IsEmpty(await SearchTitlesAsync(string.Empty));
         }
 
+        [Test]
+        public async Task TeamPendingCount_ReturnsTheCallersCountAsCount()
+        {
+            using var source = new CancellationTokenSource();
+            _serviceRequestService
+                .GetTeamPendingCountAsync(Arg.Is<UserAndOrganizationDto>(u => u.UserId == CurrentUserId), source.Token)
+                .Returns(2);
+
+            var json = ToApiJson(((OkObjectResult)await _sut.TeamPendingCount(source.Token)).Value);
+
+            ClassicAssert.AreEqual(new JObject { ["count"] = 2 }.ToString(), json.ToString());
+        }
+
         // The responses below are serialized with the API's own settings, so they
         // hold what a client gets. The requester used to be the ApplicationUser
         // entity itself, which put every requester's password hash and security

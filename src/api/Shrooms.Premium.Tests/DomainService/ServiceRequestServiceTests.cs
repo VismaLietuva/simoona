@@ -171,6 +171,65 @@ namespace Shrooms.Premium.Tests.DomainService
             _serviceRequestCategoryDbSet.DidNotReceive().Remove(Arg.Any<ServiceRequestCategory>());
         }
 
+        [TestCase("Open")]
+        [TestCase("In Progress")]
+        public async Task GetTeamPendingCountAsync_CoacheesPendingHardwareRequest_IsCounted(string status)
+        {
+            ClassicAssert.AreEqual(1, await TeamPendingCountForCoachAsync(CoacheeRequest(status: status)));
+        }
+
+        [TestCase("Software", "CoachId", "Open", false)]
+        [TestCase(BusinessLayerConstants.AdditionalHardwareServiceCategory, "AnotherManager", "Open", false)]
+        [TestCase(BusinessLayerConstants.AdditionalHardwareServiceCategory, "CoachId", "Done", false)]
+        [TestCase(BusinessLayerConstants.AdditionalHardwareServiceCategory, "CoachId", "Cancelled", false)]
+        [TestCase(BusinessLayerConstants.AdditionalHardwareServiceCategory, "CoachId", "Purchased", false)]
+        [TestCase(BusinessLayerConstants.AdditionalHardwareServiceCategory, "CoachId", "Open", true)]
+        public async Task GetTeamPendingCountAsync_RequestNotWaitingForTheCoach_IsNotCounted(string category, string managerId, string status, bool requesterIsDeleted)
+        {
+            var request = CoacheeRequest(category, managerId, status, requesterIsDeleted);
+
+            ClassicAssert.AreEqual(0, await TeamPendingCountForCoachAsync(request));
+        }
+
+        [Test]
+        public async Task GetTeamPendingCountAsync_CoachHasCommented_IsNotCounted()
+        {
+            var coachComment = new ServiceRequestComment { ServiceRequestId = 1, EmployeeId = "CoachId" };
+
+            ClassicAssert.AreEqual(0, await TeamPendingCountForCoachAsync(CoacheeRequest(), coachComment));
+        }
+
+        [Test]
+        public async Task GetTeamPendingCountAsync_OnlyTheRequesterHasCommented_IsCounted()
+        {
+            var requesterComment = new ServiceRequestComment { ServiceRequestId = 1, EmployeeId = "UserId" };
+
+            ClassicAssert.AreEqual(1, await TeamPendingCountForCoachAsync(CoacheeRequest(), requesterComment));
+        }
+
+        [Test]
+        public async Task GetTeamPendingCountAsync_CallerCoachesNobody_ReturnsZero()
+        {
+            await TeamPendingCountForCoachAsync(CoacheeRequest());
+
+            var count = await _serviceRequestService.GetTeamPendingCountAsync(new UserAndOrganizationDto { OrganizationId = 1, UserId = "NotACoach" });
+
+            ClassicAssert.AreEqual(0, count);
+        }
+
+        [Test]
+        public void GetTeamPendingCountAsync_RequestAborted_StopsTheQuery()
+        {
+            _serviceRequestsDbSet.SetDbSetDataForAsync(new[] { CoacheeRequest() });
+            _serviceRequestCommentsDbSet.SetDbSetDataForAsync(Array.Empty<ServiceRequestComment>());
+
+            Assert.ThrowsAsync(
+                Is.InstanceOf<OperationCanceledException>(),
+                async () => await _serviceRequestService.GetTeamPendingCountAsync(
+                    new UserAndOrganizationDto { OrganizationId = 1, UserId = "CoachId" },
+                    new CancellationToken(true)));
+        }
+
         [Test]
         public void Should_Throw_When_Service_Request_Does_Not_Exist()
         {
@@ -755,6 +814,31 @@ namespace Shrooms.Premium.Tests.DomainService
                 }
             }.AsQueryable());
             MockCategoriesWithAdditionalHardware();
+        }
+
+        private static ServiceRequest CoacheeRequest(
+            string category = BusinessLayerConstants.AdditionalHardwareServiceCategory,
+            string managerId = "CoachId",
+            string status = "Open",
+            bool requesterIsDeleted = false)
+        {
+            return new ServiceRequest
+            {
+                Id = 1,
+                OrganizationId = 1,
+                EmployeeId = "UserId",
+                Employee = new ApplicationUser { Id = "UserId", ManagerId = managerId, IsDeleted = requesterIsDeleted },
+                CategoryName = category,
+                Status = new ServiceRequestStatus { Title = status }
+            };
+        }
+
+        private async Task<int> TeamPendingCountForCoachAsync(ServiceRequest request, params ServiceRequestComment[] comments)
+        {
+            _serviceRequestsDbSet.SetDbSetDataForAsync(new[] { request });
+            _serviceRequestCommentsDbSet.SetDbSetDataForAsync(comments);
+
+            return await _serviceRequestService.GetTeamPendingCountAsync(new UserAndOrganizationDto { OrganizationId = 1, UserId = "CoachId" });
         }
 
         private ServiceRequestCategory MockCategoriesWithAdditionalHardware()
