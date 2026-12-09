@@ -25,7 +25,7 @@ namespace Shrooms.Infrastructure.Configuration
         public bool IsEmailEnabled => bool.TryParse(_configuration["EmailEnabled"], out var val) && val;
 
         public EmailBuildingStrategy EmailBuildingStrategy =>
-            Enum.TryParse(_configuration["EmailBuildingStrategy"], out EmailBuildingStrategy strat) ? strat : EmailBuildingStrategy.AllTo;
+            Enum.TryParse(_configuration["EmailBuildingStrategy"], out EmailBuildingStrategy strat) ? strat : EmailBuildingStrategy.AllBcc;
 
         public int DefaultOrganizationId => int.TryParse(_configuration["DefaultOrganizationId"], out var id) ? id : 1;
 

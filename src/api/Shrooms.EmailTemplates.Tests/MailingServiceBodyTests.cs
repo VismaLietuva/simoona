@@ -4,6 +4,7 @@ using Microsoft.ApplicationInsights.Extensibility;
 using NSubstitute;
 using NUnit.Framework;
 using Shrooms.Contracts.DataTransferObjects;
+using Shrooms.Contracts.Enums;
 using Shrooms.Contracts.Infrastructure;
 using Shrooms.Contracts.Infrastructure.Email;
 using Shrooms.Infrastructure.Email;
@@ -27,7 +28,10 @@ namespace Shrooms.EmailTemplates.Tests
             _sender.IsMailSenderConfigured().Returns(true);
             _sender.SendAsync(Arg.Do<IEnumerable<MailMessage>>(m => _sent.AddRange(m))).Returns(Task.CompletedTask);
 
-            _sut = new MailingService(_sender, Substitute.For<IApplicationSettings>(), new TelemetryClient(new TelemetryConfiguration()));
+            var settings = Substitute.For<IApplicationSettings>();
+            settings.EmailBuildingStrategy.Returns(EmailBuildingStrategy.AllBcc);
+
+            _sut = new MailingService(_sender, settings,new TelemetryClient(new TelemetryConfiguration()));
         }
 
         [Test]
