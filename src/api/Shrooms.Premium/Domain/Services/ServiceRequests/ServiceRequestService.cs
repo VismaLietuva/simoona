@@ -22,6 +22,7 @@ namespace Shrooms.Premium.Domain.Services.ServiceRequests
     {
         private const string ServiceRequestStatusDone = "Done";
         private const string ServiceRequestCategoryKudos = "Kudos";
+        private const string ServiceRequestCategoryAdditionalHardware = BusinessLayerConstants.AdditionalHardwareServiceCategory;
 
         // A category can only be deleted once nothing is still being worked on under it.
         // Requests in any other status (Done, Cancelled, Purchased) are historical and keep
@@ -233,7 +234,8 @@ namespace Shrooms.Premium.Domain.Services.ServiceRequests
 
             if (!isServiceRequestAdmin &&
                 !isServiceRequestCreator &&
-                !(await GetCategoryAssigneesAsync(serviceRequest.CategoryName)).Contains(userAndOrganizationDto.UserId))
+                !(await GetCategoryAssigneesAsync(serviceRequest.CategoryName)).Contains(userAndOrganizationDto.UserId) &&
+                !await IsRequesterCoachAsync(serviceRequest.Id, userAndOrganizationDto.UserId))
             {
                 throw new UnauthorizedAccessException();
             }
@@ -273,7 +275,7 @@ namespace Shrooms.Premium.Domain.Services.ServiceRequests
                 {
                     Id = x.Id,
                     Name = x.Name,
-                    IsNecessary = x.Name == ServiceRequestCategoryKudos,
+                    IsNecessary = x.Name == ServiceRequestCategoryKudos || x.Name == ServiceRequestCategoryAdditionalHardware,
                     Assignees = x.Assignees.Select(u => new ApplicationUserMinimalDto
                     {
                         Id = u.Id,
@@ -312,7 +314,7 @@ namespace Shrooms.Premium.Domain.Services.ServiceRequests
                 {
                     Id = x.Id,
                     Name = x.Name,
-                    IsNecessary = x.Name == ServiceRequestCategoryKudos,
+                    IsNecessary = x.Name == ServiceRequestCategoryKudos || x.Name == ServiceRequestCategoryAdditionalHardware,
                     Assignees = x.Assignees.Select(u => new ApplicationUserMinimalDto
                     {
                         Id = u.Id,
@@ -344,7 +346,7 @@ namespace Shrooms.Premium.Domain.Services.ServiceRequests
                 throw new ValidationException(ErrorCodes.ContentDoesNotExist, "Service request category does not exist");
             }
 
-            if (category.Name != ServiceRequestCategoryKudos)
+            if (category.Name != ServiceRequestCategoryKudos && category.Name != ServiceRequestCategoryAdditionalHardware)
             {
                 category.Name = modelDto.Name;
             }
@@ -358,7 +360,7 @@ namespace Shrooms.Premium.Domain.Services.ServiceRequests
         public async Task DeleteCategoryAsync(int categoryId, string userId)
         {
             var category = await _serviceRequestCategoryDbSet
-                .Where(c => c.Id == categoryId && c.Name != ServiceRequestCategoryKudos)
+                .Where(c => c.Id == categoryId && c.Name != ServiceRequestCategoryKudos && c.Name != ServiceRequestCategoryAdditionalHardware)
                 .Include(x => x.Assignees)
                 .FirstOrDefaultAsync();
 
@@ -393,6 +395,14 @@ namespace Shrooms.Premium.Domain.Services.ServiceRequests
             }
 
             return assignees.Select(x => x.Id).ToList();
+        }
+
+        private async Task<bool> IsRequesterCoachAsync(int serviceRequestId, string userId)
+        {
+            return await _serviceRequestsDbSet.AnyAsync(x =>
+                x.Id == serviceRequestId &&
+                x.CategoryName == ServiceRequestCategoryAdditionalHardware &&
+                x.Employee.ManagerId == userId);
         }
 
         private async Task ValidateServiceRequestForUpdateAsync(ServiceRequestDto serviceRequest)

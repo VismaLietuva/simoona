@@ -114,6 +114,64 @@ namespace Shrooms.Premium.Tests.DomainService
         }
 
         [Test]
+        public async Task CreateCommentAsync_CallerIsTheRequestersCoachOnAnAdditionalHardwareRequest_AddsComment()
+        {
+            MockRequestWithCoach(BusinessLayerConstants.AdditionalHardwareServiceCategory, "CoachId");
+
+            await _serviceRequestService.CreateCommentAsync(
+                new ServiceRequestCommentDto { Content = "Approved", ServiceRequestId = 1 },
+                new UserAndOrganizationDto { OrganizationId = 1, UserId = "CoachId" });
+
+            _serviceRequestCommentsDbSet.Received(1).Add(Arg.Is<ServiceRequestComment>(c => c.EmployeeId == "CoachId"));
+        }
+
+        [TestCase("test1", "CoachId")]
+        [TestCase(BusinessLayerConstants.AdditionalHardwareServiceCategory, "SomeoneElse")]
+        public void CreateCommentAsync_CallerIsNotTheCoachOfAnAdditionalHardwareRequest_Throws(string category, string managerId)
+        {
+            MockRequestWithCoach(category, managerId);
+
+            Assert.ThrowsAsync<UnauthorizedAccessException>(async () => await _serviceRequestService.CreateCommentAsync(
+                new ServiceRequestCommentDto { Content = "Approved", ServiceRequestId = 1 },
+                new UserAndOrganizationDto { OrganizationId = 1, UserId = "CoachId" }));
+            _serviceRequestCommentsDbSet.DidNotReceive().Add(Arg.Any<ServiceRequestComment>());
+        }
+
+        [Test]
+        public async Task GetCategories_AdditionalHardware_IsNecessary()
+        {
+            MockCategoriesWithAdditionalHardware();
+
+            var categories = await _serviceRequestService.GetCategoriesAsync();
+            var additionalHardware = await _serviceRequestService.GetCategoryAsync(4);
+
+            ClassicAssert.AreEqual(new[] { false, true, false, true }, categories.Select(c => c.IsNecessary).ToArray());
+            ClassicAssert.IsTrue(additionalHardware.IsNecessary);
+        }
+
+        [Test]
+        public async Task EditCategoryAsync_AdditionalHardware_KeepsItsName()
+        {
+            var category = MockCategoriesWithAdditionalHardware();
+            _usersDbSet.SetDbSetDataForAsync(new List<ApplicationUser>().AsQueryable());
+
+            await _serviceRequestService.EditCategoryAsync(
+                new ServiceRequestCategoryDto { Id = 4, Name = "Gadgets", Assignees = new List<ApplicationUserMinimalDto>() },
+                "AdminId");
+
+            ClassicAssert.AreEqual(BusinessLayerConstants.AdditionalHardwareServiceCategory, category.Name);
+        }
+
+        [Test]
+        public void DeleteCategoryAsync_AdditionalHardware_Throws()
+        {
+            MockCategoriesWithAdditionalHardware();
+
+            Assert.ThrowsAsync<ValidationException>(async () => await _serviceRequestService.DeleteCategoryAsync(4, "AdminId"));
+            _serviceRequestCategoryDbSet.DidNotReceive().Remove(Arg.Any<ServiceRequestCategory>());
+        }
+
+        [Test]
         public void Should_Throw_When_Service_Request_Does_Not_Exist()
         {
             MockServiceRequests();
@@ -681,6 +739,42 @@ namespace Shrooms.Premium.Tests.DomainService
             }.AsQueryable();
 
             _serviceRequestsDbSet.SetDbSetDataForAsync(serviceRequests);
+        }
+
+        private void MockRequestWithCoach(string category, string managerId)
+        {
+            _serviceRequestsDbSet.SetDbSetDataForAsync(new List<ServiceRequest>
+            {
+                new ServiceRequest
+                {
+                    Id = 1,
+                    OrganizationId = 1,
+                    EmployeeId = "UserId",
+                    Employee = new ApplicationUser { Id = "UserId", ManagerId = managerId },
+                    CategoryName = category
+                }
+            }.AsQueryable());
+            MockCategoriesWithAdditionalHardware();
+        }
+
+        private ServiceRequestCategory MockCategoriesWithAdditionalHardware()
+        {
+            var additionalHardware = new ServiceRequestCategory
+            {
+                Id = 4,
+                Name = BusinessLayerConstants.AdditionalHardwareServiceCategory,
+                Assignees = new List<ApplicationUser>()
+            };
+
+            _serviceRequestCategoryDbSet.SetDbSetDataForAsync(new List<ServiceRequestCategory>
+            {
+                new ServiceRequestCategory { Id = 1, Name = "test1", Assignees = new List<ApplicationUser>() },
+                new ServiceRequestCategory { Id = 2, Name = "Kudos", Assignees = new List<ApplicationUser>() },
+                new ServiceRequestCategory { Id = 3, Name = "test2", Assignees = new List<ApplicationUser>() },
+                additionalHardware
+            }.AsQueryable());
+
+            return additionalHardware;
         }
 
         private void MockCategoryWithAssignee()

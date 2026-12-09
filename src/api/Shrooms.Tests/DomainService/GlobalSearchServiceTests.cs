@@ -549,6 +549,29 @@ namespace Shrooms.Tests.DomainService
         }
 
         [Test]
+        public async Task Should_Let_A_Coach_Find_Their_Reports_Additional_Hardware_Requests()
+        {
+            var report = new ApplicationUser { Id = "report", ManagerId = UserId };
+            var someoneElsesReport = new ApplicationUser { Id = "other-report", ManagerId = "another-manager" };
+            var reportsRequest = Request(1, "Laptop for my report", BusinessLayerConstants.AdditionalHardwareServiceCategory, report.Id);
+            reportsRequest.Employee = report;
+            var someoneElsesRequest = Request(2, "Laptop for someone else", BusinessLayerConstants.AdditionalHardwareServiceCategory, someoneElsesReport.Id);
+            someoneElsesRequest.Employee = someoneElsesReport;
+            var otherCategoryRequest = Request(3, "Laptop licence", "Software", report.Id);
+            otherCategoryRequest.Employee = report;
+            GivenServiceRequests(reportsRequest, someoneElsesRequest, otherCategoryRequest);
+            _serviceRequestCategoriesDbSet.SetDbSetDataForAsync(new List<ServiceRequestCategory>
+            {
+                new ServiceRequestCategory { Name = BusinessLayerConstants.AdditionalHardwareServiceCategory, Assignees = new List<ApplicationUser>() },
+                new ServiceRequestCategory { Name = "Software", Assignees = new List<ApplicationUser>() }
+            });
+
+            var requests = (await SearchAsync("Laptop")).ServiceRequests;
+
+            Assert.That(requests.Select(item => item.Id), Is.EqualTo(new[] { "1" }));
+        }
+
+        [Test]
         public async Task Should_Let_A_Service_Request_Admin_Find_Every_Request()
         {
             GivenPermissions(BasicPermissions.ServiceRequest, AdministrationPermissions.ServiceRequest);

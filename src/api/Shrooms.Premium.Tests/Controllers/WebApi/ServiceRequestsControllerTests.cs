@@ -251,6 +251,26 @@ namespace Shrooms.Premium.Tests.Controllers.WebApi
             ClassicAssert.IsEmpty(titles);
         }
 
+        [Test]
+        public async Task GetPagedFiltered_CoachSearchesRequesterName_ReturnsTheirReportsRequestNotCloseable()
+        {
+            SignInAs(Caller.Coach);
+
+            var request = (await _sut.GetPagedFiltered(search: "Ann Smith")).PagedList.Single();
+
+            ClassicAssert.AreEqual("Broken laptop screen", request.Title);
+            ClassicAssert.IsFalse(request.IsCloseable);
+        }
+
+        [TestCase(Caller.CoachOfAnotherCategory)]
+        [TestCase(Caller.NotTheCoach)]
+        public async Task GetPagedFiltered_CallerIsNotACoachOfTheRequest_ReturnsNothing(Caller caller)
+        {
+            SignInAs(caller);
+
+            ClassicAssert.IsEmpty(await SearchTitlesAsync(string.Empty));
+        }
+
         // The responses below are serialized with the API's own settings, so they
         // hold what a client gets. The requester used to be the ApplicationUser
         // entity itself, which put every requester's password hash and security
@@ -341,11 +361,13 @@ namespace Shrooms.Premium.Tests.Controllers.WebApi
         }
 
         // Opening a request by id follows the list's rule: admins see every request,
-        // anyone else their own and those in categories they are assigned to. The
-        // edit page relies on IsCloseable to let an assignee in and change the status.
+        // anyone else their own, those in categories they are assigned to and their
+        // reports' Additional Hardware requests. The edit page relies on IsCloseable
+        // to let an assignee in and change the status.
         [TestCase(Caller.Owner, false)]
         [TestCase(Caller.Assignee, true)]
         [TestCase(Caller.Admin, false)]
+        [TestCase(Caller.Coach, false)]
         public async Task Get_CallerMaySeeTheRequest_ReturnsItWithIsCloseable(Caller caller, bool isCloseable)
         {
             SignInAs(caller);
@@ -357,10 +379,12 @@ namespace Shrooms.Premium.Tests.Controllers.WebApi
         }
 
         // Same answer as a request that does not exist, so ids reveal nothing.
-        [Test]
-        public async Task Get_CallerMayNotSeeTheRequest_AnswersNotFound()
+        [TestCase(Caller.Stranger)]
+        [TestCase(Caller.CoachOfAnotherCategory)]
+        [TestCase(Caller.NotTheCoach)]
+        public async Task Get_CallerMayNotSeeTheRequest_AnswersNotFound(Caller caller)
         {
-            SignInAs(Caller.Stranger);
+            SignInAs(caller);
 
             ClassicAssert.IsInstanceOf<NotFoundResult>(await _sut.Get(1));
         }
@@ -375,6 +399,7 @@ namespace Shrooms.Premium.Tests.Controllers.WebApi
         [TestCase(Caller.Owner)]
         [TestCase(Caller.Assignee)]
         [TestCase(Caller.Admin)]
+        [TestCase(Caller.Coach)]
         public async Task GetComments_CallerMaySeeTheRequest_ReturnsComments(Caller caller)
         {
             SignInAs(caller);
@@ -384,10 +409,12 @@ namespace Shrooms.Premium.Tests.Controllers.WebApi
             ClassicAssert.AreEqual(new[] { "On it" }, comments.Select(c => c.Content).ToArray());
         }
 
-        [Test]
-        public async Task GetComments_CallerMayNotSeeTheRequest_ReturnsNone()
+        [TestCase(Caller.Stranger)]
+        [TestCase(Caller.CoachOfAnotherCategory)]
+        [TestCase(Caller.NotTheCoach)]
+        public async Task GetComments_CallerMayNotSeeTheRequest_ReturnsNone(Caller caller)
         {
-            SignInAs(Caller.Stranger);
+            SignInAs(caller);
 
             ClassicAssert.IsEmpty(await _sut.GetComments(1));
         }
@@ -589,7 +616,10 @@ namespace Shrooms.Premium.Tests.Controllers.WebApi
             Owner,
             Assignee,
             Admin,
-            Stranger
+            Stranger,
+            Coach,
+            CoachOfAnotherCategory,
+            NotTheCoach
         }
 
         // Request 1 is Ann's, in the "Other" category. Admin is the fixture default.
@@ -607,7 +637,23 @@ namespace Shrooms.Premium.Tests.Controllers.WebApi
                 case Caller.Stranger:
                     SignInAsRegularUser("Hardware");
                     break;
+                case Caller.Coach:
+                    SignInAsManagerOfAnn(CurrentUserId, BusinessLayerConstants.AdditionalHardwareServiceCategory);
+                    break;
+                case Caller.CoachOfAnotherCategory:
+                    SignInAsManagerOfAnn(CurrentUserId, "Other");
+                    break;
+                case Caller.NotTheCoach:
+                    SignInAsManagerOfAnn("SomeoneElse", BusinessLayerConstants.AdditionalHardwareServiceCategory);
+                    break;
             }
+        }
+
+        private void SignInAsManagerOfAnn(string managerId, string category)
+        {
+            SignInAsRegularUser();
+            _requests[0].Employee.ManagerId = managerId;
+            _requests[0].CategoryName = category;
         }
 
         private void SeedRequestsOwnedByCurrentUser()

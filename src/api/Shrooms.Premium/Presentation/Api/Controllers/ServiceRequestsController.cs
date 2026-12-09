@@ -87,7 +87,7 @@ namespace Shrooms.Premium.Presentation.Api.Controllers
 
             var access = model == null
                 ? RequestAccess.None
-                : await GetAccessAsync(model.EmployeeId, model.CategoryName, cancellationToken);
+                : await GetAccessAsync(model.Id, model.EmployeeId, model.CategoryName, cancellationToken);
 
             // A request the caller may not see answers the same as one that does not exist.
             if (access == RequestAccess.None)
@@ -153,7 +153,8 @@ namespace Shrooms.Premium.Presentation.Api.Controllers
                     u.Priority.Title.Contains(priority) &&
                     u.Status.Title.Contains(status) &&
                     (string.IsNullOrEmpty(serviceRequestCategory) || u.CategoryName == serviceRequestCategory) &&
-                    assigneeCategoriesNames.Contains(u.CategoryName));
+                    (assigneeCategoriesNames.Contains(u.CategoryName) ||
+                     (u.CategoryName == BusinessLayerConstants.AdditionalHardwareServiceCategory && u.Employee.ManagerId == id)));
 
             var serviceRequestPage = await GetFilteredPagedAsync(includeProperties, page, pageSize, sortBy, sortOrder, filterForCurrentUser, cancellationToken);
 
@@ -214,13 +215,14 @@ namespace Shrooms.Premium.Presentation.Api.Controllers
             None,
             Owner,
             Assignee,
-            Admin
+            Admin,
+            Coach
         }
 
         // The rule GetPagedFiltered applies to the list: admins see every request, anyone else
-        // the ones they created and the ones in categories they are assigned to. Assignees are
-        // also the ones who may close a request.
-        private async Task<RequestAccess> GetAccessAsync(string ownerId, string categoryName, CancellationToken cancellationToken)
+        // the ones they created, the ones in categories they are assigned to, and their reports'
+        // Additional Hardware requests. Assignees are also the ones who may close a request.
+        private async Task<RequestAccess> GetAccessAsync(int requestId, string ownerId, string categoryName, CancellationToken cancellationToken)
         {
             var userAndOrganization = GetUserAndOrganization();
 
@@ -236,7 +238,18 @@ namespace Shrooms.Premium.Presentation.Api.Controllers
                 return RequestAccess.Assignee;
             }
 
-            return ownerId == userAndOrganization.UserId ? RequestAccess.Owner : RequestAccess.None;
+            if (ownerId == userAndOrganization.UserId)
+            {
+                return RequestAccess.Owner;
+            }
+
+            var isCoach = await _serviceRequestRepository
+                .Get(r => r.Id == requestId &&
+                          r.CategoryName == BusinessLayerConstants.AdditionalHardwareServiceCategory &&
+                          r.Employee.ManagerId == userAndOrganization.UserId)
+                .AnyAsync(cancellationToken);
+
+            return isCoach ? RequestAccess.Coach : RequestAccess.None;
         }
 
         private async Task<List<string>> GetAssignedCategoryNamesAsync(string userId, CancellationToken cancellationToken)
@@ -296,7 +309,7 @@ namespace Shrooms.Premium.Presentation.Api.Controllers
                 .FirstOrDefaultAsync(cancellationToken);
 
             // Same answer as for a request that does not exist.
-            if (request == null || await GetAccessAsync(request.EmployeeId, request.CategoryName, cancellationToken) == RequestAccess.None)
+            if (request == null || await GetAccessAsync(requestId, request.EmployeeId, request.CategoryName, cancellationToken) == RequestAccess.None)
             {
                 return Enumerable.Empty<ServiceRequestCommentViewModel>();
             }

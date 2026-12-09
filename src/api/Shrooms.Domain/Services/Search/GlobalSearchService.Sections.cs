@@ -2,6 +2,7 @@ using System;
 using System.Linq;
 using System.Threading.Tasks;
 using Microsoft.EntityFrameworkCore;
+using Shrooms.Contracts.Constants;
 using Shrooms.Contracts.DataTransferObjects;
 using Shrooms.Contracts.DataTransferObjects.Search;
 using Shrooms.Contracts.Enums;
@@ -152,13 +153,15 @@ namespace Shrooms.Domain.Services.Search
         }
 
         // A request is for the person who raised it, the people its category is assigned to,
-        // and the service request admins.
+        // the requester's coach for Additional Hardware, and the service request admins.
         private async Task<GlobalSearchItemDto[]> SearchServiceRequestsAsync(string term, int take, bool seesAll, UserAndOrganizationDto userOrg, CancellationToken cancellationToken)
         {
             var rows = await _serviceRequestsDbSet
                 .Where(request => request.OrganizationId == userOrg.OrganizationId && request.Title.Contains(term))
                 .Where(request => seesAll ||
                                   request.EmployeeId == userOrg.UserId ||
+                                  (request.CategoryName == BusinessLayerConstants.AdditionalHardwareServiceCategory &&
+                                   request.Employee.ManagerId == userOrg.UserId) ||
                                   _serviceRequestCategoriesDbSet.Any(category =>
                                       category.Name == request.CategoryName &&
                                       category.Assignees.Any(assignee => assignee.Id == userOrg.UserId)))
