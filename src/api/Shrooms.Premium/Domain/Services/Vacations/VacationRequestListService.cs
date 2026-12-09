@@ -56,7 +56,9 @@ namespace Shrooms.Premium.Domain.Services.Vacations
         public async Task<IPagedList<VacationRequestDto>> GetAllRequestsAsync(VacationRequestArgsDto args)
         {
             // No overlap or edit hints: the register is a record, not a queue.
-            return await PageAsync(BaseQuery(args), args, Enrichment.Entitlement);
+            var query = BaseQuery(args).Include(request => request.Employee.Manager);
+
+            return await PageAsync(query, args, Enrichment.Entitlement);
         }
 
         public async Task<int> GetPendingTeamCountAsync(UserAndOrganizationDto userOrg)
@@ -189,6 +191,13 @@ namespace Shrooms.Premium.Domain.Services.Vacations
                 "employee" => descending
                     ? query.OrderByDescending(r => r.Employee.FirstName).ThenByDescending(r => r.Employee.LastName).ThenBy(r => r.Id)
                     : query.OrderBy(r => r.Employee.FirstName).ThenBy(r => r.Employee.LastName).ThenBy(r => r.Id),
+                "coach" => descending
+                    ? query.OrderByDescending(r => r.Employee.Manager.IsDeleted ? null : r.Employee.Manager.FirstName)
+                        .ThenByDescending(r => r.Employee.Manager.IsDeleted ? null : r.Employee.Manager.LastName)
+                        .ThenBy(r => r.Id)
+                    : query.OrderBy(r => r.Employee.Manager.IsDeleted ? null : r.Employee.Manager.FirstName)
+                        .ThenBy(r => r.Employee.Manager.IsDeleted ? null : r.Employee.Manager.LastName)
+                        .ThenBy(r => r.Id),
                 "dateFrom" => descending
                     ? query.OrderByDescending(r => r.DateFrom).ThenBy(r => r.Id)
                     : query.OrderBy(r => r.DateFrom).ThenBy(r => r.Id),
