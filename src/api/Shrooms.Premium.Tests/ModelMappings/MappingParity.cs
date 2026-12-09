@@ -2,6 +2,7 @@ using System;
 using System.Collections;
 using System.Collections.Generic;
 using System.Linq;
+using System.Reflection;
 using AutoMapper;
 using AutoMapper.Internal;
 using Mapster;
@@ -144,8 +145,12 @@ namespace Shrooms.Premium.Tests.ModelMappings
 
         // Every sample, as for any other map: wherever AutoMapper refuses to create the abstract destination, Mapster must
         // refuse with the same exception. Anything else it throws, such as a map that does not compile, is no refusal.
+        // Refusing proves nothing about the members, so each sample is also mapped onto an existing object of every concrete
+        // subtype the map runs for, which is how such a map does run.
         private static Problem CheckRefusals(Mappers mappers, TypeMap typeMap, object generated, Func<object>[] handWritten)
         {
+            var subtypes = SubtypesMappedBy(mappers.AutoMapper, typeMap);
+            var comparedOnto = false;
             var samples = new List<(string Label, object Source)> { ("generated sample", generated) };
             var empty = MappingSamples.Empty(typeMap.SourceType);
             if (empty != null)
@@ -178,9 +183,47 @@ namespace Shrooms.Premium.Tests.ModelMappings
                         "make the translation refuse it with ConstructUsing(src => AbstractDestination.Refuse<T>()).",
                         actual == null ? "Mapster creates one." : $"Mapster throws {actual.GetType().Name}: {actual.Message}");
                 }
+
+                foreach (var subtype in subtypes)
+                {
+                    var existing = (Func<object>)(() => MappingSamples.Fill(subtype, ExistingSalt));
+                    var (outcome, problem) = Compare(mappers.AutoMapper, mappers.Mapster, typeMap, source, existing, $"{label} mapped onto an existing {subtype.Name}");
+                    if (outcome == Outcome.Differs)
+                    {
+                        return problem;
+                    }
+
+                    comparedOnto |= outcome == Outcome.Same;
+                }
             }
 
-            return null;
+            return subtypes.Count > 0 && !comparedOnto
+                ? new Problem($"no sample maps onto an existing {string.Join(" or ", subtypes.Select(t => t.Name))}; add a hand-written sample AutoMapper can map onto one.")
+                : null;
+        }
+
+        // The classes a destination of this abstract type can be at run time, in its own assembly, that a sample can be built
+        // for and that AutoMapper maps onto with this very map. Mapping onto an existing object, AutoMapper looks the map up by
+        // the object's run-time type, so a subtype with a map of its own (Language, from AbstractClassifierAbstractViewModel)
+        // is that map's business, not this one's.
+        private static IReadOnlyList<Type> SubtypesMappedBy(IMapper autoMapper, TypeMap typeMap)
+        {
+            var abstractType = typeMap.DestinationType;
+            Type[] types;
+            try
+            {
+                types = abstractType.Assembly.GetTypes();
+            }
+            catch (ReflectionTypeLoadException ex)
+            {
+                types = ex.Types.Where(t => t != null).ToArray();
+            }
+
+            return types
+                .Where(t => t.IsClass && !t.IsAbstract && abstractType.IsAssignableFrom(t) && MappingSamples.Fill(t, ExistingSalt) != null)
+                .Where(t => ReferenceEquals(autoMapper.ConfigurationProvider.Internal().ResolveTypeMap(typeMap.SourceType, t), typeMap))
+                .OrderBy(t => t.FullName, StringComparer.Ordinal)
+                .ToList();
         }
 
         private static Problem CheckGeneratedCycle(Mappers mappers, TypeMap typeMap)

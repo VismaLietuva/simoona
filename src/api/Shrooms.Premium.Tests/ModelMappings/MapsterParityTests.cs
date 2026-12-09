@@ -499,6 +499,36 @@ namespace Shrooms.Premium.Tests.ModelMappings
         }
 
         [Test]
+        public void Check_ComparesMappingOntoAnExistingSubtypeOfAnAbstractDestination()
+        {
+            // Both refuse to create a Vehicle, so only mapping onto an existing Car shows that Name is left out.
+            var mapster = MapsterSettings.Create();
+            mapster.NewConfig<VehicleForm, Vehicle>().ConstructUsing(s => AbstractDestination.Refuse<Vehicle>()).Ignore(d => d.Name);
+
+            var result = MappingParity.Check(AutoMapperConfig(), mapster, NoSamples);
+
+            Assert.That(result.Failures, Has.One.StartsWith("VehicleForm → Vehicle").And.Contains("mapped onto an existing Car at Name"));
+        }
+
+        [Test]
+        public void Check_LeavesASubtypeWithAMapOfItsOwnToThatMap()
+        {
+            // Onto an existing Truck, AutoMapper uses the Truck map, which keeps Name, not the Vehicle map, which sets it.
+            var autoMapper = new MapperConfiguration(cfg =>
+            {
+                cfg.CreateMap<VehicleForm, Vehicle>(MemberList.None);
+                cfg.CreateMap<VehicleForm, Truck>(MemberList.None).ForMember(d => d.Name, o => o.Ignore());
+            });
+            var mapster = MapsterSettings.Create();
+            mapster.NewConfig<VehicleForm, Vehicle>().ConstructUsing(s => AbstractDestination.Refuse<Vehicle>());
+            mapster.NewConfig<VehicleForm, Truck>().Ignore(d => d.Name);
+
+            var result = MappingParity.Check(autoMapper, mapster, NoSamples);
+
+            Assert.That(result.Failures, Is.Empty);
+        }
+
+        [Test]
         public void Check_AcceptsOnlyTheRefusalAutoMapperGives()
         {
             // Mapster cannot compile an unregistered map to an abstract type, and a broken constructor throws something else:
@@ -712,6 +742,10 @@ namespace Shrooms.Premium.Tests.ModelMappings
         }
 
         public class Car : Vehicle
+        {
+        }
+
+        public class Truck : Vehicle
         {
         }
     }
