@@ -25,5 +25,8 @@ namespace Shrooms.Presentation.WebViewModels.Models.AccountModels
         public string TimeZone { get; set; }
 
         public string PictureId { get; set; }
+
+        /// <summary>"ReadOnly" or "ReadWrite" when the caller signed in with a personal access token, otherwise null.</summary>
+        public string PersonalAccessTokenScope { get; set; }
     }
 }

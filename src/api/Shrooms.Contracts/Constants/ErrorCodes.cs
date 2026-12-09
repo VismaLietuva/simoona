@@ -132,5 +132,12 @@ namespace Shrooms.Contracts.Constants
         public const int TimeRegistrationLocked = 2104;
         public const int TimeRegistrationWrongStatus = 2105;
         public const int TimeRegistrationInUse = 2106;
+
+        // Personal access tokens, 22**
+        public const int McpAccessNotGranted = 2200;
+        public const int PersonalAccessTokenLimitReached = 2201;
+        public const int PersonalAccessTokenInvalidExpiry = 2202;
+        public const int PersonalAccessTokenNotFound = 2203;
+        public const int PersonalAccessTokenNotAllowed = 2204;
     }
 }

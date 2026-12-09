@@ -236,6 +236,7 @@ namespace Shrooms.Presentation.Api.Controllers
         }
 
         [HttpDelete]
+        [DisallowPersonalAccessToken]
         [Route("DeleteLogin")]
         [ProducesResponseType(StatusCodes.Status200OK)]
         public async Task<IActionResult> LoginsUnlink(string providerName)

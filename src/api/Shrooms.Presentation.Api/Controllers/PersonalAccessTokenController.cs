@@ -1,0 +1,81 @@
+using System.Collections.Generic;
+using System.Threading;
+using System.Threading.Tasks;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Mvc;
+using Shrooms.Contracts.Constants;
+using Shrooms.Contracts.DataTransferObjects.Models.PersonalAccessTokens;
+using Shrooms.Contracts.Exceptions;
+using Shrooms.Domain.Services.PersonalAccessTokens;
+using Shrooms.Presentation.Common.Controllers;
+using Shrooms.Presentation.Common.Filters;
+using Shrooms.Presentation.Common.Helpers;
+
+namespace Shrooms.Presentation.Api.Controllers
+{
+    /// <summary>
+    /// The signed-in user's own personal access tokens. Only a browser session can manage them: a token
+    /// cannot list, mint or revoke tokens. Creating one needs MCP access (Organization tab).
+    /// </summary>
+    [Authorize]
+    [DisallowPersonalAccessToken]
+    [Route("PersonalAccessToken")]
+    public class PersonalAccessTokenController : BaseController
+    {
+        private readonly IPersonalAccessTokenService _personalAccessTokenService;
+
+        public PersonalAccessTokenController(IPersonalAccessTokenService personalAccessTokenService)
+        {
+            _personalAccessTokenService = personalAccessTokenService;
+        }
+
+        [HttpGet]
+        [ProducesResponseType(typeof(IEnumerable<PersonalAccessTokenDto>), StatusCodes.Status200OK)]
+        public async Task<IActionResult> List(CancellationToken cancellationToken = default)
+        {
+            return Ok(await _personalAccessTokenService.GetAllAsync(GetUserAndOrganization(), cancellationToken));
+        }
+
+        [HttpPost]
+        [ProducesResponseType(typeof(CreatedPersonalAccessTokenDto), StatusCodes.Status200OK)]
+        [ProducesResponseType(StatusCodes.Status400BadRequest)]
+        [ProducesResponseType(StatusCodes.Status403Forbidden)]
+        public async Task<IActionResult> Create([FromBody] NewPersonalAccessTokenDto input)
+        {
+            try
+            {
+                var created = await _personalAccessTokenService.CreateAsync(input, HttpContext.GetRequestedTenant(), GetUserAndOrganization());
+
+                // The body holds the secret: keep it out of every cache.
+                Response.Headers.CacheControl = "no-store";
+                return Ok(created);
+            }
+            catch (ValidationException e) when (e.ErrorCode == ErrorCodes.McpAccessNotGranted)
+            {
+                return StatusCode(StatusCodes.Status403Forbidden, new { e.ErrorCode, e.ErrorMessage });
+            }
+            catch (ValidationException e)
+            {
+                return BadRequestWithError(e);
+            }
+        }
+
+        [HttpDelete]
+        [Route("{id:int}")]
+        [ProducesResponseType(StatusCodes.Status200OK)]
+        [ProducesResponseType(StatusCodes.Status404NotFound)]
+        public async Task<IActionResult> Revoke(int id)
+        {
+            try
+            {
+                await _personalAccessTokenService.RevokeAsync(id, GetUserAndOrganization());
+                return Ok();
+            }
+            catch (ValidationException e) when (e.ErrorCode == ErrorCodes.PersonalAccessTokenNotFound)
+            {
+                return NotFound();
+            }
+        }
+    }
+}

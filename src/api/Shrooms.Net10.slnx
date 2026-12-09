@@ -22,4 +22,7 @@
   <Project Path="Shrooms.Premium.Tests/Shrooms.Premium.Tests.csproj" />
   <Project Path="Shrooms.EmailTemplates.Tests/Shrooms.EmailTemplates.Tests.csproj" />
   <Project Path="Simoona.AppHost/Simoona.AppHost.csproj" />
+  <Project Path="Simoona.Mcp.Core/Simoona.Mcp.Core.csproj" />
+  <Project Path="Simoona.Mcp.Tests/Simoona.Mcp.Tests.csproj" />
+  <Project Path="Simoona.Mcp/Simoona.Mcp.csproj" />
 </Solution>
