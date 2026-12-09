@@ -282,7 +282,6 @@ namespace Shrooms.Premium.Domain.Services.ServiceRequests
                 .ToArrayAsync(cancellationToken);
         }
 
-        // Pending Additional Hardware requests of the coach's reports that the coach has not commented on yet.
         private IQueryable<ServiceRequest> NeedingApprovalBy(UserAndOrganizationDto coach)
         {
             var coachId = coach.UserId;

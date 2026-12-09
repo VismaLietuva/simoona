@@ -247,8 +247,8 @@ namespace Shrooms.Premium.Tests.DomainService
         }
 
         [TestCase("UserId")]
-        [TestCase("AssigneeId")]
-        public async Task GetIdsNeedingMyApprovalAsync_CallerIsTheOwnerOrAnAssignee_ReturnsNothing(string callerId)
+        [TestCase("OtherUserId")]
+        public async Task GetIdsNeedingMyApprovalAsync_CallerIsTheOwnerOrNotTheCoach_ReturnsNothing(string callerId)
         {
             _serviceRequestsDbSet.SetDbSetDataForAsync(new[] { CoacheeRequest() });
             _serviceRequestCommentsDbSet.SetDbSetDataForAsync(Array.Empty<ServiceRequestComment>());
