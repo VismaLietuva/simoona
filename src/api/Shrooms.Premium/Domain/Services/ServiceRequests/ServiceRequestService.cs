@@ -269,16 +269,31 @@ namespace Shrooms.Premium.Domain.Services.ServiceRequests
 
         public async Task<int> GetTeamPendingCountAsync(UserAndOrganizationDto userAndOrganizationDto, CancellationToken cancellationToken = default)
         {
-            var coachId = userAndOrganizationDto.UserId;
+            return await NeedingApprovalBy(userAndOrganizationDto).CountAsync(cancellationToken);
+        }
 
-            return await _serviceRequestsDbSet.CountAsync(x =>
-                x.OrganizationId == userAndOrganizationDto.OrganizationId &&
+        public async Task<int[]> GetIdsNeedingMyApprovalAsync(IEnumerable<int> requestIds, UserAndOrganizationDto userAndOrganizationDto, CancellationToken cancellationToken = default)
+        {
+            var ids = requestIds.ToList();
+
+            return await NeedingApprovalBy(userAndOrganizationDto)
+                .Where(x => ids.Contains(x.Id))
+                .Select(x => x.Id)
+                .ToArrayAsync(cancellationToken);
+        }
+
+        // Pending Additional Hardware requests of the coach's reports that the coach has not commented on yet.
+        private IQueryable<ServiceRequest> NeedingApprovalBy(UserAndOrganizationDto coach)
+        {
+            var coachId = coach.UserId;
+
+            return _serviceRequestsDbSet.Where(x =>
+                x.OrganizationId == coach.OrganizationId &&
                 x.CategoryName == ServiceRequestCategoryAdditionalHardware &&
                 x.Employee.ManagerId == coachId &&
                 !x.Employee.IsDeleted &&
                 PendingServiceRequestStatuses.Contains(x.Status.Title) &&
-                !_serviceRequestCommentsDbSet.Any(comment => comment.ServiceRequestId == x.Id && comment.EmployeeId == coachId),
-                cancellationToken);
+                !_serviceRequestCommentsDbSet.Any(comment => comment.ServiceRequestId == x.Id && comment.EmployeeId == coachId));
         }
 
         public async Task<IEnumerable<ServiceRequestCategoryDto>> GetCategoriesAsync(CancellationToken cancellationToken = default)

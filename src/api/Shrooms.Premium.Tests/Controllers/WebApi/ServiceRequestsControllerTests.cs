@@ -284,6 +284,37 @@ namespace Shrooms.Premium.Tests.Controllers.WebApi
             ClassicAssert.AreEqual(new JObject { ["count"] = 2 }.ToString(), json.ToString());
         }
 
+        [TestCase(new[] { 1 }, true)]
+        [TestCase(new int[0], false)]
+        public async Task Get_NeedsMyApproval_IsWhatTheServiceSays(int[] idsNeedingApproval, bool needsMyApproval)
+        {
+            SignInAs(Caller.Coach);
+            _serviceRequestService
+                .GetIdsNeedingMyApprovalAsync(
+                    Arg.Is<IEnumerable<int>>(ids => ids.SequenceEqual(new[] { 1 })),
+                    Arg.Is<UserAndOrganizationDto>(u => u.UserId == CurrentUserId),
+                    Arg.Any<CancellationToken>())
+                .Returns(idsNeedingApproval);
+
+            var json = ToApiJson(((OkObjectResult)await _sut.Get(1)).Value);
+
+            ClassicAssert.AreEqual(needsMyApproval, (bool)json["needsMyApproval"]);
+        }
+
+        [Test]
+        public async Task GetPagedFiltered_NeedsMyApproval_MarksTheRowsTheServiceReturnsInOneCall()
+        {
+            _serviceRequestService
+                .GetIdsNeedingMyApprovalAsync(Arg.Any<IEnumerable<int>>(), Arg.Any<UserAndOrganizationDto>(), Arg.Any<CancellationToken>())
+                .Returns(new[] { 2 });
+
+            var rows = (await _sut.GetPagedFiltered()).PagedList.ToList();
+
+            ClassicAssert.AreEqual(new[] { false, true }, rows.OrderBy(row => row.Id).Select(row => row.NeedsMyApproval).ToArray());
+            await _serviceRequestService.Received(1)
+                .GetIdsNeedingMyApprovalAsync(Arg.Is<IEnumerable<int>>(ids => ids.OrderBy(id => id).SequenceEqual(new[] { 1, 2 })), Arg.Any<UserAndOrganizationDto>(), Arg.Any<CancellationToken>());
+        }
+
         // The responses below are serialized with the API's own settings, so they
         // hold what a client gets. The requester used to be the ApplicationUser
         // entity itself, which put every requester's password hash and security
@@ -466,6 +497,7 @@ namespace Shrooms.Premium.Tests.Controllers.WebApi
             await _permissionService.Received(1)
                 .UserHasPermissionAsync(Arg.Any<UserAndOrganizationDto>(), AdministrationPermissions.ServiceRequest, source.Token);
             await _serviceRequestService.Received(1).GetCategoriesAsync(source.Token);
+            await _serviceRequestService.Received(1).GetIdsNeedingMyApprovalAsync(Arg.Any<IEnumerable<int>>(), Arg.Any<UserAndOrganizationDto>(), source.Token);
         }
 
         private static readonly string[] IdentityFieldNames =

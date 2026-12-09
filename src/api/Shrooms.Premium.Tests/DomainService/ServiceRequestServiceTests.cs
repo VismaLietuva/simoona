@@ -218,6 +218,70 @@ namespace Shrooms.Premium.Tests.DomainService
         }
 
         [Test]
+        public async Task GetIdsNeedingMyApprovalAsync_CoachComments_FlagTurnsFalse()
+        {
+            _serviceRequestsDbSet.SetDbSetDataForAsync(new[] { CoacheeRequest() });
+            _serviceRequestCommentsDbSet.SetDbSetDataForAsync(Array.Empty<ServiceRequestComment>());
+            var before = await IdsNeedingApprovalOfAsync("CoachId", 1);
+
+            _serviceRequestCommentsDbSet.SetDbSetDataForAsync(new[] { new ServiceRequestComment { ServiceRequestId = 1, EmployeeId = "CoachId" } });
+            var after = await IdsNeedingApprovalOfAsync("CoachId", 1);
+
+            ClassicAssert.AreEqual(new[] { 1 }, before);
+            ClassicAssert.IsEmpty(after);
+        }
+
+        [Test]
+        public async Task GetIdsNeedingMyApprovalAsync_RequestIsDone_FlagTurnsFalse()
+        {
+            var request = CoacheeRequest();
+            _serviceRequestsDbSet.SetDbSetDataForAsync(new[] { request });
+            _serviceRequestCommentsDbSet.SetDbSetDataForAsync(Array.Empty<ServiceRequestComment>());
+            var before = await IdsNeedingApprovalOfAsync("CoachId", 1);
+
+            request.Status = new ServiceRequestStatus { Title = "Done" };
+            var after = await IdsNeedingApprovalOfAsync("CoachId", 1);
+
+            ClassicAssert.AreEqual(new[] { 1 }, before);
+            ClassicAssert.IsEmpty(after);
+        }
+
+        [TestCase("UserId")]
+        [TestCase("AssigneeId")]
+        public async Task GetIdsNeedingMyApprovalAsync_CallerIsTheOwnerOrAnAssignee_ReturnsNothing(string callerId)
+        {
+            _serviceRequestsDbSet.SetDbSetDataForAsync(new[] { CoacheeRequest() });
+            _serviceRequestCommentsDbSet.SetDbSetDataForAsync(Array.Empty<ServiceRequestComment>());
+
+            ClassicAssert.IsEmpty(await IdsNeedingApprovalOfAsync(callerId, 1));
+        }
+
+        [Test]
+        public async Task GetIdsNeedingMyApprovalAsync_ReturnsOnlyTheAskedIds()
+        {
+            var second = CoacheeRequest();
+            second.Id = 2;
+            _serviceRequestsDbSet.SetDbSetDataForAsync(new[] { CoacheeRequest(), second });
+            _serviceRequestCommentsDbSet.SetDbSetDataForAsync(Array.Empty<ServiceRequestComment>());
+
+            ClassicAssert.AreEqual(new[] { 2 }, await IdsNeedingApprovalOfAsync("CoachId", 2));
+        }
+
+        [Test]
+        public void GetIdsNeedingMyApprovalAsync_RequestAborted_StopsTheQuery()
+        {
+            _serviceRequestsDbSet.SetDbSetDataForAsync(new[] { CoacheeRequest() });
+            _serviceRequestCommentsDbSet.SetDbSetDataForAsync(Array.Empty<ServiceRequestComment>());
+
+            Assert.ThrowsAsync(
+                Is.InstanceOf<OperationCanceledException>(),
+                async () => await _serviceRequestService.GetIdsNeedingMyApprovalAsync(
+                    new[] { 1 },
+                    new UserAndOrganizationDto { OrganizationId = 1, UserId = "CoachId" },
+                    new CancellationToken(true)));
+        }
+
+        [Test]
         public void GetTeamPendingCountAsync_RequestAborted_StopsTheQuery()
         {
             _serviceRequestsDbSet.SetDbSetDataForAsync(new[] { CoacheeRequest() });
@@ -831,6 +895,11 @@ namespace Shrooms.Premium.Tests.DomainService
                 CategoryName = category,
                 Status = new ServiceRequestStatus { Title = status }
             };
+        }
+
+        private async Task<int[]> IdsNeedingApprovalOfAsync(string callerId, params int[] requestIds)
+        {
+            return await _serviceRequestService.GetIdsNeedingMyApprovalAsync(requestIds, new UserAndOrganizationDto { OrganizationId = 1, UserId = callerId });
         }
 
         private async Task<int> TeamPendingCountForCoachAsync(ServiceRequest request, params ServiceRequestComment[] comments)

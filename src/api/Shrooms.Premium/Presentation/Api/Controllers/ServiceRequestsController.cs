@@ -97,6 +97,7 @@ namespace Shrooms.Premium.Presentation.Api.Controllers
 
             var viewModel = _mapper.Map<ServiceRequest, ServiceRequestViewModel>(model);
             viewModel.IsCloseable = access == RequestAccess.Assignee;
+            viewModel.NeedsMyApproval = (await _serviceRequestService.GetIdsNeedingMyApprovalAsync(new[] { id }, GetUserAndOrganization(), cancellationToken)).Contains(id);
 
             return Ok(viewModel);
         }
@@ -186,7 +187,15 @@ namespace Shrooms.Premium.Presentation.Api.Controllers
                 .Get(includeProperties: IncludableOnly(includeProperties), filter: filter, orderBy: sortQuery ?? "Created")
                 .ToPagedListAsync(page, pageSize, null, cancellationToken);
 
-            var pagedModel = new StaticPagedList<ServiceRequestViewModel>(_mapper.Map<IEnumerable<ServiceRequest>, IEnumerable<ServiceRequestViewModel>>(models), models.PageNumber, models.PageSize, models.TotalItemCount);
+            var rows = _mapper.Map<IEnumerable<ServiceRequest>, IEnumerable<ServiceRequestViewModel>>(models).ToList();
+            var needingMyApproval = await _serviceRequestService.GetIdsNeedingMyApprovalAsync(rows.Select(row => row.Id), GetUserAndOrganization(), cancellationToken);
+
+            foreach (var row in rows)
+            {
+                row.NeedsMyApproval = needingMyApproval.Contains(row.Id);
+            }
+
+            var pagedModel = new StaticPagedList<ServiceRequestViewModel>(rows, models.PageNumber, models.PageSize, models.TotalItemCount);
 
             var result = new PagedViewModel<ServiceRequestViewModel>
             {
