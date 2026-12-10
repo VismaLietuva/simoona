@@ -2,6 +2,7 @@ using System;
 using System.Collections;
 using System.Collections.Generic;
 using System.Linq;
+using System.Reflection;
 using AutoMapper;
 using AutoMapper.Internal;
 using Mapster;
@@ -81,6 +82,16 @@ namespace Shrooms.Premium.Tests.ModelMappings
 
             // The filled sample is the main one: where AutoMapper cannot map it, a hand-written sample has to stand in.
             var generated = MappingSamples.Fill(sourceType);
+
+            // AutoMapper cannot create an abstract destination and throws on every source, so no sample can match it. Such a
+            // map only runs nested, on a null member, or onto an existing object; the translation must refuse to create one
+            // too rather than return something AutoMapper never does.
+            if (generated != null && typeMap.DestinationType.IsAbstract && !typeMap.DestinationType.IsInterface
+                && Failure(() => mappers.AutoMapper.Map(generated, sourceType, typeMap.DestinationType)) != null)
+            {
+                return CheckRefusals(mappers, typeMap, generated, handWritten);
+            }
+
             Problem generatedProblem = null;
             if (generated != null)
             {
@@ -130,6 +141,89 @@ namespace Shrooms.Premium.Tests.ModelMappings
             }
 
             return typeMap.PreserveReferences && !cyclicCompared ? CheckGeneratedCycle(mappers, typeMap) : null;
+        }
+
+        // Every sample, as for any other map: wherever AutoMapper refuses to create the abstract destination, Mapster must
+        // refuse with the same exception. Anything else it throws, such as a map that does not compile, is no refusal.
+        // Refusing proves nothing about the members, so each sample is also mapped onto an existing object of every concrete
+        // subtype the map runs for, which is how such a map does run.
+        private static Problem CheckRefusals(Mappers mappers, TypeMap typeMap, object generated, Func<object>[] handWritten)
+        {
+            var subtypes = SubtypesMappedBy(mappers.AutoMapper, typeMap);
+            var comparedOnto = false;
+            var samples = new List<(string Label, object Source)> { ("generated sample", generated) };
+            var empty = MappingSamples.Empty(typeMap.SourceType);
+            if (empty != null)
+            {
+                samples.Add(("empty sample", empty));
+            }
+
+            samples.AddRange(handWritten.Select((sample, i) => (handWritten.Length == 1 ? "hand-written sample" : $"hand-written sample {i + 1}", sample())));
+
+            foreach (var (label, source) in samples)
+            {
+                var expected = Failure(() => mappers.AutoMapper.Map(source, typeMap.SourceType, typeMap.DestinationType));
+                if (expected == null)
+                {
+                    // AutoMapper creates one from this sample after all, so the result is compared as usual.
+                    var (outcome, problem) = CompareSample(mappers, typeMap, source, label);
+                    if (outcome != Outcome.Same)
+                    {
+                        return problem;
+                    }
+
+                    continue;
+                }
+
+                var actual = Failure(() => mappers.Mapster.Map(source, typeMap.SourceType, typeMap.DestinationType));
+                if (actual == null || actual.GetType() != expected.GetType() || actual.Message != expected.Message)
+                {
+                    return new Problem(
+                        $"AutoMapper refuses to create the abstract destination on the {label}, and Mapster does not refuse it the way AutoMapper does; " +
+                        "make the translation refuse it with ConstructUsing(src => AbstractDestination.Refuse<T>()).",
+                        actual == null ? "Mapster creates one." : $"Mapster throws {actual.GetType().Name}: {actual.Message}");
+                }
+
+                foreach (var subtype in subtypes)
+                {
+                    var existing = (Func<object>)(() => MappingSamples.Fill(subtype, ExistingSalt));
+                    var (outcome, problem) = Compare(mappers.AutoMapper, mappers.Mapster, typeMap, source, existing, $"{label} mapped onto an existing {subtype.Name}");
+                    if (outcome == Outcome.Differs)
+                    {
+                        return problem;
+                    }
+
+                    comparedOnto |= outcome == Outcome.Same;
+                }
+            }
+
+            return subtypes.Count > 0 && !comparedOnto
+                ? new Problem($"no sample maps onto an existing {string.Join(" or ", subtypes.Select(t => t.Name))}; add a hand-written sample AutoMapper can map onto one.")
+                : null;
+        }
+
+        // The classes a destination of this abstract type can be at run time, in its own assembly, that a sample can be built
+        // for and that AutoMapper maps onto with this very map. Mapping onto an existing object, AutoMapper looks the map up by
+        // the object's run-time type, so a subtype with a map of its own (Language, from AbstractClassifierAbstractViewModel)
+        // is that map's business, not this one's.
+        private static IReadOnlyList<Type> SubtypesMappedBy(IMapper autoMapper, TypeMap typeMap)
+        {
+            var abstractType = typeMap.DestinationType;
+            Type[] types;
+            try
+            {
+                types = abstractType.Assembly.GetTypes();
+            }
+            catch (ReflectionTypeLoadException ex)
+            {
+                types = ex.Types.Where(t => t != null).ToArray();
+            }
+
+            return types
+                .Where(t => t.IsClass && !t.IsAbstract && abstractType.IsAssignableFrom(t) && MappingSamples.Fill(t, ExistingSalt) != null)
+                .Where(t => ReferenceEquals(autoMapper.ConfigurationProvider.Internal().ResolveTypeMap(typeMap.SourceType, t), typeMap))
+                .OrderBy(t => t.FullName, StringComparer.Ordinal)
+                .ToList();
         }
 
         private static Problem CheckGeneratedCycle(Mappers mappers, TypeMap typeMap)
@@ -214,6 +308,20 @@ namespace Shrooms.Premium.Tests.ModelMappings
             return differing.Count == 0
                 ? (Outcome.Same, null)
                 : (Outcome.Differs, new Problem($"differs from AutoMapper on the {on} at {MappingSamples.Paths(differing)}."));
+        }
+
+        // What the mapping throws, unwrapped from the mappers' own exceptions; null when it maps.
+        private static Exception Failure(Action map)
+        {
+            try
+            {
+                map();
+                return null;
+            }
+            catch (Exception ex)
+            {
+                return ex.GetBaseException();
+            }
         }
 
         // Updates map onto objects: classes with members, not strings or collections, that a sample can be built for.
