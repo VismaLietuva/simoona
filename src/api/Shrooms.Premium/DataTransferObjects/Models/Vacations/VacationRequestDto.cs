@@ -26,6 +26,12 @@ namespace Shrooms.Premium.DataTransferObjects.Models.Vacations
 
         public VacationPersonDto Employee { get; set; }
 
+        /// <summary>
+        /// The employee's manager as it stands now, not at submission. Loaded for
+        /// the administration register only; null on the other lists.
+        /// </summary>
+        public VacationPersonDto Manager { get; set; }
+
         public string DateFrom { get; set; }
 
         public string DateTo { get; set; }
