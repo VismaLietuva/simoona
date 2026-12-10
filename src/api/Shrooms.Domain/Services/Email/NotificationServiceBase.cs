@@ -7,6 +7,7 @@ using Shrooms.Infrastructure.Email.Extensions;
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Net.Mail;
 using System.Threading.Tasks;
 
 namespace Shrooms.Domain.Services.Email
@@ -53,6 +54,20 @@ namespace Shrooms.Domain.Services.Email
             where TEmailTemplate : BaseEmailTemplateViewModel
         {
             await SendEmailToReceiversInternalAsync(new List<string> { email }, subject, template, templateCacheKey);
+        }
+
+        /// <param name="attachments">
+        /// Added to the message as they are. The caller owns them and disposes them once this returns.
+        /// </param>
+        protected virtual async Task SendSingleEmailAsync<TEmailTemplate>(
+            string email,
+            string subject,
+            TEmailTemplate template,
+            string templateCacheKey,
+            IEnumerable<Attachment> attachments)
+            where TEmailTemplate : BaseEmailTemplateViewModel
+        {
+            await SendEmailToReceiversInternalAsync(new List<string> { email }, subject, template, templateCacheKey, attachments);
         }
 
         protected virtual async Task SendMultipleEmailsAsync<TEmailTemplate>(
@@ -116,7 +131,8 @@ namespace Shrooms.Domain.Services.Email
             IEnumerable<string> emails,
             string subject,
             TEmailTemplate template,
-            string templateCacheKey)
+            string templateCacheKey,
+            IEnumerable<Attachment> attachments = null)
             where TEmailTemplate : BaseEmailTemplateViewModel
         {
             var receivers = _receiverPermission == null
@@ -129,7 +145,13 @@ namespace Shrooms.Domain.Services.Email
             }
 
             var body = await _mailTemplate.GenerateAsync(template, templateCacheKey);
-            await _mailingService.SendEmailAsync(new EmailDto(receivers, subject, body));
+            var emailDto = new EmailDto(receivers, subject, body);
+            foreach (var attachment in attachments ?? Enumerable.Empty<Attachment>())
+            {
+                emailDto.Attachments.Add(attachment);
+            }
+
+            await _mailingService.SendEmailAsync(emailDto);
         }
 
         private string GetNotificationSettingsUrlInternal(string organizationShortName)

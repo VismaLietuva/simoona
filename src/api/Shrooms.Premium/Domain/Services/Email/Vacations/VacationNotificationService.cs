@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.IO;
 using System.Linq;
 using System.Threading.Tasks;
 using Microsoft.EntityFrameworkCore;
@@ -15,6 +16,7 @@ using Shrooms.Premium.Constants;
 using Shrooms.Premium.DataTransferObjects.EmailTemplateViewModels;
 using Shrooms.Premium.DataTransferObjects.Models.Vacations;
 using Shrooms.Premium.Domain.Services.Vacations;
+using MailAttachment = System.Net.Mail.Attachment;
 using Resx = Shrooms.Resources.Models.Vacations.Vacations;
 
 namespace Shrooms.Premium.Domain.Services.Email.Vacations
@@ -22,6 +24,8 @@ namespace Shrooms.Premium.Domain.Services.Email.Vacations
     public class VacationNotificationService : NotificationServiceBase, IVacationNotificationService
     {
         private const string PendingStatus = "pending";
+
+        private const string ApprovedStatus = "approved";
 
         private const string OwnTitle = "Vacation";
 
@@ -177,11 +181,7 @@ namespace Shrooms.Premium.Domain.Services.Email.Vacations
                     return;
 
                 case VacationNotice.Decided:
-                    await SendSingleEmailAsync(
-                        email,
-                        string.Format(Resx.GetResourceString("notificationDecidedSubject"), Outcome(request.Status)),
-                        Decided(request, settingsUrl, period, leaveType, days, actorName, _appSettings.VacationRequestsUrl(organizationName)),
-                        EmailPremiumTemplateCacheKeys.VacationDecided);
+                    await SendDecidedAsync(request, email, organizationName, settingsUrl, period, leaveType, days, actorName);
                     return;
 
                 case VacationNotice.DecidedByAdmin:
@@ -192,6 +192,40 @@ namespace Shrooms.Premium.Domain.Services.Email.Vacations
                         EmailPremiumTemplateCacheKeys.VacationDecidedByAdmin);
                     return;
             }
+        }
+
+        /// <summary>
+        /// The employee's own copy of a decision. An approval also carries the
+        /// leave as a calendar file; a rejection has nothing to put in a calendar.
+        /// </summary>
+        private async Task SendDecidedAsync(
+            VacationRequestDto request,
+            string email,
+            string organizationName,
+            string settingsUrl,
+            string period,
+            string leaveType,
+            string days,
+            string actorName)
+        {
+            var url = _appSettings.VacationRequestsUrl(organizationName);
+            var subject = string.Format(Resx.GetResourceString("notificationDecidedSubject"), Outcome(request.Status));
+            var model = Decided(request, settingsUrl, period, leaveType, days, actorName, url);
+
+            var calendar = request.Status == ApprovedStatus
+                ? VacationCalendar.Build(request, organizationName, leaveType, url)
+                : null;
+
+            if (calendar == null)
+            {
+                await SendSingleEmailAsync(email, subject, model, EmailPremiumTemplateCacheKeys.VacationDecided);
+                return;
+            }
+
+            using var stream = new MemoryStream(calendar);
+            using var attachment = new MailAttachment(stream, VacationCalendar.FileName(request), VacationCalendar.MediaType);
+
+            await SendSingleEmailAsync(email, subject, model, EmailPremiumTemplateCacheKeys.VacationDecided, new[] { attachment });
         }
 
         /// <summary>
