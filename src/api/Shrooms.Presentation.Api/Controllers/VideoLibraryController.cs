@@ -1,4 +1,4 @@
-using AutoMapper;
+using MapsterMapper;
 using Shrooms.Contracts.Constants;
 using Shrooms.Contracts.DataTransferObjects.Models.VideoLibrary;
 using Shrooms.Contracts.Exceptions;

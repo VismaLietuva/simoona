@@ -13,7 +13,7 @@
   </ItemGroup>
 
   <ItemGroup>
-    <PackageReference Include="AutoMapper" />
+    <PackageReference Include="Mapster" />
     <PackageReference Include="SixLabors.ImageSharp" />
     <PackageReference Include="Markdig" />
     <PackageReference Include="HtmlSanitizer" />

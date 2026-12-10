@@ -5,7 +5,7 @@ using System.IO;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
-using AutoMapper;
+using MapsterMapper;
 using NSubstitute;
 using NUnit.Framework;
 using Shrooms.Contracts.Constants;

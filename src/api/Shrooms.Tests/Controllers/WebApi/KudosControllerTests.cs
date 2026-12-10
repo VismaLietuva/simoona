@@ -1,4 +1,4 @@
-using AutoMapper;
+using MapsterMapper;
 using NSubstitute;
 using NUnit.Framework;
 using Shrooms.Contracts.Constants;

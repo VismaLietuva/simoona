@@ -1,4 +1,4 @@
-using AutoMapper;
+using MapsterMapper;
 using JetBrains.Annotations;
 using Microsoft.AspNetCore.SignalR;
 using Shrooms.Contracts.DataTransferObjects;
