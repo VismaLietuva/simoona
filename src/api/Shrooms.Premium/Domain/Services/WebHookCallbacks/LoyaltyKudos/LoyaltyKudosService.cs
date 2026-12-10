@@ -4,7 +4,7 @@ using Microsoft.EntityFrameworkCore;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
-using AutoMapper;
+using MapsterMapper;
 using Shrooms.Contracts.DAL;
 using Microsoft.Extensions.Logging;
 using Shrooms.Contracts.Infrastructure;

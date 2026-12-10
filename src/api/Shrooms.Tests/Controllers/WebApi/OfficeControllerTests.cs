@@ -2,7 +2,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Net;
 using System.Threading.Tasks;
-using AutoMapper;
+using MapsterMapper;
 using NSubstitute;
 using NUnit.Framework;
 using Shrooms.Contracts.Constants;
