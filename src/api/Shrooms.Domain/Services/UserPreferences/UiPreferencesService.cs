@@ -16,9 +16,9 @@ using Shrooms.Domain.Extensions;
 namespace Shrooms.Domain.Services.UserPreferences
 {
     /// <summary>
-    /// What the user picked in the web client: the theme, the interface language
-    /// and the kudos celebration switch. The theme and the switch are sections of
-    /// the user's preferences document. The language is the user's one language,
+    /// What the user picked in the web client: the theme, the interface language,
+    /// the kudos celebration switch and the seasonal theme answers. All but the
+    /// language are sections of the user's preferences document. The language is the user's one language,
     /// <c>UserSettings.CultureCode</c>: the client sends its locale (<c>lt</c>)
     /// and it is stored as the supported culture of that language (<c>lt-LT</c>),
     /// so what the backend translates follows the language of the interface.
@@ -27,10 +27,11 @@ namespace Shrooms.Domain.Services.UserPreferences
     {
         public const int MaxThemeLength = 32;
         public const int MaxLocaleLength = 35;
+        public const int MaxSeasonLength = 32;
 
-        // Which themes exist is the client's business: it adds seasonal themes
-        // without a backend change and falls back when it reads one it no longer
-        // has. The server only guarantees the shape.
+        // Which themes and seasons exist is the client's business: it adds
+        // seasonal themes without a backend change and falls back when it reads
+        // one it no longer has. The server only guarantees the shape.
         // \z, not $: $ would also accept a trailing line break.
         private static readonly Regex _themeShape = new(@"^[a-z][a-z0-9-]*\z", RegexOptions.Compiled);
         private static readonly Regex _localeShape = new(@"^[A-Za-z]{2,3}(-[A-Za-z0-9]{1,8})*\z", RegexOptions.Compiled);
@@ -55,7 +56,10 @@ namespace Shrooms.Domain.Services.UserPreferences
             {
                 Theme = UserPreferencesDocument.GetText(stored?.Preferences, UserPreferencesDocument.ThemeSection),
                 Locale = ToLocale(stored?.CultureCode),
-                KudosCelebration = UserPreferencesDocument.GetFlag(stored?.Preferences, UserPreferencesDocument.KudosCelebrationSection)
+                KudosCelebration = UserPreferencesDocument.GetFlag(stored?.Preferences, UserPreferencesDocument.KudosCelebrationSection),
+                SeasonalThemesByDefault = UserPreferencesDocument.GetFlag(stored?.Preferences, UserPreferencesDocument.SeasonalThemesByDefaultSection),
+                SeasonalThemeSeen = UserPreferencesDocument.GetText(stored?.Preferences, UserPreferencesDocument.SeasonalThemeSeenSection),
+                SeasonalThemeKept = UserPreferencesDocument.GetFlag(stored?.Preferences, UserPreferencesDocument.SeasonalThemeKeptSection)
             };
         }
 
@@ -90,18 +94,45 @@ namespace Shrooms.Domain.Services.UserPreferences
                 settings.Preferences = UserPreferencesDocument.SetFlag(settings.Preferences, UserPreferencesDocument.KudosCelebrationSection, preferences.KudosCelebration.Value);
             }
 
+            if (preferences.SeasonalThemesByDefault != null)
+            {
+                settings.Preferences = UserPreferencesDocument.SetFlag(settings.Preferences, UserPreferencesDocument.SeasonalThemesByDefaultSection, preferences.SeasonalThemesByDefault.Value);
+            }
+
+            if (preferences.SeasonalThemeSeen != null)
+            {
+                settings.Preferences = UserPreferencesDocument.SetText(settings.Preferences, UserPreferencesDocument.SeasonalThemeSeenSection, preferences.SeasonalThemeSeen);
+            }
+
+            if (preferences.SeasonalThemeKept != null)
+            {
+                settings.Preferences = UserPreferencesDocument.SetFlag(settings.Preferences, UserPreferencesDocument.SeasonalThemeKeptSection, preferences.SeasonalThemeKept.Value);
+            }
+
             await _uow.SaveUserSettingsAsync(userOrg.UserId);
         }
 
         // Returns the culture to store for the locale, or null when no locale was sent.
         private static CultureInfo Validate(UiPreferencesDto preferences)
         {
-            if (preferences == null || (preferences.Theme == null && preferences.Locale == null && preferences.KudosCelebration == null))
+            if (preferences == null ||
+                (preferences.Theme == null &&
+                 preferences.Locale == null &&
+                 preferences.KudosCelebration == null &&
+                 preferences.SeasonalThemesByDefault == null &&
+                 preferences.SeasonalThemeSeen == null &&
+                 preferences.SeasonalThemeKept == null))
             {
                 throw Invalid();
             }
 
             if (preferences.Theme != null && (preferences.Theme.Length > MaxThemeLength || !_themeShape.IsMatch(preferences.Theme)))
+            {
+                throw Invalid();
+            }
+
+            if (preferences.SeasonalThemeSeen != null &&
+                (preferences.SeasonalThemeSeen.Length > MaxSeasonLength || !_themeShape.IsMatch(preferences.SeasonalThemeSeen)))
             {
                 throw Invalid();
             }

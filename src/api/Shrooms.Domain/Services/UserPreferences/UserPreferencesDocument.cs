@@ -18,6 +18,9 @@ namespace Shrooms.Domain.Services.UserPreferences
         public const string SidebarFavoritesSection = "sidebarFavorites";
         public const string ThemeSection = "theme";
         public const string KudosCelebrationSection = "kudosCelebration";
+        public const string SeasonalThemesByDefaultSection = "seasonalThemesByDefault";
+        public const string SeasonalThemeSeenSection = "seasonalThemeSeen";
+        public const string SeasonalThemeKeptSection = "seasonalThemeKept";
 
         /// <summary>
         /// Returns the section as a JSON string, or null when it was never saved.
