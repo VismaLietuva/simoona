@@ -396,7 +396,7 @@ namespace Shrooms.Domain.Services.Administration
 
                 new ExcelColumn
                 {
-                    Value = user.WorkingHours != null ? $"{user.WorkingHours.StartTime}-{user.WorkingHours.EndTime}" : string.Empty,
+                    Value = user.WorkingHours != null && user.WorkingHours.StartTime != null && user.WorkingHours.EndTime != null ?$"{user.WorkingHours.StartTime}-{user.WorkingHours.EndTime}" : string.Empty,
                     SetHorizontalTextCenter = true
                 },
 
