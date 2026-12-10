@@ -16,6 +16,10 @@ namespace Shrooms.Premium.Domain.Services.ServiceRequests
 
         Task<IEnumerable<ServiceRequestCategoryDto>> GetCategoriesAsync(CancellationToken cancellationToken = default);
 
+        Task<int> GetTeamPendingCountAsync(UserAndOrganizationDto userAndOrganizationDto, CancellationToken cancellationToken = default);
+
+        Task<int[]> GetIdsNeedingMyApprovalAsync(IEnumerable<int> requestIds, UserAndOrganizationDto userAndOrganizationDto, CancellationToken cancellationToken = default);
+
         Task CreateCategoryAsync(ServiceRequestCategoryDto category, string userId);
 
         Task<ServiceRequestCategoryDto> GetCategoryAsync(int categoryId);

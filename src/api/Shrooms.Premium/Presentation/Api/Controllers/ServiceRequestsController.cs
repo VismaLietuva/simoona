@@ -87,7 +87,7 @@ namespace Shrooms.Premium.Presentation.Api.Controllers
 
             var access = model == null
                 ? RequestAccess.None
-                : await GetAccessAsync(model.EmployeeId, model.CategoryName, cancellationToken);
+                : await GetAccessAsync(model.Id, model.EmployeeId, model.CategoryName, cancellationToken);
 
             // A request the caller may not see answers the same as one that does not exist.
             if (access == RequestAccess.None)
@@ -97,6 +97,7 @@ namespace Shrooms.Premium.Presentation.Api.Controllers
 
             var viewModel = _mapper.Map<ServiceRequest, ServiceRequestViewModel>(model);
             viewModel.IsCloseable = access == RequestAccess.Assignee;
+            viewModel.NeedsMyApproval = (await _serviceRequestService.GetIdsNeedingMyApprovalAsync(new[] { id }, GetUserAndOrganization(), cancellationToken)).Contains(id);
 
             return Ok(viewModel);
         }
@@ -153,7 +154,8 @@ namespace Shrooms.Premium.Presentation.Api.Controllers
                     u.Priority.Title.Contains(priority) &&
                     u.Status.Title.Contains(status) &&
                     (string.IsNullOrEmpty(serviceRequestCategory) || u.CategoryName == serviceRequestCategory) &&
-                    assigneeCategoriesNames.Contains(u.CategoryName));
+                    (assigneeCategoriesNames.Contains(u.CategoryName) ||
+                     (u.CategoryName == BusinessLayerConstants.AdditionalHardwareServiceCategory && u.Employee.ManagerId == id)));
 
             var serviceRequestPage = await GetFilteredPagedAsync(includeProperties, page, pageSize, sortBy, sortOrder, filterForCurrentUser, cancellationToken);
 
@@ -168,6 +170,15 @@ namespace Shrooms.Premium.Presentation.Api.Controllers
             return serviceRequestPage;
         }
 
+        [HttpGet]
+        [PermissionAuthorize(BasicPermissions.ServiceRequest)]
+        public async Task<IActionResult> TeamPendingCount(CancellationToken cancellationToken = default)
+        {
+            var count = await _serviceRequestService.GetTeamPendingCountAsync(GetUserAndOrganization(), cancellationToken);
+
+            return Ok(new { count });
+        }
+
         private async Task<PagedViewModel<ServiceRequestViewModel>> GetFilteredPagedAsync(string includeProperties = null, int page = 1, int pageSize = WebApiConstants.DefaultPageSize, string sort = null, string dir = "", Expression<Func<ServiceRequest, bool>> filter = null, CancellationToken cancellationToken = default)
         {
             var sortQuery = string.IsNullOrEmpty(sort) ? null : $"{sort} {dir}";
@@ -176,7 +187,15 @@ namespace Shrooms.Premium.Presentation.Api.Controllers
                 .Get(includeProperties: IncludableOnly(includeProperties), filter: filter, orderBy: sortQuery ?? "Created")
                 .ToPagedListAsync(page, pageSize, null, cancellationToken);
 
-            var pagedModel = new StaticPagedList<ServiceRequestViewModel>(_mapper.Map<IEnumerable<ServiceRequest>, IEnumerable<ServiceRequestViewModel>>(models), models.PageNumber, models.PageSize, models.TotalItemCount);
+            var rows = _mapper.Map<IEnumerable<ServiceRequest>, IEnumerable<ServiceRequestViewModel>>(models).ToList();
+            var needingMyApproval = await _serviceRequestService.GetIdsNeedingMyApprovalAsync(rows.Select(row => row.Id), GetUserAndOrganization(), cancellationToken);
+
+            foreach (var row in rows)
+            {
+                row.NeedsMyApproval = needingMyApproval.Contains(row.Id);
+            }
+
+            var pagedModel = new StaticPagedList<ServiceRequestViewModel>(rows, models.PageNumber, models.PageSize, models.TotalItemCount);
 
             var result = new PagedViewModel<ServiceRequestViewModel>
             {
@@ -214,13 +233,14 @@ namespace Shrooms.Premium.Presentation.Api.Controllers
             None,
             Owner,
             Assignee,
-            Admin
+            Admin,
+            Coach
         }
 
         // The rule GetPagedFiltered applies to the list: admins see every request, anyone else
-        // the ones they created and the ones in categories they are assigned to. Assignees are
-        // also the ones who may close a request.
-        private async Task<RequestAccess> GetAccessAsync(string ownerId, string categoryName, CancellationToken cancellationToken)
+        // the ones they created, the ones in categories they are assigned to, and their reports'
+        // Additional Hardware requests. Assignees are also the ones who may close a request.
+        private async Task<RequestAccess> GetAccessAsync(int requestId, string ownerId, string categoryName, CancellationToken cancellationToken)
         {
             var userAndOrganization = GetUserAndOrganization();
 
@@ -236,7 +256,18 @@ namespace Shrooms.Premium.Presentation.Api.Controllers
                 return RequestAccess.Assignee;
             }
 
-            return ownerId == userAndOrganization.UserId ? RequestAccess.Owner : RequestAccess.None;
+            if (ownerId == userAndOrganization.UserId)
+            {
+                return RequestAccess.Owner;
+            }
+
+            var isCoach = await _serviceRequestRepository
+                .Get(r => r.Id == requestId &&
+                          r.CategoryName == BusinessLayerConstants.AdditionalHardwareServiceCategory &&
+                          r.Employee.ManagerId == userAndOrganization.UserId)
+                .AnyAsync(cancellationToken);
+
+            return isCoach ? RequestAccess.Coach : RequestAccess.None;
         }
 
         private async Task<List<string>> GetAssignedCategoryNamesAsync(string userId, CancellationToken cancellationToken)
@@ -296,7 +327,7 @@ namespace Shrooms.Premium.Presentation.Api.Controllers
                 .FirstOrDefaultAsync(cancellationToken);
 
             // Same answer as for a request that does not exist.
-            if (request == null || await GetAccessAsync(request.EmployeeId, request.CategoryName, cancellationToken) == RequestAccess.None)
+            if (request == null || await GetAccessAsync(requestId, request.EmployeeId, request.CategoryName, cancellationToken) == RequestAccess.None)
             {
                 return Enumerable.Empty<ServiceRequestCommentViewModel>();
             }
