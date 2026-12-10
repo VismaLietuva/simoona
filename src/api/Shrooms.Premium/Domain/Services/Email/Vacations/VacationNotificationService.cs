@@ -165,11 +165,18 @@ namespace Shrooms.Premium.Domain.Services.Email.Vacations
                     return;
 
                 case VacationNotice.Changed:
-                    await SendSingleEmailAsync(
+                    // An administrator can move leave that stays approved. The
+                    // employee's copy then carries the new days, and the same UID
+                    // moves the entry they already have.
+                    await SendWithCalendarAsync(
+                        request,
                         email,
                         string.Format(Resx.GetResourceString("notificationChangedSubject"), request.Employee.FullName),
                         Decidable(request, settingsUrl, period, leaveType, days, actorName, organizationName, recipient),
-                        EmailPremiumTemplateCacheKeys.VacationChanged);
+                        EmailPremiumTemplateCacheKeys.VacationChanged,
+                        recipient.UserId == request.Employee.Id,
+                        organizationName,
+                        leaveType);
                     return;
 
                 case VacationNotice.Withdrawn:
@@ -181,7 +188,16 @@ namespace Shrooms.Premium.Domain.Services.Email.Vacations
                     return;
 
                 case VacationNotice.Decided:
-                    await SendDecidedAsync(request, email, organizationName, settingsUrl, period, leaveType, days, actorName);
+                    // Only an approval has anything to put in a calendar.
+                    await SendWithCalendarAsync(
+                        request,
+                        email,
+                        string.Format(Resx.GetResourceString("notificationDecidedSubject"), Outcome(request.Status)),
+                        Decided(request, settingsUrl, period, leaveType, days, actorName, _appSettings.VacationRequestsUrl(organizationName)),
+                        EmailPremiumTemplateCacheKeys.VacationDecided,
+                        true,
+                        organizationName,
+                        leaveType);
                     return;
 
                 case VacationNotice.DecidedByAdmin:
@@ -195,37 +211,36 @@ namespace Shrooms.Premium.Domain.Services.Email.Vacations
         }
 
         /// <summary>
-        /// The employee's own copy of a decision. An approval also carries the
-        /// leave as a calendar file; a rejection has nothing to put in a calendar.
+        /// Sends the mail, and when it goes to the employee about leave that is
+        /// approved, attaches that leave as a calendar file. Nothing is attached
+        /// to take an entry out again: someone whose leave stops being approved
+        /// removes it themselves.
         /// </summary>
-        private async Task SendDecidedAsync(
+        private async Task SendWithCalendarAsync<TEmailTemplate>(
             VacationRequestDto request,
             string email,
+            string subject,
+            TEmailTemplate model,
+            string templateCacheKey,
+            bool toEmployee,
             string organizationName,
-            string settingsUrl,
-            string period,
-            string leaveType,
-            string days,
-            string actorName)
+            string leaveType)
+            where TEmailTemplate : BaseEmailTemplateViewModel
         {
-            var url = _appSettings.VacationRequestsUrl(organizationName);
-            var subject = string.Format(Resx.GetResourceString("notificationDecidedSubject"), Outcome(request.Status));
-            var model = Decided(request, settingsUrl, period, leaveType, days, actorName, url);
-
-            var calendar = request.Status == ApprovedStatus
-                ? VacationCalendar.Build(request, organizationName, leaveType, url)
+            var calendar = toEmployee && request.Status == ApprovedStatus
+                ? VacationCalendar.Build(request, organizationName, leaveType, _appSettings.VacationRequestsUrl(organizationName))
                 : null;
 
             if (calendar == null)
             {
-                await SendSingleEmailAsync(email, subject, model, EmailPremiumTemplateCacheKeys.VacationDecided);
+                await SendSingleEmailAsync(email, subject, model, templateCacheKey);
                 return;
             }
 
             using var stream = new MemoryStream(calendar);
             using var attachment = new MailAttachment(stream, VacationCalendar.FileName(request), VacationCalendar.MediaType);
 
-            await SendSingleEmailAsync(email, subject, model, EmailPremiumTemplateCacheKeys.VacationDecided, new[] { attachment });
+            await SendSingleEmailAsync(email, subject, model, templateCacheKey, new[] { attachment });
         }
 
         /// <summary>

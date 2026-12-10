@@ -11,10 +11,11 @@ namespace Shrooms.Premium.Domain.Services.Email.Vacations
 {
     /// <summary>
     /// The calendar file attached to an approval, so the employee can put their
-    /// leave in Google Calendar or Outlook with one click. One all-day entry from
-    /// the first day to the last, shown as out of office. Nothing is sent to take
-    /// it out again: an employee who withdraws or changes their leave removes the
-    /// entry themselves.
+    /// leave in Google Calendar or Outlook with one click, and to the mail about
+    /// approved leave an administrator moved, which moves that entry. One all-day
+    /// entry from the first day to the last, shown as out of office. Nothing is
+    /// sent to take it out again: an employee whose leave stops being approved
+    /// removes the entry themselves.
     /// </summary>
     public static class VacationCalendar
     {
@@ -43,7 +44,8 @@ namespace Shrooms.Premium.Domain.Services.Email.Vacations
                 Start = Day(from.Value),
                 End = Day(end),
                 Status = EventStatus.Confirmed,
-                Transparency = TransparencyType.Opaque
+                Transparency = TransparencyType.Opaque,
+                Sequence = Revision(System.DateTime.UtcNow)
             };
 
             // Outlook shows the days as "Away" rather than merely busy.
@@ -59,6 +61,17 @@ namespace Shrooms.Premium.Domain.Services.Email.Vacations
         public static string FileName(VacationRequestDto request)
         {
             return $"vacation-{request.DateFrom}.ics";
+        }
+
+        /// <summary>
+        /// Calendars replace an entry only with a file whose SEQUENCE is higher
+        /// than the one they hold. The request keeps no revision count, so minutes
+        /// since a fixed start stand in for one: a later file always wins, and the
+        /// number stays well inside an int for millennia.
+        /// </summary>
+        public static int Revision(System.DateTime utcNow)
+        {
+            return (int)(utcNow - new System.DateTime(2026, 1, 1, 0, 0, 0, System.DateTimeKind.Utc)).TotalMinutes;
         }
 
         /// <summary>

@@ -335,14 +335,62 @@ namespace Shrooms.Premium.Tests.DomainService.VacationService
         }
 
         [Test]
-        public async Task NotifyChangedAsync_RequestIsApproved_AttachesNothing()
+        public async Task NotifyChangedAsync_AdminMovedApprovedLeave_AttachesTheNewDaysUnderTheSameUid()
+        {
+            GivenPeople(
+                WithSettings(Employee, appNotifications: true),
+                WithSettings(Manager, appNotifications: true),
+                WithSettings(Admin, appNotifications: true));
+            var sent = CaptureAttachments();
+            var request = Request(status: "approved");
+            request.DateFrom = "2026-09-08";
+            request.DateTo = "2026-09-10";
+
+            await _sut.NotifyChangedAsync(request, Actor(Admin));
+
+            var content = sent[Email(Employee)].Single().Content;
+            Assert.Multiple(() =>
+            {
+                Assert.That(content, Does.Contain("DTSTART;VALUE=DATE:20260908"));
+                Assert.That(content, Does.Contain("DTEND;VALUE=DATE:20260911"));
+                Assert.That(content, Does.Contain("UID:vacation-visma-7@simoona"));
+            });
+        }
+
+        [Test]
+        public async Task NotifyChangedAsync_RequestIsPending_AttachesNothing()
+        {
+            GivenPeople(
+                WithSettings(Employee, appNotifications: true),
+                WithSettings(Manager, appNotifications: true),
+                WithSettings(Admin, appNotifications: true));
+            var sent = CaptureAttachments();
+
+            await _sut.NotifyChangedAsync(Request(), Actor(Admin));
+
+            Assert.That(sent[Email(Employee)], Is.Empty);
+        }
+
+        [Test]
+        public async Task NotifyChangedAsync_EmployeeEditedTheirOwn_SendsTheManagerNoFile()
         {
             GivenPeople(WithSettings(Employee, appNotifications: true), WithSettings(Manager, appNotifications: true));
             var sent = CaptureAttachments();
 
-            await _sut.NotifyChangedAsync(Request(status: "approved"), Actor(Manager));
+            // The service moves an employee's own edit back to pending, but even a
+            // stale "approved" must not put the employee's leave in the manager's calendar.
+            await _sut.NotifyChangedAsync(Request(status: "approved"), Actor(Employee));
 
-            Assert.That(sent[Email(Employee)], Is.Empty);
+            Assert.That(sent[Email(Manager)], Is.Empty);
+        }
+
+        [Test]
+        public void Revision_LaterFile_IsHigher()
+        {
+            var earlier = VacationCalendar.Revision(new System.DateTime(2026, 9, 1, 10, 0, 0, System.DateTimeKind.Utc));
+            var later = VacationCalendar.Revision(new System.DateTime(2026, 9, 1, 10, 1, 0, System.DateTimeKind.Utc));
+
+            Assert.That(later, Is.GreaterThan(earlier));
         }
 
         private record SentFile(string Name, string MediaType, string Content);
