@@ -4,7 +4,9 @@ using System.Linq;
 using AutoMapper;
 using Mapster;
 using NUnit.Framework;
+using Shrooms.Contracts.DataTransferObjects.Models.Kudos;
 using Shrooms.Contracts.DataTransferObjects.Wall.Posts;
+using Shrooms.Contracts.ViewModels;
 using Shrooms.DataLayer.EntityModels.Models.Committee;
 using Shrooms.DataLayer.EntityModels.Models.Events;
 using Shrooms.DataLayer.EntityModels.Models.Multiwall;
@@ -17,6 +19,7 @@ using Shrooms.Premium.Presentation.WebViewModels.Events;
 using Shrooms.Premium.Presentation.WebViewModels.Wall.Posts;
 using Shrooms.Presentation.ModelMappings;
 using Shrooms.Presentation.ModelMappings.MapsterSetup;
+using CoreEntities = Shrooms.DataLayer.EntityModels.Models;
 using CoreWebViewModels = Shrooms.Presentation.WebViewModels.Models;
 
 namespace Shrooms.Premium.Tests.ModelMappings
@@ -96,6 +99,60 @@ namespace Shrooms.Premium.Tests.ModelMappings
             {
                 () => Filled<Event>(e => (e.ResponsibleUser.GetOrCreateSettings().TimeZone, e.Offices) = ("FLE Standard Time", "[\"1\",\"2\"]")),
                 () => Filled<Event>(e => (e.ResponsibleUser, e.Offices) = (null, null))
+            },
+            // AbstractClassifier is abstract, so the source is a Language. Children point back to their Parent: a cycle.
+            [(typeof(CoreEntities.AbstractClassifier), typeof(CoreWebViewModels.AbstractClassifierViewModel))] = new Func<object>[]
+            {
+                ClassifierWithChild
+            },
+            [(typeof(CoreEntities.AbstractClassifier), typeof(CoreWebViewModels.PostModels.AbstractClassifierPostViewModel))] = new Func<object>[]
+            {
+                ClassifierWithChild
+            },
+            // AbstractViewModel.Id is an int, which AutoMapper parses from the user's string Id.
+            [(typeof(CoreEntities.ApplicationUser), typeof(AbstractViewModel))] = new Func<object>[]
+            {
+                () => Filled<CoreEntities.ApplicationUser>(u => u.Id = "42")
+            },
+            // The members below have no AutoMapper map for their type, so AutoMapper only maps a source without them.
+            [(typeof(CoreWebViewModels.Certificate.CertificateViewModel), typeof(CoreEntities.Certificate))] = new Func<object>[]
+            {
+                () => Filled<CoreWebViewModels.Certificate.CertificateViewModel>(c => (c.Parent, c.Children) = (null, null))
+            },
+            [(typeof(CoreEntities.Certificate), typeof(CoreWebViewModels.Certificate.CertificatePostViewModel))] = new Func<object>[]
+            {
+                () => Filled<CoreEntities.Certificate>(c => c.Exams = null)
+            },
+            [(typeof(CoreWebViewModels.PostModels.FloorPostViewModel), typeof(CoreEntities.Floor))] = new Func<object>[]
+            {
+                () => Filled<CoreWebViewModels.PostModels.FloorPostViewModel>(f => f.Rooms = null)
+            },
+            // A user in the room points back to it: a cycle.
+            [(typeof(CoreWebViewModels.RoomViewModel), typeof(CoreEntities.Room))] = new Func<object>[]
+            {
+                () => Filled<CoreWebViewModels.RoomViewModel>(r => r.Floor = null),
+                () => RoomWithUser().Room
+            },
+            [(typeof(CoreEntities.Room), typeof(CoreWebViewModels.PostModels.RoomPostViewModel))] = new Func<object>[]
+            {
+                () => Filled<CoreEntities.Room>(r => (r.Floor, r.RoomType) = (null, null))
+            },
+            [(typeof(CoreWebViewModels.PostModels.QualificationLevelPostViewModel), typeof(CoreEntities.QualificationLevel))] = new Func<object>[]
+            {
+                () => Filled<CoreWebViewModels.PostModels.QualificationLevelPostViewModel>(q => q.ApplicationUsers = null)
+            },
+            [(typeof(CoreWebViewModels.ChangeProfile.ChangeProfileInfoViewModel), typeof(CoreEntities.ApplicationUser))] = new Func<object>[]
+            {
+                () => Filled<CoreWebViewModels.ChangeProfile.ChangeProfileInfoViewModel>(u => u.Skills = null)
+            },
+            [(typeof(CoreWebViewModels.ApplicationUserViewModel), typeof(CoreEntities.ApplicationUser))] = new Func<object>[]
+            {
+                () => Filled<CoreWebViewModels.ApplicationUserViewModel>(u => u.Room.Floor = null),
+                () => RoomWithUser().User
+            },
+            [(typeof(UserKudosInformationDto), typeof(CoreWebViewModels.Users.Kudos.UserKudosInformationViewModel))] = new Func<object>[]
+            {
+                () => Filled<UserKudosInformationDto>(k => k.Sender = null)
             }
         };
 
@@ -105,46 +162,6 @@ namespace Shrooms.Premium.Tests.ModelMappings
         // UntranslatedMaps_DifferOnlyWhereListed, so the list stays exact.
         private static readonly Dictionary<string, string> UntranslatedMaps = new()
         {
-            ["AbstractClassifier → AbstractClassifierPostViewModel"] = "no sample can be generated for the source; add a hand-written one.",
-            ["AbstractClassifier → AbstractClassifierViewModel"] = "AutoMapper tracks references on this self-referencing map; add .PreserveReference(true).",
-            ["AbstractClassifierAbstractViewModel → Language"] = "Mapster throws InvalidOperationException on the generated sample.",
-            ["AbstractClassifierPostViewModel → AbstractClassifier"] = "AutoMapper throws ArgumentException on the generated sample; add a hand-written sample.",
-            ["AbstractClassifierViewModel → AbstractClassifier"] = "AutoMapper tracks references on this self-referencing map; add .PreserveReference(true).",
-            ["ApplicationRole → RoleMiniViewModel"] = "differs from AutoMapper on the generated sample at Permissions.",
-            ["ApplicationRoleViewModel → ApplicationRole"] = "differs from AutoMapper on the generated sample at OrganizationId.",
-            ["ApplicationUser → AbstractViewModel"] = "AutoMapper throws FormatException on the generated sample; add a hand-written sample.",
-            ["ApplicationUser → AdministrationUserDto"] = "differs from AutoMapper on the generated sample at JobTitle, HasRoom.",
-            ["ApplicationUser → ApplicationUserDetailsViewModel"] = "differs from AutoMapper on the generated sample at JobTitle, DailyMailingHour.",
-            ["ApplicationUser → ApplicationUserShroomsInfoViewModel"] = "differs from AutoMapper on the generated sample at DailyMailingHour.",
-            ["ApplicationUser → ApplicationUserViewModel"] = "AutoMapper tracks references on this self-referencing map; add .PreserveReference(true).",
-            ["ApplicationUser → ChangeProfileInfoViewModel"] = "differs from AutoMapper on the generated sample at JobTitle.",
-            ["ApplicationUser → ChangeProfileOfficeViewModel"] = "differs from AutoMapper on the generated sample mapped onto an existing destination at Room.Office.",
-            ["ApplicationUser → String"] = "differs from AutoMapper on the generated sample at (value).",
-            ["ApplicationUserMinimalDto → String"] = "differs from AutoMapper on the generated sample at (value).",
-            ["ApplicationUserViewModel → ApplicationUser"] = "AutoMapper tracks references on this self-referencing map; add .PreserveReference(true).",
-            ["ApplicationUserViewModel → String"] = "differs from AutoMapper on the generated sample at (value).",
-            ["Certificate → CertificatePostViewModel"] = "AutoMapper throws AutoMapperMappingException on the generated sample; add a hand-written sample.",
-            ["CertificatePostViewModel → Certificate"] = "differs from AutoMapper on the generated sample at Exams.",
-            ["CertificatePostViewModel → Int32"] = "Mapster throws InvalidOperationException on the generated sample.",
-            ["CertificateViewModel → Certificate"] = "Mapster throws InvalidOperationException on the empty sample.",
-            ["ChangeProfileInfoViewModel → ApplicationUser"] = "differs from AutoMapper on the empty sample at Certificates.",
-            ["ChangeProfileOfficeViewModel → ApplicationUser"] = "differs from AutoMapper on the generated sample at RoomId, Room.",
-            ["Exam → Int32"] = "Mapster throws InvalidOperationException on the generated sample.",
-            ["ExamPostViewModel → Exam"] = "differs from AutoMapper on the generated sample at Id.",
-            ["ExamPostViewModel → Int32"] = "Mapster throws InvalidOperationException on the generated sample.",
-            ["Floor → FloorViewModel"] = "AutoMapper tracks references on this self-referencing map; add .PreserveReference(true).",
-            ["FloorPostViewModel → Floor"] = "differs from AutoMapper on the empty sample mapped onto an existing destination at Id.",
-            ["Office → OfficeViewModel"] = "AutoMapper tracks references on this self-referencing map; add .PreserveReference(true).",
-            ["OfficePostViewModel → Office"] = "differs from AutoMapper on the generated sample at Id.",
-            ["QualificationLevelPostViewModel → QualificationLevel"] = "differs from AutoMapper on the empty sample mapped onto an existing destination at Id.",
-            ["QualificationLevelViewModel → QualificationLevel"] = "differs from AutoMapper on the generated sample at ApplicationUsers.",
-            ["RoleMiniViewModel → ApplicationRole"] = "differs from AutoMapper on the generated sample at OrganizationId, Permissions.",
-            ["Room → RoomPostViewModel"] = "AutoMapper throws AutoMapperMappingException on the generated sample; add a hand-written sample.",
-            ["Room → RoomViewModel"] = "AutoMapper tracks references on this self-referencing map; add .PreserveReference(true).",
-            ["RoomPostViewModel → Room"] = "differs from AutoMapper on the generated sample at Floor, RoomType, ApplicationUsers, Id.",
-            ["RoomTypePostViewModel → RoomType"] = "differs from AutoMapper on the generated sample at Id.",
-            ["RoomViewModel → Room"] = "AutoMapper tracks references on this self-referencing map; add .PreserveReference(true).",
-            ["UserKudosInformationDto → UserKudosInformationViewModel"] = "AutoMapper throws AutoMapperMappingException on the generated sample; add a hand-written sample.",
         };
 
         private static readonly Dictionary<(Type Source, Type Destination), Func<object>[]> NoSamples = new();
@@ -427,6 +444,110 @@ namespace Shrooms.Premium.Tests.ModelMappings
             Assert.That(withSample.Failures, Is.Empty);
         }
 
+        // A room without a floor and a user in it, each pointing at the other.
+        private static (CoreWebViewModels.RoomViewModel Room, CoreWebViewModels.ApplicationUserViewModel User) RoomWithUser()
+        {
+            var room = Filled<CoreWebViewModels.RoomViewModel>(r => r.Floor = null);
+            var user = Filled<CoreWebViewModels.ApplicationUserViewModel>(u => (u.Room, u.RoomId) = (room, room.Id));
+            room.ApplicationUsers = new[] { user };
+            return (room, user);
+        }
+
+        // A Language with one child Language, whose Parent points back to it.
+        private static object ClassifierWithChild()
+        {
+            var parent = Filled<CoreEntities.Language>(l => l.Parent = null);
+            var child = (CoreEntities.Language)MappingSamples.Fill(typeof(CoreEntities.Language), "child");
+            (child.Parent, child.ParentId, child.Children) = (parent, parent.Id, null);
+            parent.Children = new List<CoreEntities.AbstractClassifier> { child };
+            return parent;
+        }
+
+        [Test]
+        public void Check_RequiresTheTranslationToRefuseAnAbstractDestination()
+        {
+            // AutoMapper cannot create a Vehicle from any sample, so a translation that makes one up differs from it.
+            var refusing = MapsterSettings.Create();
+            refusing.NewConfig<VehicleForm, Vehicle>().ConstructUsing(s => AbstractDestination.Refuse<Vehicle>());
+            var creating = MapsterSettings.Create();
+            creating.NewConfig<VehicleForm, Vehicle>().ConstructUsing(s => new Car());
+
+            var refusingResult = MappingParity.Check(AutoMapperConfig(), refusing, NoSamples);
+            var creatingResult = MappingParity.Check(AutoMapperConfig(), creating, NoSamples);
+
+            Assert.That(refusingResult.Failures, Is.Empty);
+            Assert.That(creatingResult.Failures, Has.One.StartsWith("VehicleForm → Vehicle").And.Contains("Mapster creates one"));
+        }
+
+        [Test]
+        public void Check_RequiresTheRefusalOnEverySample()
+        {
+            // Refuses the generated sample, which has a Name, but creates a Vehicle from the empty one and the hand-written one.
+            var mapster = MapsterSettings.Create();
+            mapster.NewConfig<VehicleForm, Vehicle>().ConstructUsing(s => s.Name == null || s.Name == "hand-written" ? new Car() : AbstractDestination.Refuse<Vehicle>());
+            var samples = Samples<VehicleForm, Vehicle>(() => new VehicleForm { Name = "hand-written" });
+
+            var result = MappingParity.Check(AutoMapperConfig(), mapster, NoSamples);
+            var withSample = MappingParity.Check(AutoMapperConfig(), mapster, samples);
+
+            Assert.That(result.Failures, Has.One.StartsWith("VehicleForm → Vehicle").And.Contains("on the empty sample"));
+            Assert.That(withSample.Failures, Has.One.StartsWith("VehicleForm → Vehicle").And.Contains("on the empty sample"));
+
+            mapster = MapsterSettings.Create();
+            mapster.NewConfig<VehicleForm, Vehicle>().ConstructUsing(s => s.Name == "hand-written" ? new Car() : AbstractDestination.Refuse<Vehicle>());
+            Assert.That(MappingParity.Check(AutoMapperConfig(), mapster, samples).Failures, Has.One.Contains("on the hand-written sample"));
+        }
+
+        [Test]
+        public void Check_ComparesMappingOntoAnExistingSubtypeOfAnAbstractDestination()
+        {
+            // Both refuse to create a Vehicle, so only mapping onto an existing Car shows that Name is left out.
+            var mapster = MapsterSettings.Create();
+            mapster.NewConfig<VehicleForm, Vehicle>().ConstructUsing(s => AbstractDestination.Refuse<Vehicle>()).Ignore(d => d.Name);
+
+            var result = MappingParity.Check(AutoMapperConfig(), mapster, NoSamples);
+
+            Assert.That(result.Failures, Has.One.StartsWith("VehicleForm → Vehicle").And.Contains("mapped onto an existing Car at Name"));
+        }
+
+        [Test]
+        public void Check_LeavesASubtypeWithAMapOfItsOwnToThatMap()
+        {
+            // Onto an existing Truck, AutoMapper uses the Truck map, which keeps Name, not the Vehicle map, which sets it.
+            var autoMapper = new MapperConfiguration(cfg =>
+            {
+                cfg.CreateMap<VehicleForm, Vehicle>(MemberList.None);
+                cfg.CreateMap<VehicleForm, Truck>(MemberList.None).ForMember(d => d.Name, o => o.Ignore());
+            });
+            var mapster = MapsterSettings.Create();
+            mapster.NewConfig<VehicleForm, Vehicle>().ConstructUsing(s => AbstractDestination.Refuse<Vehicle>());
+            mapster.NewConfig<VehicleForm, Truck>().Ignore(d => d.Name);
+
+            var result = MappingParity.Check(autoMapper, mapster, NoSamples);
+
+            Assert.That(result.Failures, Is.Empty);
+        }
+
+        [Test]
+        public void Check_AcceptsOnlyTheRefusalAutoMapperGives()
+        {
+            // Mapster cannot compile an unregistered map to an abstract type, and a broken constructor throws something else:
+            // neither is the refusal AutoMapper gives.
+            var broken = MapsterSettings.Create();
+            broken.NewConfig<VehicleForm, Vehicle>().ConstructUsing(s => BrokenVehicle());
+
+            var unregistered = MappingParity.Check(AutoMapperConfig(), MapsterSettings.Create(), NoSamples);
+            var brokenResult = MappingParity.Check(AutoMapperConfig(), broken, NoSamples);
+
+            Assert.That(unregistered.Untranslated["VehicleForm → Vehicle"], Does.Contain("does not refuse it the way AutoMapper does"));
+            Assert.That(brokenResult.Failures, Has.One.StartsWith("VehicleForm → Vehicle").And.Contains("Mapster throws InvalidOperationException"));
+        }
+
+        private static Vehicle BrokenVehicle()
+        {
+            throw new InvalidOperationException("Not a refusal.");
+        }
+
         // The generated (filled) sample of T, with the members AutoMapper cannot map adjusted.
         private static T Filled<T>(Action<T> adjust)
         {
@@ -456,6 +577,7 @@ namespace Shrooms.Premium.Tests.ModelMappings
                 cfg.CreateMap<Node, NodeDto>(MemberList.None);
                 cfg.CreateMap<Shape, ShapeDto>(MemberList.None);
                 cfg.CreateMap<Reading, ReadingDto>(MemberList.None);
+                cfg.CreateMap<VehicleForm, Vehicle>(MemberList.None);
             });
         }
 
@@ -607,6 +729,24 @@ namespace Shrooms.Premium.Tests.ModelMappings
         public class ShapeDto
         {
             public string Name { get; set; }
+        }
+
+        public class VehicleForm
+        {
+            public string Name { get; set; }
+        }
+
+        public abstract class Vehicle
+        {
+            public string Name { get; set; }
+        }
+
+        public class Car : Vehicle
+        {
+        }
+
+        public class Truck : Vehicle
+        {
         }
     }
 }
