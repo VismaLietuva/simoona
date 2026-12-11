@@ -21,8 +21,13 @@ namespace Shrooms.Premium.Domain.Services.Email.Vacations
     {
         public const string MediaType = "text/calendar";
 
+        /// <param name="revision">
+        /// The SEQUENCE. Calendars replace an entry only with a file whose SEQUENCE
+        /// is higher than the one they hold, so it must grow with every change to
+        /// the request, however close together: the count of its history events.
+        /// </param>
         /// <returns>The file's content, or null when the request's days cannot be read.</returns>
-        public static byte[] Build(VacationRequestDto request, string organizationName, string title, string url)
+        public static byte[] Build(VacationRequestDto request, int revision, string organizationName, string title, string url)
         {
             var from = VacationWireFormat.ParseDay(request.DateFrom);
             var to = VacationWireFormat.ParseDay(request.DateTo) ?? from;
@@ -45,7 +50,7 @@ namespace Shrooms.Premium.Domain.Services.Email.Vacations
                 End = Day(end),
                 Status = EventStatus.Confirmed,
                 Transparency = TransparencyType.Opaque,
-                Sequence = Revision(System.DateTime.UtcNow)
+                Sequence = revision
             };
 
             // Outlook shows the days as "Away" rather than merely busy.
@@ -61,17 +66,6 @@ namespace Shrooms.Premium.Domain.Services.Email.Vacations
         public static string FileName(VacationRequestDto request)
         {
             return $"vacation-{request.DateFrom}.ics";
-        }
-
-        /// <summary>
-        /// Calendars replace an entry only with a file whose SEQUENCE is higher
-        /// than the one they hold. The request keeps no revision count, so minutes
-        /// since a fixed start stand in for one: a later file always wins, and the
-        /// number stays well inside an int for millennia.
-        /// </summary>
-        public static int Revision(System.DateTime utcNow)
-        {
-            return (int)(utcNow - new System.DateTime(2026, 1, 1, 0, 0, 0, System.DateTimeKind.Utc)).TotalMinutes;
         }
 
         /// <summary>

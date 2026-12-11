@@ -11,6 +11,7 @@ using Shrooms.Contracts.Infrastructure;
 using Shrooms.Contracts.Infrastructure.Email;
 using Shrooms.DataLayer.EntityModels.Models;
 using Shrooms.DataLayer.EntityModels.Models.Notifications;
+using Shrooms.DataLayer.EntityModels.Models.Vacations;
 using Shrooms.Domain.Services.Email;
 using Shrooms.Premium.Constants;
 using Shrooms.Premium.DataTransferObjects.EmailTemplateViewModels;
@@ -35,6 +36,7 @@ namespace Shrooms.Premium.Domain.Services.Email.Vacations
         private readonly DbSet<ApplicationUser> _userDbSet;
         private readonly DbSet<Organization> _organizationDbSet;
         private readonly DbSet<Notification> _notificationDbSet;
+        private readonly DbSet<VacationRequestEvent> _eventDbSet;
 
         public VacationNotificationService(
             IUnitOfWork2 uow,
@@ -49,6 +51,7 @@ namespace Shrooms.Premium.Domain.Services.Email.Vacations
             _userDbSet = uow.GetDbSet<ApplicationUser>();
             _organizationDbSet = uow.GetDbSet<Organization>();
             _notificationDbSet = uow.GetDbSet<Notification>();
+            _eventDbSet = uow.GetDbSet<VacationRequestEvent>();
         }
 
         public Task NotifySubmittedAsync(VacationRequestDto request, UserAndOrganizationDto actor)
@@ -227,9 +230,14 @@ namespace Shrooms.Premium.Domain.Services.Email.Vacations
             string leaveType)
             where TEmailTemplate : BaseEmailTemplateViewModel
         {
-            var calendar = toEmployee && request.Status == ApprovedStatus
-                ? VacationCalendar.Build(request, organizationName, leaveType, _appSettings.VacationRequestsUrl(organizationName))
-                : null;
+            byte[] calendar = null;
+            if (toEmployee && request.Status == ApprovedStatus)
+            {
+                // The change being announced is already saved with its event, so
+                // every file about this request counts one more than the last.
+                var revision = await _eventDbSet.CountAsync(e => e.VacationRequestId == request.Id);
+                calendar = VacationCalendar.Build(request, revision, organizationName, leaveType, _appSettings.VacationRequestsUrl(organizationName));
+            }
 
             if (calendar == null)
             {

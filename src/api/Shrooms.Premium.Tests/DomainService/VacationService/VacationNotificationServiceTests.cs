@@ -13,6 +13,7 @@ using Shrooms.Contracts.Infrastructure;
 using Shrooms.Contracts.Infrastructure.Email;
 using Shrooms.DataLayer.EntityModels.Models;
 using Shrooms.DataLayer.EntityModels.Models.Notifications;
+using Shrooms.DataLayer.EntityModels.Models.Vacations;
 using Shrooms.Premium.DataTransferObjects.Models.Vacations;
 using Shrooms.Premium.DataTransferObjects.EmailTemplateViewModels;
 using Shrooms.Premium.Domain.Services.Email.Vacations;
@@ -32,6 +33,7 @@ namespace Shrooms.Premium.Tests.DomainService.VacationService
         private DbSet<ApplicationUser> _userDbSet;
         private IMailTemplate _mailTemplate;
         private DbSet<Notification> _notificationDbSet;
+        private DbSet<VacationRequestEvent> _eventDbSet;
 
         private VacationNotificationService _sut;
 
@@ -50,6 +52,7 @@ namespace Shrooms.Premium.Tests.DomainService.VacationService
 
             _userDbSet = _uow.MockDbSetForAsync<ApplicationUser>();
             _notificationDbSet = _uow.MockDbSetForAsync<Notification>();
+            _eventDbSet = _uow.MockDbSetForAsync<VacationRequestEvent>();
             _uow.MockDbSetForAsync(new List<Organization>
             {
                 new Organization { Id = 1, ShortName = "visma" }
@@ -385,12 +388,42 @@ namespace Shrooms.Premium.Tests.DomainService.VacationService
         }
 
         [Test]
-        public void Revision_LaterFile_IsHigher()
+        public async Task NotifyChangedAsync_AdminMovesLeaveRightAfterApproval_SendsAHigherSequence()
         {
-            var earlier = VacationCalendar.Revision(new System.DateTime(2026, 9, 1, 10, 0, 0, System.DateTimeKind.Utc));
-            var later = VacationCalendar.Revision(new System.DateTime(2026, 9, 1, 10, 1, 0, System.DateTimeKind.Utc));
+            GivenPeople(
+                WithSettings(Employee, appNotifications: true),
+                WithSettings(Manager, appNotifications: true),
+                WithSettings(Admin, appNotifications: true));
+            var sent = CaptureAttachments();
 
-            Assert.That(later, Is.GreaterThan(earlier));
+            // Submitted and approved: two events, saved before the mail goes out.
+            GivenEvents(Event(7), Event(7), Event(8));
+            await _sut.NotifyDecidedAsync(Request(status: "approved"), Actor(Manager));
+            var approval = sent[Email(Employee)].Single().Content;
+
+            // Re-dated within the same second: one more event.
+            GivenEvents(Event(7), Event(7), Event(7), Event(8));
+            var moved = Request(status: "approved");
+            moved.DateFrom = "2026-09-08";
+            moved.DateTo = "2026-09-10";
+            await _sut.NotifyChangedAsync(moved, Actor(Admin));
+            var change = sent[Email(Employee)].Single().Content;
+
+            Assert.Multiple(() =>
+            {
+                Assert.That(approval, Does.Contain("SEQUENCE:2"));
+                Assert.That(change, Does.Contain("SEQUENCE:3"));
+            });
+        }
+
+        private void GivenEvents(params VacationRequestEvent[] events)
+        {
+            _eventDbSet.SetDbSetDataForAsync(events);
+        }
+
+        private static VacationRequestEvent Event(int requestId)
+        {
+            return new VacationRequestEvent { VacationRequestId = requestId };
         }
 
         private record SentFile(string Name, string MediaType, string Content);
