@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.IO;
 using System.Linq;
 using System.Threading.Tasks;
 using Microsoft.EntityFrameworkCore;
@@ -10,11 +11,13 @@ using Shrooms.Contracts.Infrastructure;
 using Shrooms.Contracts.Infrastructure.Email;
 using Shrooms.DataLayer.EntityModels.Models;
 using Shrooms.DataLayer.EntityModels.Models.Notifications;
+using Shrooms.DataLayer.EntityModels.Models.Vacations;
 using Shrooms.Domain.Services.Email;
 using Shrooms.Premium.Constants;
 using Shrooms.Premium.DataTransferObjects.EmailTemplateViewModels;
 using Shrooms.Premium.DataTransferObjects.Models.Vacations;
 using Shrooms.Premium.Domain.Services.Vacations;
+using MailAttachment = System.Net.Mail.Attachment;
 using Resx = Shrooms.Resources.Models.Vacations.Vacations;
 
 namespace Shrooms.Premium.Domain.Services.Email.Vacations
@@ -22,6 +25,8 @@ namespace Shrooms.Premium.Domain.Services.Email.Vacations
     public class VacationNotificationService : NotificationServiceBase, IVacationNotificationService
     {
         private const string PendingStatus = "pending";
+
+        private const string ApprovedStatus = "approved";
 
         private const string OwnTitle = "Vacation";
 
@@ -31,6 +36,7 @@ namespace Shrooms.Premium.Domain.Services.Email.Vacations
         private readonly DbSet<ApplicationUser> _userDbSet;
         private readonly DbSet<Organization> _organizationDbSet;
         private readonly DbSet<Notification> _notificationDbSet;
+        private readonly DbSet<VacationRequestEvent> _eventDbSet;
 
         public VacationNotificationService(
             IUnitOfWork2 uow,
@@ -45,6 +51,7 @@ namespace Shrooms.Premium.Domain.Services.Email.Vacations
             _userDbSet = uow.GetDbSet<ApplicationUser>();
             _organizationDbSet = uow.GetDbSet<Organization>();
             _notificationDbSet = uow.GetDbSet<Notification>();
+            _eventDbSet = uow.GetDbSet<VacationRequestEvent>();
         }
 
         public Task NotifySubmittedAsync(VacationRequestDto request, UserAndOrganizationDto actor)
@@ -161,11 +168,18 @@ namespace Shrooms.Premium.Domain.Services.Email.Vacations
                     return;
 
                 case VacationNotice.Changed:
-                    await SendSingleEmailAsync(
+                    // An administrator can move leave that stays approved. The
+                    // employee's copy then carries the new days, and the same UID
+                    // moves the entry they already have.
+                    await SendWithCalendarAsync(
+                        request,
                         email,
                         string.Format(Resx.GetResourceString("notificationChangedSubject"), request.Employee.FullName),
                         Decidable(request, settingsUrl, period, leaveType, days, actorName, organizationName, recipient),
-                        EmailPremiumTemplateCacheKeys.VacationChanged);
+                        EmailPremiumTemplateCacheKeys.VacationChanged,
+                        recipient.UserId == request.Employee.Id,
+                        organizationName,
+                        leaveType);
                     return;
 
                 case VacationNotice.Withdrawn:
@@ -177,11 +191,16 @@ namespace Shrooms.Premium.Domain.Services.Email.Vacations
                     return;
 
                 case VacationNotice.Decided:
-                    await SendSingleEmailAsync(
+                    // Only an approval has anything to put in a calendar.
+                    await SendWithCalendarAsync(
+                        request,
                         email,
                         string.Format(Resx.GetResourceString("notificationDecidedSubject"), Outcome(request.Status)),
                         Decided(request, settingsUrl, period, leaveType, days, actorName, _appSettings.VacationRequestsUrl(organizationName)),
-                        EmailPremiumTemplateCacheKeys.VacationDecided);
+                        EmailPremiumTemplateCacheKeys.VacationDecided,
+                        true,
+                        organizationName,
+                        leaveType);
                     return;
 
                 case VacationNotice.DecidedByAdmin:
@@ -192,6 +211,44 @@ namespace Shrooms.Premium.Domain.Services.Email.Vacations
                         EmailPremiumTemplateCacheKeys.VacationDecidedByAdmin);
                     return;
             }
+        }
+
+        /// <summary>
+        /// Sends the mail, and when it goes to the employee about leave that is
+        /// approved, attaches that leave as a calendar file. Nothing is attached
+        /// to take an entry out again: someone whose leave stops being approved
+        /// removes it themselves.
+        /// </summary>
+        private async Task SendWithCalendarAsync<TEmailTemplate>(
+            VacationRequestDto request,
+            string email,
+            string subject,
+            TEmailTemplate model,
+            string templateCacheKey,
+            bool toEmployee,
+            string organizationName,
+            string leaveType)
+            where TEmailTemplate : BaseEmailTemplateViewModel
+        {
+            byte[] calendar = null;
+            if (toEmployee && request.Status == ApprovedStatus)
+            {
+                // The change being announced is already saved with its event, so
+                // every file about this request counts one more than the last.
+                var revision = await _eventDbSet.CountAsync(e => e.VacationRequestId == request.Id);
+                calendar = VacationCalendar.Build(request, revision, organizationName, leaveType, _appSettings.VacationRequestsUrl(organizationName));
+            }
+
+            if (calendar == null)
+            {
+                await SendSingleEmailAsync(email, subject, model, templateCacheKey);
+                return;
+            }
+
+            using var stream = new MemoryStream(calendar);
+            using var attachment = new MailAttachment(stream, VacationCalendar.FileName(request), VacationCalendar.MediaType);
+
+            await SendSingleEmailAsync(email, subject, model, templateCacheKey, new[] { attachment });
         }
 
         /// <summary>
