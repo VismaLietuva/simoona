@@ -74,11 +74,11 @@ namespace Shrooms.Premium.Tests.DomainService
 
         [TestCase(2026, null)]
         [TestCase(null, 8)]
-        public void Should_Reject_Half_A_Period_Rather_Than_Silently_Catching_Up(int? year, int? month)
+        public async Task Should_Reject_Half_A_Period_Rather_Than_Silently_Catching_Up(int? year, int? month)
         {
             // Half a period used to fall through to the catch-up, awarding periods the
             // caller never asked for and ignoring the one it did.
-            var ex = Assert.ThrowsAsync<ValidationException>(async () =>
+            var ex = await Assert.ThrowsAsync<ValidationException>(async () =>
                 await _service.AwardMonthlyGroupKudosAsync(OrganizationName, year, month));
 
             Assert.That(ex.ErrorCode, Is.EqualTo(ErrorCodes.GroupInvalidKudosPeriod));

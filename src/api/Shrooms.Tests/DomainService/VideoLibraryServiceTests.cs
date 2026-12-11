@@ -517,12 +517,12 @@ namespace Shrooms.Tests.DomainService
         }
 
         [Test]
-        public void Should_Not_Create_Video_Recorded_In_The_Future()
+        public async Task Should_Not_Create_Video_Recorded_In_The_Future()
         {
             var dto = NewVideoDto();
             dto.RecordedOn = Today.AddDays(2);
 
-            var exception = Assert.ThrowsAsync<ValidationException>(async () =>
+            var exception = await Assert.ThrowsAsync<ValidationException>(async () =>
                 await _videoLibraryService.CreateVideoAsync(dto));
 
             Assert.That(exception.ErrorCode, Is.EqualTo(ErrorCodes.VideoRecordedInFuture));
@@ -557,12 +557,12 @@ namespace Shrooms.Tests.DomainService
         [TestCase("/relative/path")]
         [TestCase("not a url at all")]
         [TestCase("")]
-        public void Should_Reject_Links_That_Are_Not_Absolute_Http_Urls(string url)
+        public async Task Should_Reject_Links_That_Are_Not_Absolute_Http_Urls(string url)
         {
             var dto = NewVideoDto();
             dto.Url = url;
 
-            var exception = Assert.ThrowsAsync<ValidationException>(async () =>
+            var exception = await Assert.ThrowsAsync<ValidationException>(async () =>
                 await _videoLibraryService.CreateVideoAsync(dto));
 
             Assert.That(exception.ErrorCode, Is.EqualTo(ErrorCodes.VideoLinkInvalid));
@@ -582,12 +582,12 @@ namespace Shrooms.Tests.DomainService
         }
 
         [Test]
-        public void Should_Not_Create_Video_With_Unknown_Video_Type()
+        public async Task Should_Not_Create_Video_With_Unknown_Video_Type()
         {
             var dto = NewVideoDto();
             dto.VideoTypeId = 999;
 
-            var exception = Assert.ThrowsAsync<ValidationException>(async () =>
+            var exception = await Assert.ThrowsAsync<ValidationException>(async () =>
                 await _videoLibraryService.CreateVideoAsync(dto));
 
             Assert.That(exception.ErrorCode, Is.EqualTo(ErrorCodes.ContentDoesNotExist));
@@ -595,12 +595,12 @@ namespace Shrooms.Tests.DomainService
         }
 
         [Test]
-        public void Should_Not_Create_Video_With_A_Video_Type_From_Another_Organization()
+        public async Task Should_Not_Create_Video_With_A_Video_Type_From_Another_Organization()
         {
             var dto = NewVideoDto();
             dto.VideoTypeId = 2;
 
-            var exception = Assert.ThrowsAsync<ValidationException>(async () =>
+            var exception = await Assert.ThrowsAsync<ValidationException>(async () =>
                 await _videoLibraryService.CreateVideoAsync(dto));
 
             Assert.That(exception.ErrorCode, Is.EqualTo(ErrorCodes.ContentDoesNotExist));
@@ -642,12 +642,12 @@ namespace Shrooms.Tests.DomainService
         [TestCase("/relative/path")]
         [TestCase("ftp://example.com/slides.pdf")]
         [TestCase("javascript:alert(1)")]
-        public void Should_Reject_Material_Links_That_Are_Not_Absolute_Http_Urls(string url)
+        public async Task Should_Reject_Material_Links_That_Are_Not_Absolute_Http_Urls(string url)
         {
             var dto = NewVideoDto();
             dto.Materials = new List<VideoLibraryMaterialDto> { new() { Title = "Slides", Url = url } };
 
-            var exception = Assert.ThrowsAsync<ValidationException>(async () =>
+            var exception = await Assert.ThrowsAsync<ValidationException>(async () =>
                 await _videoLibraryService.CreateVideoAsync(dto));
 
             Assert.That(exception.ErrorCode, Is.EqualTo(ErrorCodes.VideoMaterialLinkInvalid));
@@ -655,14 +655,14 @@ namespace Shrooms.Tests.DomainService
         }
 
         [Test]
-        public void Should_Reject_More_Than_Ten_Materials()
+        public async Task Should_Reject_More_Than_Ten_Materials()
         {
             var dto = NewVideoDto();
             dto.Materials = Enumerable.Range(1, VideoLibraryMaterial.MaxPerVideo + 1)
                 .Select(i => new VideoLibraryMaterialDto { Title = $"Material {i}", Url = $"https://example.com/{i}" })
                 .ToList();
 
-            var exception = Assert.ThrowsAsync<ValidationException>(async () =>
+            var exception = await Assert.ThrowsAsync<ValidationException>(async () =>
                 await _videoLibraryService.CreateVideoAsync(dto));
 
             Assert.That(exception.ErrorCode, Is.EqualTo(ErrorCodes.VideoMaterialsTooMany));
@@ -733,13 +733,13 @@ namespace Shrooms.Tests.DomainService
         }
 
         [Test]
-        public void Should_Not_Update_Materials_With_An_Invalid_Link()
+        public async Task Should_Not_Update_Materials_With_An_Invalid_Link()
         {
             var dto = NewVideoDto();
             dto.Id = 1;
             dto.Materials = new List<VideoLibraryMaterialDto> { new() { Title = "Slides", Url = "not a url" } };
 
-            var exception = Assert.ThrowsAsync<ValidationException>(async () =>
+            var exception = await Assert.ThrowsAsync<ValidationException>(async () =>
                 await _videoLibraryService.UpdateVideoAsync(dto));
 
             Assert.That(exception.ErrorCode, Is.EqualTo(ErrorCodes.VideoMaterialLinkInvalid));
@@ -747,12 +747,12 @@ namespace Shrooms.Tests.DomainService
         }
 
         [Test]
-        public void Should_Reject_A_Null_Material_On_Create()
+        public async Task Should_Reject_A_Null_Material_On_Create()
         {
             var dto = NewVideoDto();
             dto.Materials = new List<VideoLibraryMaterialDto> { null };
 
-            var exception = Assert.ThrowsAsync<ValidationException>(async () =>
+            var exception = await Assert.ThrowsAsync<ValidationException>(async () =>
                 await _videoLibraryService.CreateVideoAsync(dto));
 
             Assert.That(exception.ErrorCode, Is.EqualTo(ErrorCodes.VideoMaterialLinkInvalid));
@@ -760,13 +760,13 @@ namespace Shrooms.Tests.DomainService
         }
 
         [Test]
-        public void Should_Reject_A_Null_Material_On_Update()
+        public async Task Should_Reject_A_Null_Material_On_Update()
         {
             var dto = NewVideoDto();
             dto.Id = 1;
             dto.Materials = new List<VideoLibraryMaterialDto> { new() { Title = "Slides", Url = "https://example.com/s" }, null };
 
-            var exception = Assert.ThrowsAsync<ValidationException>(async () =>
+            var exception = await Assert.ThrowsAsync<ValidationException>(async () =>
                 await _videoLibraryService.UpdateVideoAsync(dto));
 
             Assert.That(exception.ErrorCode, Is.EqualTo(ErrorCodes.VideoMaterialLinkInvalid));
@@ -787,21 +787,21 @@ namespace Shrooms.Tests.DomainService
         }
 
         [Test]
-        public void Should_Not_Let_A_User_Update_Someone_Elses_Video()
+        public async Task Should_Not_Let_A_User_Update_Someone_Elses_Video()
         {
             NotAnAdministrator();
             var dto = NewVideoDto();
             dto.Id = 1;
             dto.Title = "Not mine";
 
-            Assert.ThrowsAsync<UnauthorizedException>(async () => await _videoLibraryService.UpdateVideoAsync(dto));
+            await Assert.ThrowsAsync<UnauthorizedException>(async () => await _videoLibraryService.UpdateVideoAsync(dto));
 
             Assert.That(_videos.First(v => v.Id == 1).Title, Is.EqualTo("Older video"));
             Assert.That(_videos.First(v => v.Id == 1).Materials.Count, Is.EqualTo(2));
         }
 
         [Test]
-        public void Should_Refuse_Someone_Elses_Video_Before_Validating_The_Update()
+        public async Task Should_Refuse_Someone_Elses_Video_Before_Validating_The_Update()
         {
             NotAnAdministrator();
             var dto = NewVideoDto();
@@ -809,7 +809,7 @@ namespace Shrooms.Tests.DomainService
             dto.Url = "not a url";
             dto.Materials = new List<VideoLibraryMaterialDto> { null };
 
-            Assert.ThrowsAsync<UnauthorizedException>(async () => await _videoLibraryService.UpdateVideoAsync(dto));
+            await Assert.ThrowsAsync<UnauthorizedException>(async () => await _videoLibraryService.UpdateVideoAsync(dto));
         }
 
         [Test]
@@ -823,11 +823,11 @@ namespace Shrooms.Tests.DomainService
         }
 
         [Test]
-        public void Should_Not_Let_A_User_Delete_Someone_Elses_Video()
+        public async Task Should_Not_Let_A_User_Delete_Someone_Elses_Video()
         {
             NotAnAdministrator();
 
-            Assert.ThrowsAsync<UnauthorizedException>(async () => await _videoLibraryService.RemoveVideoAsync(1, UserOrg()));
+            await Assert.ThrowsAsync<UnauthorizedException>(async () => await _videoLibraryService.RemoveVideoAsync(1, UserOrg()));
 
             Assert.That(_videos.First(v => v.Id == 1).IsDeleted, Is.False);
         }
@@ -908,13 +908,13 @@ namespace Shrooms.Tests.DomainService
         }
 
         [Test]
-        public void Should_Not_Update_Video_To_A_Future_Recording_Date()
+        public async Task Should_Not_Update_Video_To_A_Future_Recording_Date()
         {
             var dto = NewVideoDto();
             dto.Id = 1;
             dto.RecordedOn = Today.AddDays(2);
 
-            var exception = Assert.ThrowsAsync<ValidationException>(async () =>
+            var exception = await Assert.ThrowsAsync<ValidationException>(async () =>
                 await _videoLibraryService.UpdateVideoAsync(dto));
 
             Assert.That(exception.ErrorCode, Is.EqualTo(ErrorCodes.VideoRecordedInFuture));
@@ -979,24 +979,24 @@ namespace Shrooms.Tests.DomainService
         }
 
         [Test]
-        public void Should_Not_Update_Video_Belonging_To_Another_Organization()
+        public async Task Should_Not_Update_Video_Belonging_To_Another_Organization()
         {
             var dto = NewVideoDto();
             dto.Id = 3;
 
-            var exception = Assert.ThrowsAsync<ValidationException>(async () =>
+            var exception = await Assert.ThrowsAsync<ValidationException>(async () =>
                 await _videoLibraryService.UpdateVideoAsync(dto));
 
             Assert.That(exception.ErrorCode, Is.EqualTo(ErrorCodes.ContentDoesNotExist));
         }
 
         [Test]
-        public void Should_Not_Update_Video_That_Does_Not_Exist()
+        public async Task Should_Not_Update_Video_That_Does_Not_Exist()
         {
             var dto = NewVideoDto();
             dto.Id = 999;
 
-            var exception = Assert.ThrowsAsync<ValidationException>(async () =>
+            var exception = await Assert.ThrowsAsync<ValidationException>(async () =>
                 await _videoLibraryService.UpdateVideoAsync(dto));
 
             Assert.That(exception.ErrorCode, Is.EqualTo(ErrorCodes.ContentDoesNotExist));
@@ -1014,9 +1014,9 @@ namespace Shrooms.Tests.DomainService
         }
 
         [Test]
-        public void Should_Not_Delete_Video_Belonging_To_Another_Organization()
+        public async Task Should_Not_Delete_Video_Belonging_To_Another_Organization()
         {
-            var exception = Assert.ThrowsAsync<ValidationException>(async () =>
+            var exception = await Assert.ThrowsAsync<ValidationException>(async () =>
                 await _videoLibraryService.RemoveVideoAsync(3, UserOrg()));
 
             Assert.That(exception.ErrorCode, Is.EqualTo(ErrorCodes.ContentDoesNotExist));

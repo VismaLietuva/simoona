@@ -23,9 +23,9 @@ namespace Shrooms.Premium.Tests.DomainService.TimeRegistration
         }
 
         [Test]
-        public void SaveCustomerAsync_RejectsADuplicateNameIgnoringCase()
+        public async Task SaveCustomerAsync_RejectsADuplicateNameIgnoringCase()
         {
-            var error = Assert.ThrowsAsync<ValidationException>(() =>
+            var error = await Assert.ThrowsAsync<ValidationException>(() =>
                 _service.SaveCustomerAsync(new TimeCustomerInputDto { Name = "  northwind " }, AsBoss));
 
             Assert.That(error.ErrorCode, Is.EqualTo(ErrorCodes.TimeRegistrationDuplicate));
@@ -42,7 +42,7 @@ namespace Shrooms.Premium.Tests.DomainService.TimeRegistration
         }
 
         [Test]
-        public void SaveProjectAsync_RequiresExactlyOneDefaultTask()
+        public async Task SaveProjectAsync_RequiresExactlyOneDefaultTask()
         {
             var input = new TimeProjectInputDto
             {
@@ -52,7 +52,7 @@ namespace Shrooms.Premium.Tests.DomainService.TimeRegistration
                 MemberIds = new List<string>()
             };
 
-            var error = Assert.ThrowsAsync<ValidationException>(() => _service.SaveProjectAsync(input, AsBoss));
+            var error = await Assert.ThrowsAsync<ValidationException>(() => _service.SaveProjectAsync(input, AsBoss));
 
             Assert.That(error.ErrorMessage, Is.EqualTo("Exactly one task must be the default"));
         }
@@ -82,7 +82,7 @@ namespace Shrooms.Premium.Tests.DomainService.TimeRegistration
         }
 
         [Test]
-        public void SaveProjectAsync_RefusesToRemoveATaskWithHours()
+        public async Task SaveProjectAsync_RefusesToRemoveATaskWithHours()
         {
             AddEntry(Ona, ShopId, ReviewId, new System.DateTime(2026, 10, 1), 60);
             var input = new TimeProjectInputDto
@@ -94,13 +94,13 @@ namespace Shrooms.Premium.Tests.DomainService.TimeRegistration
                 MemberIds = new List<string> { Ona }
             };
 
-            var error = Assert.ThrowsAsync<ValidationException>(() => _service.SaveProjectAsync(input, AsBoss));
+            var error = await Assert.ThrowsAsync<ValidationException>(() => _service.SaveProjectAsync(input, AsBoss));
 
             Assert.That(error.ErrorCode, Is.EqualTo(ErrorCodes.TimeRegistrationInUse));
         }
 
         [Test]
-        public void SaveProjectAsync_RejectsTheSameTaskListedTwice()
+        public async Task SaveProjectAsync_RejectsTheSameTaskListedTwice()
         {
             var input = new TimeProjectInputDto
             {
@@ -115,13 +115,13 @@ namespace Shrooms.Premium.Tests.DomainService.TimeRegistration
                 MemberIds = new List<string> { Ona }
             };
 
-            var error = Assert.ThrowsAsync<ValidationException>(() => _service.SaveProjectAsync(input, AsBoss));
+            var error = await Assert.ThrowsAsync<ValidationException>(() => _service.SaveProjectAsync(input, AsBoss));
 
             Assert.That(error.ErrorMessage, Is.EqualTo("The same task is listed twice"));
         }
 
         [Test]
-        public void SaveProjectAsync_RejectsATooLongTaskComment()
+        public async Task SaveProjectAsync_RejectsATooLongTaskComment()
         {
             var input = new TimeProjectInputDto
             {
@@ -131,17 +131,17 @@ namespace Shrooms.Premium.Tests.DomainService.TimeRegistration
                 MemberIds = new List<string>()
             };
 
-            var error = Assert.ThrowsAsync<ValidationException>(() => _service.SaveProjectAsync(input, AsBoss));
+            var error = await Assert.ThrowsAsync<ValidationException>(() => _service.SaveProjectAsync(input, AsBoss));
 
             Assert.That(error.ErrorCode, Is.EqualTo(ErrorCodes.TimeRegistrationInvalid));
         }
 
         [Test]
-        public void DeleteProjectAsync_RefusesAProjectWithHours()
+        public async Task DeleteProjectAsync_RefusesAProjectWithHours()
         {
             AddEntry(Ona, ShopId, DevelopmentId, new System.DateTime(2026, 10, 1), 60);
 
-            var error = Assert.ThrowsAsync<ValidationException>(() => _service.DeleteProjectAsync(ShopId, AsBoss));
+            var error = await Assert.ThrowsAsync<ValidationException>(() => _service.DeleteProjectAsync(ShopId, AsBoss));
 
             Assert.That(error.ErrorCode, Is.EqualTo(ErrorCodes.TimeRegistrationInUse));
         }
@@ -156,9 +156,9 @@ namespace Shrooms.Premium.Tests.DomainService.TimeRegistration
         }
 
         [Test]
-        public void DeleteCustomerAsync_RefusesACustomerWithProjects()
+        public async Task DeleteCustomerAsync_RefusesACustomerWithProjects()
         {
-            var error = Assert.ThrowsAsync<ValidationException>(() => _service.DeleteCustomerAsync(1, AsBoss));
+            var error = await Assert.ThrowsAsync<ValidationException>(() => _service.DeleteCustomerAsync(1, AsBoss));
 
             Assert.That(error.ErrorCode, Is.EqualTo(ErrorCodes.TimeRegistrationInUse));
         }

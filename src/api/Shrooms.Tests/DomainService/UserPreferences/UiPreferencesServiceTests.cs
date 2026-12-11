@@ -178,16 +178,16 @@ namespace Shrooms.Tests.DomainService.UserPreferences
         [TestCase("de")]
         [TestCase("fr-FR")]
         [TestCase("zz")]
-        public void SaveAsync_LanguageTheBackendDoesNotSupport_Throws(string locale)
+        public async Task SaveAsync_LanguageTheBackendDoesNotSupport_Throws(string locale)
         {
-            AssertInvalid(new UiPreferencesDto { Locale = locale });
+            await AssertInvalid(new UiPreferencesDto { Locale = locale });
         }
 
         [Test]
-        public void SaveAsync_NothingToSave_Throws()
+        public async Task SaveAsync_NothingToSave_Throws()
         {
-            AssertInvalid(new UiPreferencesDto());
-            AssertInvalid(null);
+            await AssertInvalid(new UiPreferencesDto());
+            await AssertInvalid(null);
         }
 
         [TestCase("")]
@@ -196,9 +196,9 @@ namespace Shrooms.Tests.DomainService.UserPreferences
         [TestCase("dark\n")]
         [TestCase("<script>")]
         [TestCase("-dark")]
-        public void SaveAsync_NotShapedLikeAThemeName_Throws(string theme)
+        public async Task SaveAsync_NotShapedLikeAThemeName_Throws(string theme)
         {
-            AssertInvalid(new UiPreferencesDto { Theme = theme });
+            await AssertInvalid(new UiPreferencesDto { Theme = theme });
         }
 
         [TestCase("")]
@@ -207,37 +207,37 @@ namespace Shrooms.Tests.DomainService.UserPreferences
         [TestCase("en_GB")]
         [TestCase("en-")]
         [TestCase("lt\n")]
-        public void SaveAsync_NotShapedLikeALocale_Throws(string locale)
+        public async Task SaveAsync_NotShapedLikeALocale_Throws(string locale)
         {
-            AssertInvalid(new UiPreferencesDto { Locale = locale });
+            await AssertInvalid(new UiPreferencesDto { Locale = locale });
         }
 
         [Test]
-        public void SaveAsync_TooLong_Throws()
+        public async Task SaveAsync_TooLong_Throws()
         {
-            AssertInvalid(new UiPreferencesDto { Theme = new string('a', UiPreferencesService.MaxThemeLength + 1) });
-            AssertInvalid(new UiPreferencesDto { Locale = "en" + string.Concat(System.Linq.Enumerable.Repeat("-abcdefgh", 4)) });
+            await AssertInvalid(new UiPreferencesDto { Theme = new string('a', UiPreferencesService.MaxThemeLength + 1) });
+            await AssertInvalid(new UiPreferencesDto { Locale = "en" + string.Concat(System.Linq.Enumerable.Repeat("-abcdefgh", 4)) });
         }
 
         [Test]
-        public void SaveAsync_OneValueInvalid_SavesNeither()
+        public async Task SaveAsync_OneValueInvalid_SavesNeither()
         {
-            AssertInvalid(new UiPreferencesDto { Theme = "dark", Locale = "not a locale" });
+            await AssertInvalid(new UiPreferencesDto { Theme = "dark", Locale = "not a locale" });
         }
 
         [Test]
-        public void SaveAsync_UserInAnotherOrganization_Throws()
+        public async Task SaveAsync_UserInAnotherOrganization_Throws()
         {
             var otherOrg = new UserAndOrganizationDto { UserId = UserId, OrganizationId = OrganizationId + 1 };
 
-            var ex = Assert.ThrowsAsync<ValidationException>(async () => await _sut.SaveAsync(new UiPreferencesDto { Theme = "dark" }, otherOrg));
+            var ex = await Assert.ThrowsAsync<ValidationException>(async () => await _sut.SaveAsync(new UiPreferencesDto { Theme = "dark" }, otherOrg));
 
             Assert.That(ex.ErrorCode, Is.EqualTo(ErrorCodes.UserNotFound));
         }
 
-        private void AssertInvalid(UiPreferencesDto preferences)
+        private async Task AssertInvalid(UiPreferencesDto preferences)
         {
-            var ex = Assert.ThrowsAsync<ValidationException>(async () => await _sut.SaveAsync(preferences, UserOrg()));
+            var ex = await Assert.ThrowsAsync<ValidationException>(async () => await _sut.SaveAsync(preferences, UserOrg()));
 
             Assert.That(ex.ErrorCode, Is.EqualTo(ErrorCodes.UiPreferencesInvalid));
             Assert.That(_user.Settings.CultureCode, Is.Null);

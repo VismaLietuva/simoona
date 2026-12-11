@@ -110,13 +110,13 @@ namespace Shrooms.Premium.Tests.DomainService
         };
 
         [Test]
-        public void Should_Throw_When_A_Regular_User_Creates_An_Admin_Only_Type()
+        public async Task Should_Throw_When_A_Regular_User_Creates_An_Admin_Only_Type()
         {
             _permissionService
                 .UserHasPermissionAsync(Arg.Any<UserAndOrganizationDto>(), AdministrationPermissions.Groups)
                 .Returns(false);
 
-            var ex = Assert.ThrowsAsync<ValidationException>(async () => await _service.CreateAsync(ValidPost(4)));
+            var ex = await Assert.ThrowsAsync<ValidationException>(async () => await _service.CreateAsync(ValidPost(4)));
 
             Assert.That(ex.ErrorCode, Is.EqualTo(ErrorCodes.GroupCreationNotAllowed));
         }
@@ -134,13 +134,13 @@ namespace Shrooms.Premium.Tests.DomainService
         }
 
         [Test]
-        public void Should_Require_Approval_Answers_On_A_Type_That_Asks_Questions()
+        public async Task Should_Require_Approval_Answers_On_A_Type_That_Asks_Questions()
         {
             _permissionService
                 .UserHasPermissionAsync(Arg.Any<UserAndOrganizationDto>(), AdministrationPermissions.Groups)
                 .Returns(false);
 
-            var ex = Assert.ThrowsAsync<ValidationException>(async () => await _service.CreateAsync(ValidPost(5)));
+            var ex = await Assert.ThrowsAsync<ValidationException>(async () => await _service.CreateAsync(ValidPost(5)));
 
             Assert.That(ex.ErrorCode, Is.EqualTo(ErrorCodes.GroupApprovalAnswersRequired));
         }
@@ -251,7 +251,7 @@ namespace Shrooms.Premium.Tests.DomainService
         }
 
         [Test]
-        public void Should_Hide_A_Pending_Group_From_A_Non_Member_Fetching_It_By_Id()
+        public async Task Should_Hide_A_Pending_Group_From_A_Non_Member_Fetching_It_By_Id()
         {
             _permissionService
                 .UserHasPermissionAsync(Arg.Any<UserAndOrganizationDto>(), AdministrationPermissions.Groups)
@@ -268,7 +268,7 @@ namespace Shrooms.Premium.Tests.DomainService
                 }
             });
 
-            var ex = Assert.ThrowsAsync<ValidationException>(async () =>
+            var ex = await Assert.ThrowsAsync<ValidationException>(async () =>
                 await _service.GetAsync(new UserAndOrganizationDto { OrganizationId = 1, UserId = "outsider" }, 8));
 
             // Reads as missing, so fetching by id does not confirm the group exists.
@@ -342,7 +342,7 @@ namespace Shrooms.Premium.Tests.DomainService
         }
 
         [Test]
-        public void Should_Throw_When_Someone_Else_Deletes_A_Pending_Group()
+        public async Task Should_Throw_When_Someone_Else_Deletes_A_Pending_Group()
         {
             _permissionService
                 .UserHasPermissionAsync(Arg.Any<UserAndOrganizationDto>(), AdministrationPermissions.Groups)
@@ -357,14 +357,14 @@ namespace Shrooms.Premium.Tests.DomainService
                 }
             });
 
-            var ex = Assert.ThrowsAsync<ValidationException>(async () =>
+            var ex = await Assert.ThrowsAsync<ValidationException>(async () =>
                 await _service.DeleteAsync(8, new UserAndOrganizationDto { OrganizationId = 1, UserId = "someone-else" }));
 
             Assert.That(ex.ErrorCode, Is.EqualTo(ErrorCodes.GroupDeleteNotAllowed));
         }
 
         [Test]
-        public void Should_Throw_When_The_Creator_Deletes_Their_Group_After_Approval()
+        public async Task Should_Throw_When_The_Creator_Deletes_Their_Group_After_Approval()
         {
             _permissionService
                 .UserHasPermissionAsync(Arg.Any<UserAndOrganizationDto>(), AdministrationPermissions.Groups)
@@ -379,7 +379,7 @@ namespace Shrooms.Premium.Tests.DomainService
                 }
             });
 
-            var ex = Assert.ThrowsAsync<ValidationException>(async () =>
+            var ex = await Assert.ThrowsAsync<ValidationException>(async () =>
                 await _service.DeleteAsync(8, new UserAndOrganizationDto { OrganizationId = 1, UserId = "creator" }));
 
             Assert.That(ex.ErrorCode, Is.EqualTo(ErrorCodes.GroupDeleteNotAllowed));
@@ -569,7 +569,7 @@ namespace Shrooms.Premium.Tests.DomainService
         }
 
         [Test]
-        public void Should_Throw_When_A_Member_Drops_A_Membership_That_Has_Started()
+        public async Task Should_Throw_When_A_Member_Drops_A_Membership_That_Has_Started()
         {
             _permissionService
                 .UserHasPermissionAsync(Arg.Any<UserAndOrganizationDto>(), AdministrationPermissions.Groups)
@@ -585,7 +585,7 @@ namespace Shrooms.Premium.Tests.DomainService
             var dto = EditPostFor(group);
             dto.Members = new List<GroupMemberPostDto>();
 
-            var ex = Assert.ThrowsAsync<ValidationException>(async () => await _service.UpdateAsync(dto));
+            var ex = await Assert.ThrowsAsync<ValidationException>(async () => await _service.UpdateAsync(dto));
 
             Assert.That(ex.ErrorCode, Is.EqualTo(ErrorCodes.GroupMemberCannotBeRemoved));
         }
@@ -618,7 +618,7 @@ namespace Shrooms.Premium.Tests.DomainService
         }
 
         [Test]
-        public void Should_Throw_When_A_Member_Drops_An_Open_Ended_Membership()
+        public async Task Should_Throw_When_A_Member_Drops_An_Open_Ended_Membership()
         {
             _permissionService
                 .UserHasPermissionAsync(Arg.Any<UserAndOrganizationDto>(), AdministrationPermissions.Groups)
@@ -637,7 +637,7 @@ namespace Shrooms.Premium.Tests.DomainService
                 new GroupMemberPostDto { MembershipId = 40, Id = "user1" }
             };
 
-            var ex = Assert.ThrowsAsync<ValidationException>(async () => await _service.UpdateAsync(dto));
+            var ex = await Assert.ThrowsAsync<ValidationException>(async () => await _service.UpdateAsync(dto));
 
             Assert.That(ex.ErrorCode, Is.EqualTo(ErrorCodes.GroupMemberCannotBeRemoved));
         }
@@ -682,7 +682,7 @@ namespace Shrooms.Premium.Tests.DomainService
         }
 
         [Test]
-        public void Should_Throw_When_Editor_Is_Neither_Administrator_Nor_Member()
+        public async Task Should_Throw_When_Editor_Is_Neither_Administrator_Nor_Member()
         {
             _permissionService
                 .UserHasPermissionAsync(Arg.Any<UserAndOrganizationDto>(), AdministrationPermissions.Groups)
@@ -693,7 +693,7 @@ namespace Shrooms.Premium.Tests.DomainService
             dto.Name = "Existing";
             dto.UserId = "outsider";
 
-            var ex = Assert.ThrowsAsync<ValidationException>(async () => await _service.UpdateAsync(dto));
+            var ex = await Assert.ThrowsAsync<ValidationException>(async () => await _service.UpdateAsync(dto));
 
             Assert.That(ex.ErrorCode, Is.EqualTo(ErrorCodes.GroupEditNotAllowed));
         }
@@ -730,19 +730,19 @@ namespace Shrooms.Premium.Tests.DomainService
         }
 
         [Test]
-        public void Should_Throw_When_End_Date_Is_Before_Start_Date()
+        public async Task Should_Throw_When_End_Date_Is_Before_Start_Date()
         {
             var dto = ValidPost(2);
             dto.StartDate = new DateTime(2026, 6, 1);
             dto.EndDate = new DateTime(2026, 1, 1);
 
-            var ex = Assert.ThrowsAsync<ValidationException>(async () => await _service.CreateAsync(dto));
+            var ex = await Assert.ThrowsAsync<ValidationException>(async () => await _service.CreateAsync(dto));
 
             Assert.That(ex.ErrorCode, Is.EqualTo(ErrorCodes.GroupEndDateBeforeStartDate));
         }
 
         [Test]
-        public void Should_Throw_When_Member_End_Date_Is_Before_Their_Start_Date()
+        public async Task Should_Throw_When_Member_End_Date_Is_Before_Their_Start_Date()
         {
             var dto = ValidPost(1);
             dto.Members = new List<GroupMemberPostDto>
@@ -755,7 +755,7 @@ namespace Shrooms.Premium.Tests.DomainService
                 }
             };
 
-            var ex = Assert.ThrowsAsync<ValidationException>(async () => await _service.CreateAsync(dto));
+            var ex = await Assert.ThrowsAsync<ValidationException>(async () => await _service.CreateAsync(dto));
 
             Assert.That(ex.ErrorCode, Is.EqualTo(ErrorCodes.GroupEndDateBeforeStartDate));
         }
@@ -928,12 +928,12 @@ namespace Shrooms.Premium.Tests.DomainService
         }
 
         [Test]
-        public void Should_Throw_When_Name_Already_Exists_In_Organization()
+        public async Task Should_Throw_When_Name_Already_Exists_In_Organization()
         {
             var dto = ValidPost(1);
             dto.Name = "Existing";
 
-            var ex = Assert.ThrowsAsync<ValidationException>(async () => await _service.CreateAsync(dto));
+            var ex = await Assert.ThrowsAsync<ValidationException>(async () => await _service.CreateAsync(dto));
 
             Assert.That(ex.ErrorCode, Is.EqualTo(ErrorCodes.GroupNameAlreadyExists));
         }
@@ -967,7 +967,7 @@ namespace Shrooms.Premium.Tests.DomainService
         [TestCase(null, "2026-01-01")]
         [TestCase("2026-01-05", "2026-01-10")]
         [TestCase("2025-12-01", "2026-02-01")]
-        public void Should_Throw_When_A_Membership_Overlaps_Another_Group_Of_The_Same_Kudos_Type(string start, string end)
+        public async Task Should_Throw_When_A_Membership_Overlaps_Another_Group_Of_The_Same_Kudos_Type(string start, string end)
         {
             SeedKudosGroupWith(new GroupMember
             {
@@ -981,7 +981,7 @@ namespace Shrooms.Premium.Tests.DomainService
                 start == null ? (DateTime?)null : DateTime.Parse(start),
                 end == null ? (DateTime?)null : DateTime.Parse(end));
 
-            var ex = Assert.ThrowsAsync<ValidationException>(async () => await _service.CreateAsync(dto));
+            var ex = await Assert.ThrowsAsync<ValidationException>(async () => await _service.CreateAsync(dto));
 
             Assert.That(ex.ErrorCode, Is.EqualTo(ErrorCodes.GroupMembershipOverlaps));
         }
@@ -1008,13 +1008,13 @@ namespace Shrooms.Premium.Tests.DomainService
         }
 
         [Test]
-        public void Should_Treat_A_Membership_Without_Dates_As_All_Time()
+        public async Task Should_Treat_A_Membership_Without_Dates_As_All_Time()
         {
             SeedKudosGroupWith(new GroupMember { Id = 50, UserId = "user2" });
 
             var dto = KudosPostWith(new DateTime(2030, 1, 1), new DateTime(2030, 1, 31));
 
-            var ex = Assert.ThrowsAsync<ValidationException>(async () => await _service.CreateAsync(dto));
+            var ex = await Assert.ThrowsAsync<ValidationException>(async () => await _service.CreateAsync(dto));
 
             Assert.That(ex.ErrorCode, Is.EqualTo(ErrorCodes.GroupMembershipOverlaps));
         }
@@ -1043,7 +1043,7 @@ namespace Shrooms.Premium.Tests.DomainService
         }
 
         [Test]
-        public void Should_Throw_When_An_Edit_Makes_A_Membership_Overlap_Another_Group_Of_The_Same_Kudos_Type()
+        public async Task Should_Throw_When_An_Edit_Makes_A_Membership_Overlap_Another_Group_Of_The_Same_Kudos_Type()
         {
             _groupsDbSet.SetDbSetDataForAsync(new List<GroupEntity>
             {
@@ -1079,7 +1079,7 @@ namespace Shrooms.Premium.Tests.DomainService
                 new GroupMemberPostDto { MembershipId = 51, Id = "user2", StartDate = new DateTime(2026, 1, 10) }
             };
 
-            var ex = Assert.ThrowsAsync<ValidationException>(async () => await _service.UpdateAsync(dto));
+            var ex = await Assert.ThrowsAsync<ValidationException>(async () => await _service.UpdateAsync(dto));
 
             Assert.That(ex.ErrorCode, Is.EqualTo(ErrorCodes.GroupMembershipOverlaps));
         }

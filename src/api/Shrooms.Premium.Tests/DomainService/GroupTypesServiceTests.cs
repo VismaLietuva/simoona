@@ -107,11 +107,11 @@ namespace Shrooms.Premium.Tests.DomainService
         }
 
         [Test]
-        public void Should_Throw_When_Creating_Type_With_Duplicate_Name_In_Same_Organization()
+        public async Task Should_Throw_When_Creating_Type_With_Duplicate_Name_In_Same_Organization()
         {
             var dto = new CreateGroupTypeDto { Name = "Committee", OrganizationId = 1, UserId = "user" };
 
-            var ex = Assert.ThrowsAsync<ValidationException>(async () => await _service.CreateAsync(dto));
+            var ex = await Assert.ThrowsAsync<ValidationException>(async () => await _service.CreateAsync(dto));
 
             Assert.That(ex.ErrorCode, Is.EqualTo(ErrorCodes.GroupTypeNameAlreadyExists));
         }
@@ -146,11 +146,11 @@ namespace Shrooms.Premium.Tests.DomainService
         }
 
         [Test]
-        public void Should_Throw_When_Deleting_Type_That_Has_Groups()
+        public async Task Should_Throw_When_Deleting_Type_That_Has_Groups()
         {
             var userAndOrg = new UserAndOrganizationDto { OrganizationId = 1, UserId = "user" };
 
-            var ex = Assert.ThrowsAsync<ValidationException>(async () => await _service.DeleteAsync(1, userAndOrg));
+            var ex = await Assert.ThrowsAsync<ValidationException>(async () => await _service.DeleteAsync(1, userAndOrg));
 
             Assert.That(ex.ErrorCode, Is.EqualTo(ErrorCodes.GroupTypeHasGroups));
         }

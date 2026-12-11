@@ -94,13 +94,13 @@ namespace Shrooms.Tests.Infrastructure
         }
 
         [Test]
-        public void GetAsync_LetsOtherFailuresThrough()
+        public async Task GetAsync_LetsOtherFailuresThrough()
         {
             var resolver = Substitute.For<IImageCacheResolver>();
             resolver.GetMetaDataAsync().ThrowsAsync(new InvalidOperationException());
             _inner.GetAsync("key").Returns(Task.FromResult(resolver));
 
-            Assert.ThrowsAsync<InvalidOperationException>(() => _cache.GetAsync("key"));
+            await Assert.ThrowsAsync<InvalidOperationException>(() => _cache.GetAsync("key"));
         }
 
         [Test]

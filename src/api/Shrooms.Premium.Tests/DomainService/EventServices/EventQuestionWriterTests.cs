@@ -113,14 +113,14 @@ namespace Shrooms.Premium.Tests.DomainService.EventServices
         }
 
         [Test]
-        public void Should_Reject_An_Option_Id_The_Event_Does_Not_Own()
+        public async Task Should_Reject_An_Option_Id_The_Event_Does_Not_Own()
         {
             var questions = new List<EventQuestionStructureDto>
             {
                 Question("q1", 0, "Pick your dish", AdoptedOption(999, "Borrowed", 0))
             };
 
-            var ex = Assert.ThrowsAsync<EventException>(
+            var ex = await Assert.ThrowsAsync<EventException>(
                 () => _writer.WriteAsync(_eventId, questions, "user-1"));
 
             Assert.That(ex.Message, Is.EqualTo(PremiumErrorCodes.EventQuestionOptionNotFound));
@@ -167,18 +167,18 @@ namespace Shrooms.Premium.Tests.DomainService.EventServices
         }
 
         [Test]
-        public void Should_Reject_A_Condition_Whose_Trigger_Is_Absent_From_The_Payload()
+        public async Task Should_Reject_A_Condition_Whose_Trigger_Is_Absent_From_The_Payload()
         {
             var conditional = Question("q1", 0, "Which pizza?", Option("o1", "Margherita", 0));
             conditional.ShowIfOptionClientId = "removed-in-this-request";
 
             var questions = new List<EventQuestionStructureDto> { conditional };
 
-            Assert.ThrowsAsync<EventException>(async () => await _writer.WriteAsync(_eventId, questions, "user-1"));
+            await Assert.ThrowsAsync<EventException>(async () => await _writer.WriteAsync(_eventId, questions, "user-1"));
         }
 
         [Test]
-        public void Should_Not_Write_Anything_When_Validation_Fails()
+        public async Task Should_Not_Write_Anything_When_Validation_Fails()
         {
             // A condition pointing at a question with a HIGHER order violates the strictly-lower
             // invariant. Nothing may reach the database — the spec forbids persisting a tree whose
@@ -189,24 +189,24 @@ namespace Shrooms.Premium.Tests.DomainService.EventServices
 
             var questions = new List<EventQuestionStructureDto> { early, late };
 
-            Assert.ThrowsAsync<EventException>(async () => await _writer.WriteAsync(_eventId, questions, "user-1"));
+            await Assert.ThrowsAsync<EventException>(async () => await _writer.WriteAsync(_eventId, questions, "user-1"));
 
             _questionsDbSet.DidNotReceive().Add(Arg.Any<EventQuestion>());
             _optionsDbSet.DidNotReceive().Add(Arg.Any<EventOption>());
-            Assert.ThrowsAsync<EventException>(async () => await _writer.WriteAsync(_eventId, questions, "user-1"));
+            await Assert.ThrowsAsync<EventException>(async () => await _writer.WriteAsync(_eventId, questions, "user-1"));
         }
 
         [Test]
-        public void Should_Not_Save_When_Validation_Fails()
+        public async Task Should_Not_Save_When_Validation_Fails()
         {
             var early = Question("q1", 0, "Early", Option("o1", "A", 0));
             early.ShowIfOptionClientId = "o2";
             var late = Question("q2", 1, "Late", Option("o2", "B", 0));
 
-            Assert.ThrowsAsync<EventException>(
+            await Assert.ThrowsAsync<EventException>(
                 async () => await _writer.WriteAsync(_eventId, new List<EventQuestionStructureDto> { early, late }, "user-1"));
 
-            _uow.DidNotReceive().SaveChangesAsync(Arg.Any<string>());
+            await _uow.DidNotReceive().SaveChangesAsync(Arg.Any<string>());
         }
 
         [Test]
@@ -249,12 +249,12 @@ namespace Shrooms.Premium.Tests.DomainService.EventServices
         }
 
         [Test]
-        public void Should_Reject_A_Question_Id_That_Is_Not_This_Events()
+        public async Task Should_Reject_A_Question_Id_That_Is_Not_This_Events()
         {
             var question = Question("q1", 0, "Pick your dish", Option("o1", "Pizza", 0));
             question.Id = 999;
 
-            var ex = Assert.ThrowsAsync<EventException>(
+            var ex = await Assert.ThrowsAsync<EventException>(
                 () => _writer.WriteAsync(_eventId, new List<EventQuestionStructureDto> { question }, "user-1"));
 
             Assert.That(ex.Message, Is.EqualTo(PremiumErrorCodes.EventQuestionNotFound));
@@ -293,7 +293,7 @@ namespace Shrooms.Premium.Tests.DomainService.EventServices
             moved.Id = 8;
             moved.Options[0].Id = 100;
 
-            var ex = Assert.ThrowsAsync<EventException>(
+            var ex = await Assert.ThrowsAsync<EventException>(
                 () => _writer.WriteAsync(_eventId, new List<EventQuestionStructureDto> { moved }, "user-1"));
 
             Assert.That(ex.Message, Is.EqualTo(PremiumErrorCodes.EventQuestionOptionNotFound));

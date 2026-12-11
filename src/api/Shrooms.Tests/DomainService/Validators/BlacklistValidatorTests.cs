@@ -7,6 +7,7 @@ using Shrooms.Tests.Extensions;
 using Shrooms.Contracts.DAL;
 using Shrooms.Contracts.Exceptions;
 using System.Collections.Generic;
+using System.Threading.Tasks;
 using Shrooms.Contracts.DataTransferObjects;
 using Shrooms.Contracts.Enums;
 using Shrooms.Domain.ServiceValidators.Validators.BlacklistStates;
@@ -48,7 +49,7 @@ namespace Shrooms.Tests.DomainService.Validators
         }
 
         [Test]
-        public void CheckIfUserExistsAsync_WhenUserIsFound_DoesNotThrow()
+        public async Task CheckIfUserExistsAsync_WhenUserIsFound_DoesNotThrow()
         {
             // Arrange
             const string userId = "Id";
@@ -69,11 +70,11 @@ namespace Shrooms.Tests.DomainService.Validators
             _usersDbSet.SetDbSetDataForAsync(users);
 
             // Assert
-            Assert.DoesNotThrowAsync(async () => await _validator.CheckIfUserExistsAsync(userId, userOrg));
+            await Assert.DoesNotThrowAsync(async () => await _validator.CheckIfUserExistsAsync(userId, userOrg));
         }
 
         [Test]
-        public void CheckIfUserExistsAsync_WhenUserIsNotFound_ThrowsValidationException()
+        public async Task CheckIfUserExistsAsync_WhenUserIsNotFound_ThrowsValidationException()
         {
             // Arrange
             var userId = "Id";
@@ -94,11 +95,11 @@ namespace Shrooms.Tests.DomainService.Validators
             _usersDbSet.SetDbSetDataForAsync(users);
 
             // Assert
-            Assert.ThrowsAsync<ValidationException>(async () => await _validator.CheckIfUserExistsAsync(userId, userOrg));
+            await Assert.ThrowsAsync<ValidationException>(async () => await _validator.CheckIfUserExistsAsync(userId, userOrg));
         }
 
         [Test]
-        public void CheckIfUserIsAlreadyBlacklistedAsync_WhenBlacklistEntryIsFound_ThrowsValidationException()
+        public async Task CheckIfUserIsAlreadyBlacklistedAsync_WhenBlacklistEntryIsFound_ThrowsValidationException()
         {
             // Arrange
             const string userId = "Id";
@@ -121,11 +122,11 @@ namespace Shrooms.Tests.DomainService.Validators
             _blacklistUsersDbSet.SetDbSetDataForAsync(blacklistUsers);
 
             // Assert
-            Assert.ThrowsAsync<ValidationException>(async () => await _validator.CheckIfUserIsAlreadyBlacklistedAsync(userId, userOrg));
+            await Assert.ThrowsAsync<ValidationException>(async () => await _validator.CheckIfUserIsAlreadyBlacklistedAsync(userId, userOrg));
         }
 
         [Test]
-        public void CheckIfUserIsAlreadyBlacklistedAsync_WhenBlacklistEntriesAreExpired_DoesNotThrow()
+        public async Task CheckIfUserIsAlreadyBlacklistedAsync_WhenBlacklistEntriesAreExpired_DoesNotThrow()
         {
             // Arrange
             const string userId = "Id";
@@ -149,11 +150,11 @@ namespace Shrooms.Tests.DomainService.Validators
             _blacklistUsersDbSet.SetDbSetDataForAsync(blacklistUsers);
 
             // Assert
-            Assert.DoesNotThrowAsync(async () => await _validator.CheckIfUserIsAlreadyBlacklistedAsync(userId, userOrg));
+            await Assert.DoesNotThrowAsync(async () => await _validator.CheckIfUserIsAlreadyBlacklistedAsync(userId, userOrg));
         }
 
         [Test]
-        public void CheckIfUserIsAlreadyBlacklistedAsync_WhenBlacklistEntryIsNotFound_DoesNotThrow()
+        public async Task CheckIfUserIsAlreadyBlacklistedAsync_WhenBlacklistEntryIsNotFound_DoesNotThrow()
         {
             // Arrange
             const string userId = "Id";
@@ -169,7 +170,7 @@ namespace Shrooms.Tests.DomainService.Validators
             _blacklistUsersDbSet.SetDbSetDataForAsync(blacklistUsers);
 
             // Assert
-            Assert.DoesNotThrowAsync(async () => await _validator.CheckIfUserIsAlreadyBlacklistedAsync(userId, userOrg));
+            await Assert.DoesNotThrowAsync(async () => await _validator.CheckIfUserIsAlreadyBlacklistedAsync(userId, userOrg));
         }
     }
 }

@@ -54,16 +54,16 @@ namespace Shrooms.Tests.DomainService
         }
 
         [Test]
-        public void Should_Throw_Validation_Exception_While_Getting_Details()
+        public async Task Should_Throw_Validation_Exception_While_Getting_Details()
         {
             MockExternalLinks();
 
-            var ex = Assert.ThrowsAsync<ValidationException>(async () => await _monitorService.GetMonitorDetailsAsync(2, 3));
+            var ex = await Assert.ThrowsAsync<ValidationException>(async () => await _monitorService.GetMonitorDetailsAsync(2, 3));
             Assert.That(ex.ErrorCode, Is.EqualTo(ErrorCodes.ContentDoesNotExist));
         }
 
         [Test]
-        public void Should_Throw_When_Creating_Monitor_With_Existing_Name()
+        public async Task Should_Throw_When_Creating_Monitor_With_Existing_Name()
         {
             MockExternalLinks();
 
@@ -74,7 +74,7 @@ namespace Shrooms.Tests.DomainService
             };
             var monitor = new MonitorDto { Name = "Test1" };
 
-            var ex = Assert.ThrowsAsync<ValidationException>(async () => await _monitorService.CreateMonitorAsync(monitor, userAndOrg));
+            var ex = await Assert.ThrowsAsync<ValidationException>(async () => await _monitorService.CreateMonitorAsync(monitor, userAndOrg));
             Assert.That(ex.ErrorCode, Is.EqualTo(ErrorCodes.DuplicatesIntolerable));
         }
 
@@ -113,7 +113,7 @@ namespace Shrooms.Tests.DomainService
         }
 
         [Test]
-        public void Should_Throw_When_Updating_Monitor_To_Existing_Name()
+        public async Task Should_Throw_When_Updating_Monitor_To_Existing_Name()
         {
             MockExternalLinks();
 
@@ -125,12 +125,12 @@ namespace Shrooms.Tests.DomainService
 
             var monitor = new MonitorDto { Name = "Test2", Id = 1 };
 
-            var ex = Assert.ThrowsAsync<ValidationException>(async () => await _monitorService.UpdateMonitorAsync(monitor, userAndOrg));
+            var ex = await Assert.ThrowsAsync<ValidationException>(async () => await _monitorService.UpdateMonitorAsync(monitor, userAndOrg));
             Assert.That(ex.ErrorCode, Is.EqualTo(ErrorCodes.DuplicatesIntolerable));
         }
 
         [Test]
-        public void Should_Throw_When_Updating_Not_Existing_Monitor()
+        public async Task Should_Throw_When_Updating_Not_Existing_Monitor()
         {
             MockExternalLinks();
 
@@ -142,7 +142,7 @@ namespace Shrooms.Tests.DomainService
 
             var monitor = new MonitorDto { Name = "Test2", Id = 5 };
 
-            var ex = Assert.ThrowsAsync<ValidationException>(async () => await _monitorService.UpdateMonitorAsync(monitor, userAndOrg));
+            var ex = await Assert.ThrowsAsync<ValidationException>(async () => await _monitorService.UpdateMonitorAsync(monitor, userAndOrg));
             Assert.That(ex.ErrorCode, Is.EqualTo(ErrorCodes.ContentDoesNotExist));
         }
 

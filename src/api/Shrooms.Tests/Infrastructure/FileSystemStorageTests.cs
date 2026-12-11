@@ -71,32 +71,32 @@ namespace Shrooms.Tests.Infrastructure
         [TestCase("../../appsettings.json")]
         [TestCase("..\\..\\appsettings.json")]
         [TestCase("../../../appsettings.json")]
-        public void RemovePictureAsync_TraversalKey_ThrowsAndLeavesFileIntact(string key)
+        public async Task RemovePictureAsync_TraversalKey_ThrowsAndLeavesFileIntact(string key)
         {
-            Assert.ThrowsAsync<ArgumentException>(() => _storage.RemovePictureAsync(key, Tenant));
+            await Assert.ThrowsAsync<ArgumentException>(() => _storage.RemovePictureAsync(key, Tenant));
 
             Assert.That(File.Exists(_secretOutsideStorage), Is.True);
         }
 
         [TestCase("../../appsettings.json")]
         [TestCase("..\\..\\appsettings.json")]
-        public void GetPictureAsync_TraversalKey_Throws(string key)
+        public async Task GetPictureAsync_TraversalKey_Throws(string key)
         {
-            Assert.ThrowsAsync<ArgumentException>(() => _storage.GetPictureAsync(key, Tenant));
+            await Assert.ThrowsAsync<ArgumentException>(() => _storage.GetPictureAsync(key, Tenant));
         }
 
         [Test]
-        public void GetPictureAsync_TraversalTenant_Throws()
+        public async Task GetPictureAsync_TraversalTenant_Throws()
         {
-            Assert.ThrowsAsync<ArgumentException>(() => _storage.GetPictureAsync("appsettings.json", ".."));
+            await Assert.ThrowsAsync<ArgumentException>(() => _storage.GetPictureAsync("appsettings.json", ".."));
         }
 
         [Test]
-        public void UploadPictureAsync_TraversalKey_DoesNotWriteOutsideStorage()
+        public async Task UploadPictureAsync_TraversalKey_DoesNotWriteOutsideStorage()
         {
             var target = Path.Combine(_contentRoot, "planted.txt");
 
-            Assert.ThrowsAsync<ArgumentException>(() =>
+            await Assert.ThrowsAsync<ArgumentException>(() =>
                 _storage.UploadPictureAsync(new MemoryStream(new byte[] { 1 }), "../planted.txt", "text/plain", Tenant));
 
             Assert.That(File.Exists(target), Is.False);
