@@ -605,7 +605,7 @@ namespace Shrooms.Premium.Tests.DomainService.LotteryServices
         }
 
         [Test]
-        public void BuyLotteryTicketsAsync_WhenBuyingForYourselfAndNegativeTicketCount_ThrowsLotteryException()
+        public async Task BuyLotteryTicketsAsync_WhenBuyingForYourselfAndNegativeTicketCount_ThrowsLotteryException()
         {
             // Arrange
             const int lotteryId = 1;
@@ -643,7 +643,7 @@ namespace Shrooms.Premium.Tests.DomainService.LotteryServices
             _lotteryParticipantsDbSet.SetDbSetDataForAsync(new List<LotteryParticipant>());
 
             // Assert
-            Assert.ThrowsAsync<LotteryException>(async () => await _sut.BuyLotteryTicketsAsync(buyTicketsDto, userOrg));
+            await Assert.ThrowsAsync<LotteryException>(async () => await _sut.BuyLotteryTicketsAsync(buyTicketsDto, userOrg));
 
             _validator
                 .Received(1)

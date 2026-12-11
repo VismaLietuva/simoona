@@ -63,12 +63,12 @@ namespace Shrooms.Tests.Infrastructure
         }
 
         [Test]
-        public void GetPictureAsync_LetsOtherStorageErrorsThrough()
+        public async Task GetPictureAsync_LetsOtherStorageErrorsThrough()
         {
             _blobClient.DownloadStreamingAsync(Arg.Any<BlobDownloadOptions>(), Arg.Any<CancellationToken>())
                 .ThrowsAsync(new RequestFailedException(403, "Forbidden"));
 
-            Assert.ThrowsAsync<RequestFailedException>(() => _storage.GetPictureAsync(BlobKey, Tenant));
+            await Assert.ThrowsAsync<RequestFailedException>(() => _storage.GetPictureAsync(BlobKey, Tenant));
         }
 
         [Test]
@@ -113,9 +113,9 @@ namespace Shrooms.Tests.Infrastructure
         }
 
         [Test]
-        public void GetPictureAsync_RefusesAnUnsafeKeyBeforeAnyRequest()
+        public async Task GetPictureAsync_RefusesAnUnsafeKeyBeforeAnyRequest()
         {
-            Assert.CatchAsync<ArgumentException>(() => _storage.GetPictureAsync("../appsettings.json", Tenant));
+            await Assert.CatchAsync<ArgumentException>(() => _storage.GetPictureAsync("../appsettings.json", Tenant));
             Assert.That(_serviceClient.ReceivedCalls(), Is.Empty);
         }
     }

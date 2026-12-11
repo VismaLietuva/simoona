@@ -129,9 +129,9 @@ namespace Shrooms.Premium.Tests.DomainService.TimeRegistration
         }
 
         [Test]
-        public void GetReportAsync_ForbidsSomeoneWhoIsNotAnAdministrator()
+        public async Task GetReportAsync_ForbidsSomeoneWhoIsNotAnAdministrator()
         {
-            Assert.ThrowsAsync<UnauthorizedException>(() => _service.GetReportAsync(CurrentMonth, AsOna));
+            await Assert.ThrowsAsync<UnauthorizedException>(() => _service.GetReportAsync(CurrentMonth, AsOna));
         }
     }
 }

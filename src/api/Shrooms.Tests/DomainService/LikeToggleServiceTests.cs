@@ -107,22 +107,22 @@ namespace Shrooms.Tests.DomainService
         }
 
         [Test]
-        public void Should_Reject_Emoji_That_Is_Neither_Custom_Nor_Standard()
+        public async Task Should_Reject_Emoji_That_Is_Neither_Custom_Nor_Standard()
         {
             var likes = new LikesCollection();
 
-            var exception = Assert.ThrowsAsync<ValidationException>(() => _service.ToggleAsync(likes, EmojiReaction("no-such-emoji"), UserOrg));
+            var exception = await Assert.ThrowsAsync<ValidationException>(() => _service.ToggleAsync(likes, EmojiReaction("no-such-emoji"), UserOrg));
 
             Assert.That(exception.ErrorCode, Is.EqualTo(ErrorCodes.ReactionEmojiInvalid));
             Assert.That(likes, Is.Empty);
         }
 
         [Test]
-        public void Should_Reject_Custom_Emoji_Of_Another_Organization()
+        public async Task Should_Reject_Custom_Emoji_Of_Another_Organization()
         {
             SetCustomEmojis(new CustomEmoji { Name = "party-parrot", OrganizationId = OrganizationId + 1 });
 
-            Assert.ThrowsAsync<ValidationException>(() => _service.ToggleAsync(new LikesCollection(), EmojiReaction("party-parrot"), UserOrg));
+            await Assert.ThrowsAsync<ValidationException>(() => _service.ToggleAsync(new LikesCollection(), EmojiReaction("party-parrot"), UserOrg));
         }
 
         [TestCase(null)]
@@ -130,17 +130,17 @@ namespace Shrooms.Tests.DomainService
         [TestCase("Party Parrot")]
         [TestCase("<script>")]
         [TestCase("aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa")]
-        public void Should_Reject_Emoji_Reaction_With_Missing_Or_Malformed_Name(string emojiName)
+        public async Task Should_Reject_Emoji_Reaction_With_Missing_Or_Malformed_Name(string emojiName)
         {
-            Assert.ThrowsAsync<ValidationException>(() => _service.ToggleAsync(new LikesCollection(), EmojiReaction(emojiName), UserOrg));
+            await Assert.ThrowsAsync<ValidationException>(() => _service.ToggleAsync(new LikesCollection(), EmojiReaction(emojiName), UserOrg));
         }
 
         [Test]
-        public void Should_Reject_Emoji_Name_On_Fixed_Type_Reaction()
+        public async Task Should_Reject_Emoji_Name_On_Fixed_Type_Reaction()
         {
             var addLike = new AddLikeDto { Type = LikeTypeEnum.Like, EmojiName = "tada" };
 
-            Assert.ThrowsAsync<ValidationException>(() => _service.ToggleAsync(new LikesCollection(), addLike, UserOrg));
+            await Assert.ThrowsAsync<ValidationException>(() => _service.ToggleAsync(new LikesCollection(), addLike, UserOrg));
         }
 
         private static AddLikeDto EmojiReaction(string emojiName)

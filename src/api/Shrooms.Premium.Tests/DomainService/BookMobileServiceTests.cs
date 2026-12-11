@@ -95,7 +95,7 @@ namespace Shrooms.Premium.Tests.DomainService
         }
 
         [Test]
-        public void Should_Return_If_Validation_For_Not_Existing_Book_Fails()
+        public async Task Should_Return_If_Validation_For_Not_Existing_Book_Fails()
         {
             var bookMobileGetDto = new BookMobileGetDto
             {
@@ -104,7 +104,7 @@ namespace Shrooms.Premium.Tests.DomainService
                 OrganizationId = 1
             };
 
-            Assert.ThrowsAsync<BookException>(async () => await _bookService.GetBookAsync(bookMobileGetDto));
+            await Assert.ThrowsAsync<BookException>(async () => await _bookService.GetBookAsync(bookMobileGetDto));
         }
 
         [Test]
@@ -129,9 +129,9 @@ namespace Shrooms.Premium.Tests.DomainService
         }
 
         [Test]
-        public void Should_Return_If_Validation_For_Not_Existing_Book_In_Google_API_Fails()
+        public async Task Should_Return_If_Validation_For_Not_Existing_Book_In_Google_API_Fails()
         {
-            Assert.ThrowsAsync<BookException>(async () => await _bookService.GetBookForPostAsync("0", 1));
+            await Assert.ThrowsAsync<BookException>(async () => await _bookService.GetBookForPostAsync("0", 1));
         }
 
         [Test]
@@ -163,7 +163,7 @@ namespace Shrooms.Premium.Tests.DomainService
         }
 
         [Test]
-        public void Should_Return_If_Post_New_Book_Create_Duplicate_In_Book_Office()
+        public async Task Should_Return_If_Post_New_Book_Create_Duplicate_In_Book_Office()
         {
             var bookMobilePostDto = new BookMobilePostDto
             {
@@ -172,11 +172,11 @@ namespace Shrooms.Premium.Tests.DomainService
                 OfficeId = 1
             };
 
-            Assert.ThrowsAsync<BookException>(async () => await _bookService.PostBookAsync(bookMobilePostDto));
+            await Assert.ThrowsAsync<BookException>(async () => await _bookService.PostBookAsync(bookMobilePostDto));
         }
 
         [Test]
-        public void Should_Return_If_Adds_Book_To_Not_Existing_Office()
+        public async Task Should_Return_If_Adds_Book_To_Not_Existing_Office()
         {
             var bookMobilePostDto = new BookMobilePostDto
             {
@@ -185,19 +185,19 @@ namespace Shrooms.Premium.Tests.DomainService
                 OfficeId = 5
             };
 
-            Assert.ThrowsAsync<BookException>(async () => await _bookService.PostBookAsync(bookMobilePostDto));
+            await Assert.ThrowsAsync<BookException>(async () => await _bookService.PostBookAsync(bookMobilePostDto));
         }
 
         [Test]
-        public void Should_Return_When_Not_Existing_Book_Is_Returned()
+        public async Task Should_Return_When_Not_Existing_Book_Is_Returned()
         {
-            Assert.ThrowsAsync<BookException>(async () => await _bookService.ReturnSpecificBookAsync(100));
+            await Assert.ThrowsAsync<BookException>(async () => await _bookService.ReturnSpecificBookAsync(100));
         }
 
         [Test]
-        public void Should_Return_When_Same_Book_Log_Is_Returned_Second_Time()
+        public async Task Should_Return_When_Same_Book_Log_Is_Returned_Second_Time()
         {
-            Assert.ThrowsAsync<BookException>(async () => await _bookService.ReturnSpecificBookAsync(1));
+            await Assert.ThrowsAsync<BookException>(async () => await _bookService.ReturnSpecificBookAsync(1));
         }
 
         [Test]

@@ -86,9 +86,9 @@ namespace Shrooms.Premium.Tests.DomainService.VacationService
         }
 
         [Test]
-        public void EditAsync_StillChecksTheEntitlementWhenTheDateMoves()
+        public async Task EditAsync_StillChecksTheEntitlementWhenTheDateMoves()
         {
-            var error = Assert.ThrowsAsync<VacationValidationException>(() =>
+            var error = await Assert.ThrowsAsync<VacationValidationException>(() =>
                 _service.EditAsync(1, Draft(_request.DateFrom.AddDays(1), null), Employee));
 
             Assert.That(error.Code, Is.EqualTo("parentalNotEntitled"));

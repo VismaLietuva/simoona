@@ -110,7 +110,7 @@ namespace Shrooms.Tests.DomainService
         }
 
         [Test]
-        public void Should_Throw_If_Language_Is_Not_Supported()
+        public async Task Should_Throw_If_Language_Is_Not_Supported()
         {
             // Arrange
             var users = new List<ApplicationUser>
@@ -128,14 +128,14 @@ namespace Shrooms.Tests.DomainService
 
             // Act, Assert
             var result = _usersDbSet.First();
-            var ex = Assert.ThrowsAsync<ValidationException>(async () => await _userService.ChangeUserLocalizationSettingsAsync(changeSettingsDto));
+            var ex = await Assert.ThrowsAsync<ValidationException>(async () => await _userService.ChangeUserLocalizationSettingsAsync(changeSettingsDto));
             Assert.That(ex.ErrorCode, Is.EqualTo(ErrorCodes.CultureUnsupported));
             Assert.That(result.Settings.CultureCode, Is.EqualTo("en-US"));
             Assert.That(result.Settings.TimeZone, Is.EqualTo("FLE Standard Time"));
         }
 
         [Test]
-        public void Should_Throw_If_Timezone_Is_Not_Supported()
+        public async Task Should_Throw_If_Timezone_Is_Not_Supported()
         {
             // Arrange
             var users = new List<ApplicationUser>
@@ -153,7 +153,7 @@ namespace Shrooms.Tests.DomainService
 
             // Act, Assert
             var result = _usersDbSet.First();
-            var ex = Assert.ThrowsAsync<ValidationException>(async () => await _userService.ChangeUserLocalizationSettingsAsync(changeSettingsDto));
+            var ex = await Assert.ThrowsAsync<ValidationException>(async () => await _userService.ChangeUserLocalizationSettingsAsync(changeSettingsDto));
             Assert.That(ex.ErrorCode, Is.EqualTo(ErrorCodes.TimezoneUnsupported));
             Assert.That(result.Settings.CultureCode, Is.EqualTo("en-US"));
             Assert.That(result.Settings.TimeZone, Is.EqualTo("FLE Standard Time"));

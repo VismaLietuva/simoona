@@ -59,3 +59,45 @@ Confirming a new user always adds the `User` role and a pending welcome kudos, a
 ### Organization filter
 
 `EfRepository` scopes `IOrganization` entities to the signed-in user's `OrganizationId` claim, and falls back to the `DefaultOrganizationId` setting only when there is no request user (background work). One local API serves tenants whose organizations have different ids, so do not filter request data by `DefaultOrganizationId`.
+
+## NuGet packages
+
+Every version is set in `Directory.Packages.props`; project files name a package without a version.
+
+- **List what is behind** with `dotnet list Shrooms.Net10.slnx package --outdated --highest-minor`. It shows the newest release inside each current major; without `--highest-minor` it shows new majors.
+- **Check the license of every new version before taking it,** patch and minor releases included: PDFsharp went from MIT to AGPL in a minor release. The license is the `<license>` element of `%USERPROFILE%\.nuget\packages\<id>\<version>\<id>.nuspec`. When it names a file, read the file. Take a version only when it is MIT, Apache-2.0 or BSD, or carries the license the package already had.
+- **Two packages are not permissive today:** EPPlus (Polyform Noncommercial 1.0.0) and Hangfire (LGPL v3, or a commercial license). A new version of either keeps that status only while its license file is unchanged.
+- **Keep the Microsoft platform group on one version,** and `Aspire.AppHost.Sdk` in `Simoona.AppHost.csproj` on the version of the `Aspire.Hosting.*` packages.
+- **After a bump,** build the solution and run the three test projects. They do not start the API, so after a major bump of something that only works at runtime (SQL client, Swagger, telemetry) start the API and check it as well.
+- **A package that is held back** gets a row in the table below, with the reason. Remove the row when the reason is gone.
+
+### Held back on purpose (checked 2026-12-10)
+
+| Package | Stays on | Newer | Why |
+| --- | --- | --- | --- |
+| PDFsharp | 6.2.4 | 6.5.0 | 6.5.0 is AGPL-3.0-only. 6.2.4 is the last MIT release. |
+| SixLabors.ImageSharp, SixLabors.ImageSharp.Web | 2.x | 4.x | 2.x is Apache-2.0. 4.x ships its own license file instead; read it before upgrading. 2.1.13 still has open security advisories that only a newer major fixes. |
+| AutoMapper | 13.0.1 | 17.0.0 | 13 is MIT, 17 ships its own license file. It is being replaced by Mapster: remove it, do not upgrade it. |
+| EPPlus | 7.x | 8.x | The 8.x license file has not been reviewed. |
+| Microsoft ASP.NET Core and EF Core, LinqKit.Microsoft.EntityFrameworkCore | 10.x | 11.x | 11.x targets `net11.0` only. |
+| Microsoft.Data.SqlClient | 7.1.x | 8.0.0 | EF Core 10's SQL Server provider is built against 6.1. 8.0 also stops bringing in `System.IdentityModel.Tokens.Jwt`, which `JwtTokenService` gets through it. Not tried against a database. |
+| Microsoft.ApplicationInsights.AspNetCore | 2.x | 3.x | 3.x runs on OpenTelemetry and throws "A connection string was not found" when none is set. That is the default here (`EnableAITelemetry` false, empty `AIInstrumentationKey`), and nine mail tests fail on it. |
+| Aspire.Hosting.*, Aspire.AppHost.Sdk | 13.x | 17.x | 17 marks `Aspire.AppHost.Sdk` and `AddProject<T>` obsolete (ASPIRE012). The AppHost has to move to `Microsoft.NET.Sdk`, `Aspire.Hosting.Dotnet` and `AddDotnetProject` first. |
+
+## Async assertions in tests (NUnit 5)
+
+`Assert.ThrowsAsync`, `Assert.CatchAsync` and `Assert.DoesNotThrowAsync` return a task. **Always `await` them**, in an `async Task` test:
+
+```csharp
+[Test]
+public async Task Save_Invalid_Throws()
+{
+    var ex = await Assert.ThrowsAsync<ValidationException>(async () => await _sut.SaveAsync(dto, userOrg));
+    Assert.That(ex.ErrorCode, Is.EqualTo(ErrorCodes.UiPreferencesInvalid));
+}
+```
+
+- **Without `await` the test passes whatever happens.** The call returns a task nobody looks at, and the compiler says nothing when the test method is `void`.
+- **The same goes for a helper that asserts.** A helper that awaits one of these calls returns `Task`, and every caller awaits it (see `AssertInvalid` in `UiPreferencesServiceTests`).
+- **Await NSubstitute checks on async members** too (`await _uow.DidNotReceive().SaveChangesAsync(...)`), so CS4014 stays at zero and a real missing `await` stands out.
+- `Assert.That(async () => ..., Throws.InstanceOf<T>())` still evaluates in place and needs no `await`.

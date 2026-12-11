@@ -234,7 +234,7 @@ namespace Shrooms.Premium.Tests.DomainService
         }
 
         [Test]
-        public void Should_Return_Validation_Exception_For_Option_Duplicates()
+        public async Task Should_Return_Validation_Exception_For_Option_Duplicates()
         {
             MockUsers();
             MockEventTypes();
@@ -263,12 +263,12 @@ namespace Shrooms.Premium.Tests.DomainService
                     }
                 }
             };
-            var ex = Assert.ThrowsAsync<EventException>(async () => await _eventService.CreateEventAsync(newEvent));
+            var ex = await Assert.ThrowsAsync<EventException>(async () => await _eventService.CreateEventAsync(newEvent));
             Assert.That(ex.Message, Is.EqualTo(PremiumErrorCodes.EventOptionsCantDuplicate));
         }
 
         [Test]
-        public void Should_Return_User_Validation_Exception_While_Creating_Event()
+        public async Task Should_Return_User_Validation_Exception_While_Creating_Event()
         {
             MockUsers();
             MockEventTypes();
@@ -297,12 +297,12 @@ namespace Shrooms.Premium.Tests.DomainService
                     }
                 }
             };
-            var ex = Assert.ThrowsAsync<EventException>(async () => await _eventService.CreateEventAsync(newEvent));
+            var ex = await Assert.ThrowsAsync<EventException>(async () => await _eventService.CreateEventAsync(newEvent));
             Assert.That(ex.Message, Is.EqualTo(PremiumErrorCodes.EventResponsiblePersonDoesNotExistCode));
         }
 
         [Test]
-        public void Should_Return_Event_Type_Validation_Exception_While_Creating_Event()
+        public async Task Should_Return_Event_Type_Validation_Exception_While_Creating_Event()
         {
             MockUsers();
             MockEventTypes();
@@ -332,12 +332,12 @@ namespace Shrooms.Premium.Tests.DomainService
                 }
             };
 
-            var ex = Assert.ThrowsAsync<EventException>(async () => await _eventService.CreateEventAsync(newEvent));
+            var ex = await Assert.ThrowsAsync<EventException>(async () => await _eventService.CreateEventAsync(newEvent));
             Assert.That(ex.Message, Is.EqualTo(PremiumErrorCodes.EventTypeDoesNotExistCode));
         }
 
         [Test]
-        public void Should_Throw_Registration_Deadline_Expiration_Exception_While_Creating_Event()
+        public async Task Should_Throw_Registration_Deadline_Expiration_Exception_While_Creating_Event()
         {
             MockUsers();
             MockEventTypes();
@@ -368,12 +368,12 @@ namespace Shrooms.Premium.Tests.DomainService
                     }
                 }
             };
-            var ex = Assert.ThrowsAsync<EventException>(async () => await _eventService.CreateEventAsync(newEvent));
+            var ex = await Assert.ThrowsAsync<EventException>(async () => await _eventService.CreateEventAsync(newEvent));
             Assert.That(ex.Message, Is.EqualTo(PremiumErrorCodes.EventRegistrationDeadlineIsExpired));
         }
 
         [Test]
-        public void Should_Return_Registration_Deadline_Greater_Than_End_Date_Exception_While_Creating_Event()
+        public async Task Should_Return_Registration_Deadline_Greater_Than_End_Date_Exception_While_Creating_Event()
         {
             MockUsers();
             MockEventTypes();
@@ -404,12 +404,12 @@ namespace Shrooms.Premium.Tests.DomainService
                     }
                 }
             };
-            var ex = Assert.ThrowsAsync<EventException>(async () => await _eventService.CreateEventAsync(newEvent));
+            var ex = await Assert.ThrowsAsync<EventException>(async () => await _eventService.CreateEventAsync(newEvent));
             Assert.That(ex.Message, Is.EqualTo(PremiumErrorCodes.EventRegistrationDeadlineGreaterThanEndDateCode));
         }
 
         [Test]
-        public void Should_Return_Start_End_Date_Validation_Exception_While_Creating_Event()
+        public async Task Should_Return_Start_End_Date_Validation_Exception_While_Creating_Event()
         {
             MockUsers();
             MockEventTypes();
@@ -438,12 +438,12 @@ namespace Shrooms.Premium.Tests.DomainService
                     }
                 }
             };
-            var ex = Assert.ThrowsAsync<EventException>(async () => await _eventService.CreateEventAsync(newEvent));
+            var ex = await Assert.ThrowsAsync<EventException>(async () => await _eventService.CreateEventAsync(newEvent));
             Assert.That(ex.Message, Is.EqualTo(PremiumErrorCodes.EventStartDateGreaterThanEndDateCode));
         }
 
         [Test]
-        public void Should_Return_MaxChoices_Validation_Exception_While_Creating_Event()
+        public async Task Should_Return_MaxChoices_Validation_Exception_While_Creating_Event()
         {
             MockUsers();
             MockEventTypes();
@@ -472,12 +472,12 @@ namespace Shrooms.Premium.Tests.DomainService
                     }
                 }
             };
-            var ex = Assert.ThrowsAsync<EventException>(async () => await _eventService.CreateEventAsync(newEvent));
+            var ex = await Assert.ThrowsAsync<EventException>(async () => await _eventService.CreateEventAsync(newEvent));
             Assert.That(ex.Message, Is.EqualTo(PremiumErrorCodes.EventNeedToHaveMaxChoiceCode));
         }
 
         [Test]
-        public void Should_Return_No_Event_Exception_While_Updating_Event()
+        public async Task Should_Return_No_Event_Exception_While_Updating_Event()
         {
             MockUsers();
             MockEventTypes();
@@ -512,12 +512,12 @@ namespace Shrooms.Premium.Tests.DomainService
                     }
                 }
             };
-            var ex = Assert.ThrowsAsync<EventException>(async () => await _eventService.UpdateEventAsync(newEvent));
+            var ex = await Assert.ThrowsAsync<EventException>(async () => await _eventService.UpdateEventAsync(newEvent));
             Assert.That(ex.Message, Is.EqualTo(PremiumErrorCodes.EventDoesNotExistCode));
         }
 
         [Test]
-        public void Should_Return_No_Permission_Exception_While_Updating_Event()
+        public async Task Should_Return_No_Permission_Exception_While_Updating_Event()
         {
             MockPermissionService(_permissionService);
             MockUsers();
@@ -554,7 +554,7 @@ namespace Shrooms.Premium.Tests.DomainService
                     }
                 }
             };
-            var ex = Assert.ThrowsAsync<EventException>(async () => await _eventService.UpdateEventAsync(newEvent));
+            var ex = await Assert.ThrowsAsync<EventException>(async () => await _eventService.UpdateEventAsync(newEvent));
             Assert.That(PremiumErrorCodes.EventDontHavePermissionCode, Is.EqualTo(ex.Message));
         }
 
@@ -701,7 +701,7 @@ namespace Shrooms.Premium.Tests.DomainService
                 Reminders = new List<EventReminderDto>()
             };
 
-            Assert.DoesNotThrowAsync(async () => await _eventService.UpdateEventAsync(editDto));
+            await Assert.DoesNotThrowAsync(async () => await _eventService.UpdateEventAsync(editDto));
         }
 
         // Question-owned options must never be hard-deleted through the legacy option edit path:

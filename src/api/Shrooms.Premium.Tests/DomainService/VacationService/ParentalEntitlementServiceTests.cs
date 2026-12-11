@@ -98,17 +98,17 @@ namespace Shrooms.Premium.Tests.DomainService.VacationService
         }
 
         [Test]
-        public void SetAsync_RefusesAnUnknownType()
+        public async Task SetAsync_RefusesAnUnknownType()
         {
-            var error = Assert.ThrowsAsync<VacationValidationException>(() => _service.SetAsync("ona", "fiveDaysPerWeek", Admin));
+            var error = await Assert.ThrowsAsync<VacationValidationException>(() => _service.SetAsync("ona", "fiveDaysPerWeek", Admin));
 
             Assert.That(error.Code, Is.EqualTo("parentalTypeInvalid"));
         }
 
         [Test]
-        public void SetAsync_CannotReachAnEmployeeOfAnotherOrganisation()
+        public async Task SetAsync_CannotReachAnEmployeeOfAnotherOrganisation()
         {
-            var error = Assert.ThrowsAsync<VacationValidationException>(() => _service.SetAsync("stranger", "dayPerMonth", Admin));
+            var error = await Assert.ThrowsAsync<VacationValidationException>(() => _service.SetAsync("stranger", "dayPerMonth", Admin));
 
             Assert.That(error.Code, Is.EqualTo("notFound"));
             _entitlementDbSet.DidNotReceive().Add(Arg.Any<ParentalEntitlement>());

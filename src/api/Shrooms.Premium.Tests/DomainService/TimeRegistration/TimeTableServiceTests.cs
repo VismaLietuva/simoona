@@ -58,9 +58,9 @@ namespace Shrooms.Premium.Tests.DomainService.TimeRegistration
         }
 
         [Test]
-        public void GetTimeTableAsync_ForbidsSomeoneElsesTableToAColleague()
+        public async Task GetTimeTableAsync_ForbidsSomeoneElsesTableToAColleague()
         {
-            Assert.ThrowsAsync<UnauthorizedException>(() => _service.GetTimeTableAsync(CurrentMonth, Ona, AsJonas));
+            await Assert.ThrowsAsync<UnauthorizedException>(() => _service.GetTimeTableAsync(CurrentMonth, Ona, AsJonas));
         }
 
         [Test]
@@ -87,9 +87,9 @@ namespace Shrooms.Premium.Tests.DomainService.TimeRegistration
         }
 
         [Test]
-        public void SaveEntriesAsync_RejectsAnUnassignedProject()
+        public async Task SaveEntriesAsync_RejectsAnUnassignedProject()
         {
-            var error = Assert.ThrowsAsync<ValidationException>(() => _service.SaveEntriesAsync(CurrentMonth, null, new List<TimeEntryChangeDto>
+            var error = await Assert.ThrowsAsync<ValidationException>(() => _service.SaveEntriesAsync(CurrentMonth, null, new List<TimeEntryChangeDto>
             {
                 new TimeEntryChangeDto { ProjectId = OpsId, TaskId = OpsTaskId, Date = "2026-10-01", Minutes = 60 }
             }, AsOna));
@@ -98,11 +98,11 @@ namespace Shrooms.Premium.Tests.DomainService.TimeRegistration
         }
 
         [Test]
-        public void SaveEntriesAsync_RejectsMoreThanADayOfHours()
+        public async Task SaveEntriesAsync_RejectsMoreThanADayOfHours()
         {
             AddEntry(Ona, ShopId, ReviewId, new DateTime(2026, 10, 1), 1000);
 
-            var error = Assert.ThrowsAsync<ValidationException>(() => _service.SaveEntriesAsync(CurrentMonth, null, new List<TimeEntryChangeDto>
+            var error = await Assert.ThrowsAsync<ValidationException>(() => _service.SaveEntriesAsync(CurrentMonth, null, new List<TimeEntryChangeDto>
             {
                 new TimeEntryChangeDto { ProjectId = ShopId, TaskId = DevelopmentId, Date = "2026-10-01", Minutes = 500 }
             }, AsOna));
@@ -111,12 +111,12 @@ namespace Shrooms.Premium.Tests.DomainService.TimeRegistration
         }
 
         [Test]
-        public void SaveEntriesAsync_KeepsASubmittedMonthReadOnlyForTheEmployee()
+        public async Task SaveEntriesAsync_KeepsASubmittedMonthReadOnlyForTheEmployee()
         {
             Db.Set<TimePeriod>().Add(new TimePeriod { OrganizationId = 1, UserId = Ona, Month = new DateTime(2026, 10, 1), Status = TimePeriodStatus.Submitted });
             Db.SaveChanges(false);
 
-            var error = Assert.ThrowsAsync<ValidationException>(() => _service.SaveEntriesAsync(CurrentMonth, null, OneHour(), AsOna));
+            var error = await Assert.ThrowsAsync<ValidationException>(() => _service.SaveEntriesAsync(CurrentMonth, null, OneHour(), AsOna));
 
             Assert.That(error.ErrorCode, Is.EqualTo(ErrorCodes.TimeRegistrationNotEditable));
         }
@@ -133,12 +133,12 @@ namespace Shrooms.Premium.Tests.DomainService.TimeRegistration
         }
 
         [Test]
-        public void SaveEntriesAsync_RefusesALockedMonth()
+        public async Task SaveEntriesAsync_RefusesALockedMonth()
         {
             Db.Set<TimeMonthLock>().Add(new TimeMonthLock { OrganizationId = 1, Month = new DateTime(2026, 10, 1), LockedById = Boss });
             Db.SaveChanges(false);
 
-            var error = Assert.ThrowsAsync<ValidationException>(() => _service.SaveEntriesAsync(CurrentMonth, null, OneHour(), AsOna));
+            var error = await Assert.ThrowsAsync<ValidationException>(() => _service.SaveEntriesAsync(CurrentMonth, null, OneHour(), AsOna));
 
             Assert.That(error.ErrorCode, Is.EqualTo(ErrorCodes.TimeRegistrationLocked));
         }

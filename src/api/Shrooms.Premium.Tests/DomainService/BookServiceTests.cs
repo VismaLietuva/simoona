@@ -312,7 +312,7 @@ namespace Shrooms.Premium.Tests.DomainService
         }
 
         [Test]
-        public void Should_Throw_On_Add_Book_If_Incorrect_Office_Is_Provided()
+        public async Task Should_Throw_On_Add_Book_If_Incorrect_Office_Is_Provided()
         {
             _booksDbSet.SetDbSetDataForAsync(new List<Book>());
             _officesDbSet.SetDbSetDataForAsync(new List<Office>());
@@ -338,11 +338,11 @@ namespace Shrooms.Premium.Tests.DomainService
                 UserId = "testUserId"
             };
 
-            Assert.ThrowsAsync<ArgumentException>(async () => await _bookService.AddBookAsync(newBookDto));
+            await Assert.ThrowsAsync<ArgumentException>(async () => await _bookService.AddBookAsync(newBookDto));
         }
 
         [Test]
-        public void Should_Throw_On_Add_Book_If_Quantity_Is_Zero()
+        public async Task Should_Throw_On_Add_Book_If_Quantity_Is_Zero()
         {
             _booksDbSet.SetDbSetDataForAsync(new List<Book>());
 
@@ -373,7 +373,7 @@ namespace Shrooms.Premium.Tests.DomainService
                 UserId = "testUserId"
             };
 
-            Assert.ThrowsAsync<BookException>(async () => await _bookService.AddBookAsync(newBookDto));
+            await Assert.ThrowsAsync<BookException>(async () => await _bookService.AddBookAsync(newBookDto));
         }
 
         [Test]
@@ -397,7 +397,7 @@ namespace Shrooms.Premium.Tests.DomainService
         }
 
         [Test]
-        public void Should_Throw_On_Take_Book_When_No_Users_Exist()
+        public async Task Should_Throw_On_Take_Book_When_No_Users_Exist()
         {
             MockBooksByOffice();
 
@@ -413,7 +413,7 @@ namespace Shrooms.Premium.Tests.DomainService
                 .When(x => x.ThrowIfUserDoesNotExist(null))
                 .Do(_ => { throw new BookException("ThrowIfUserDoesNotExist"); });
 
-            Assert.ThrowsAsync<BookException>(async () => await _bookService.TakeBookAsync(bookTake));
+            await Assert.ThrowsAsync<BookException>(async () => await _bookService.TakeBookAsync(bookTake));
         }
 
         [Test]

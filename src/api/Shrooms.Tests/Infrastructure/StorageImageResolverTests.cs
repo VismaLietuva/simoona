@@ -50,11 +50,11 @@ namespace Shrooms.Tests.Infrastructure
         }
 
         [Test]
-        public void OpenReadAsync_RefusesAnImageDeletedSinceTheCheck()
+        public async Task OpenReadAsync_RefusesAnImageDeletedSinceTheCheck()
         {
             _storage.GetPictureAsync(BlobKey, Tenant, Arg.Any<CancellationToken>()).Returns(Task.FromResult<Stream>(null));
 
-            Assert.ThrowsAsync<StorageImageNotFoundException>(() => _resolver.OpenReadAsync());
+            await Assert.ThrowsAsync<StorageImageNotFoundException>(() => _resolver.OpenReadAsync());
         }
 
         [Test]

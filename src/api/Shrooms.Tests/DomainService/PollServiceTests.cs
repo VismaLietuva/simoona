@@ -104,13 +104,13 @@ namespace Shrooms.Tests.DomainService
         }
 
         [Test]
-        public void Should_Reject_A_Second_Vote_From_The_Same_User()
+        public async Task Should_Reject_A_Second_Vote_From_The_Same_User()
         {
             var poll = AddPollAsync(isAnonymous: false).GetAwaiter().GetResult();
 
             _pollService.VoteAsync(BuildVote(poll)).GetAwaiter().GetResult();
 
-            var exception = Assert.ThrowsAsync<ArgumentException>(async () =>
+            var exception = await Assert.ThrowsAsync<ArgumentException>(async () =>
                 await _pollService.VoteAsync(BuildVote(poll)));
 
             Assert.That(exception.Message, Is.EqualTo("You have already voted in this poll."));
@@ -171,7 +171,7 @@ namespace Shrooms.Tests.DomainService
         {
             var poll = await AddPollAsync(isAnonymous: false);
 
-            var exception = Assert.ThrowsAsync<ArgumentException>(async () =>
+            var exception = await Assert.ThrowsAsync<ArgumentException>(async () =>
                 await _pollService.UpdateAsync(BuildUpdate(poll, url, null), canManage: true));
 
             Assert.That(exception.Message, Is.EqualTo("An answer link must be a full http(s) address."));
@@ -184,7 +184,7 @@ namespace Shrooms.Tests.DomainService
             var update = BuildUpdate(poll, null, null);
             update.Questions[0].Options = null;
 
-            var exception = Assert.ThrowsAsync<ArgumentException>(async () =>
+            var exception = await Assert.ThrowsAsync<ArgumentException>(async () =>
                 await _pollService.UpdateAsync(update, canManage: true));
 
             Assert.That(exception.Message, Is.EqualTo("Every question needs at least two answers."));

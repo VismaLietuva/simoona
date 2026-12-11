@@ -172,11 +172,11 @@ namespace Shrooms.Tests.DomainService
         }
 
         [Test]
-        public void Should_Throw_If_There_Is_No_Comment_To_Be_Liked()
+        public async Task Should_Throw_If_There_Is_No_Comment_To_Be_Liked()
         {
             _commentsDbSet.SetDbSetDataForAsync(new List<Comment>().AsQueryable());
 
-            var ex = Assert.ThrowsAsync<ValidationException>(async () =>
+            var ex = await Assert.ThrowsAsync<ValidationException>(async () =>
                 await _commentService.ToggleLikeAsync(new AddLikeDto { Id = 1, Type = LikeTypeEnum.Like },
                     new UserAndOrganizationDto { UserId = "user1", OrganizationId = 2 }));
 
@@ -250,7 +250,7 @@ namespace Shrooms.Tests.DomainService
         }
 
         [Test]
-        public void Should_Not_Throw_If_Moderator_Edits_Other_User_Comment()
+        public async Task Should_Not_Throw_If_Moderator_Edits_Other_User_Comment()
         {
             // Setup
             var wall = new Wall { Id = 1, OrganizationId = 2 };
@@ -282,11 +282,11 @@ namespace Shrooms.Tests.DomainService
 
             // Act
             // Assert
-            Assert.DoesNotThrowAsync(async () => await _commentService.EditCommentAsync(editCommentDto));
+            await Assert.DoesNotThrowAsync(async () => await _commentService.EditCommentAsync(editCommentDto));
         }
 
         [Test]
-        public void Should_Not_Throw_If_Administrator_Edits_Other_User_Comment()
+        public async Task Should_Not_Throw_If_Administrator_Edits_Other_User_Comment()
         {
             // Setup
             var wall = new Wall { Id = 1, OrganizationId = 2 };
@@ -318,11 +318,11 @@ namespace Shrooms.Tests.DomainService
 
             // Act
             // Assert
-            Assert.DoesNotThrowAsync(async () => await _commentService.EditCommentAsync(editCommentDto));
+            await Assert.DoesNotThrowAsync(async () => await _commentService.EditCommentAsync(editCommentDto));
         }
 
         [Test]
-        public void Should_Throw_If_User_Edits_Other_User_Comment()
+        public async Task Should_Throw_If_User_Edits_Other_User_Comment()
         {
             // Setup
             var wall = new Wall { Id = 1, OrganizationId = 2 };
@@ -359,11 +359,11 @@ namespace Shrooms.Tests.DomainService
 
             // Act
             // Assert
-            Assert.ThrowsAsync<UnauthorizedException>(async () => await _commentService.EditCommentAsync(editCommentDto));
+            await Assert.ThrowsAsync<UnauthorizedException>(async () => await _commentService.EditCommentAsync(editCommentDto));
         }
 
         [Test]
-        public void Should_Throw_If_Comment_To_Be_Edited_Does_Not_Exist()
+        public async Task Should_Throw_If_Comment_To_Be_Edited_Does_Not_Exist()
         {
             // Setup
             var wall = new Wall { Id = 1, OrganizationId = 2 };
@@ -386,12 +386,12 @@ namespace Shrooms.Tests.DomainService
 
             // Act
             // Assert
-            var ex = Assert.ThrowsAsync<ValidationException>(async () => await _commentService.EditCommentAsync(editCommentDto));
+            var ex = await Assert.ThrowsAsync<ValidationException>(async () => await _commentService.EditCommentAsync(editCommentDto));
             Assert.That(ex.ErrorCode, Is.EqualTo(ErrorCodes.ContentDoesNotExist));
         }
 
         [Test]
-        public void Should_Throw_If_Comment_To_Be_Deleted_Does_Not_Exist()
+        public async Task Should_Throw_If_Comment_To_Be_Deleted_Does_Not_Exist()
         {
             // Setup
             var wall = new Wall { Id = 1, OrganizationId = 2 };
@@ -412,12 +412,12 @@ namespace Shrooms.Tests.DomainService
 
             // Act
             // Assert
-            var ex = Assert.ThrowsAsync<ValidationException>(async () => await _commentService.DeleteCommentAsync(2, userOrg));
+            var ex = await Assert.ThrowsAsync<ValidationException>(async () => await _commentService.DeleteCommentAsync(2, userOrg));
             Assert.That(ex.ErrorCode, Is.EqualTo(ErrorCodes.ContentDoesNotExist));
         }
 
         [Test]
-        public void Should_Throw_If_User_Deletes_Other_User_Comment()
+        public async Task Should_Throw_If_User_Deletes_Other_User_Comment()
         {
             // Setup
             var wall = new Wall { Id = 1, OrganizationId = 2 };
@@ -451,11 +451,11 @@ namespace Shrooms.Tests.DomainService
                   .Returns(Task.FromException(new UnauthorizedException()));
 
             // Assert
-            Assert.ThrowsAsync<UnauthorizedException>(async () => await _commentService.DeleteCommentAsync(1, userOrg));
+            await Assert.ThrowsAsync<UnauthorizedException>(async () => await _commentService.DeleteCommentAsync(1, userOrg));
         }
 
         [Test]
-        public void Should_Not_Throw_If_Administrator_Deletes_Other_User_Comment()
+        public async Task Should_Not_Throw_If_Administrator_Deletes_Other_User_Comment()
         {
             // Setup
             var wall = new Wall { Id = 1, OrganizationId = 2 };
@@ -484,11 +484,11 @@ namespace Shrooms.Tests.DomainService
 
             // Act
             // Assert
-            Assert.DoesNotThrowAsync(async () => await _commentService.DeleteCommentAsync(1, userOrg));
+            await Assert.DoesNotThrowAsync(async () => await _commentService.DeleteCommentAsync(1, userOrg));
         }
 
         [Test]
-        public void Should_Not_Throw_If_Moderator_Deletes_Other_User_Comment()
+        public async Task Should_Not_Throw_If_Moderator_Deletes_Other_User_Comment()
         {
             // Setup
             var wall = new Wall { Id = 1, OrganizationId = 2 };
@@ -517,7 +517,7 @@ namespace Shrooms.Tests.DomainService
 
             // Act
             // Assert
-            Assert.DoesNotThrowAsync(async () => await _commentService.DeleteCommentAsync(1, userOrg));
+            await Assert.DoesNotThrowAsync(async () => await _commentService.DeleteCommentAsync(1, userOrg));
         }
 
         [TestCase(0, LikeTypeEnum.Like)]

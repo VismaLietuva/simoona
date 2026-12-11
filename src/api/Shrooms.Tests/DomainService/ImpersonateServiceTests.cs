@@ -114,22 +114,22 @@ namespace Shrooms.Tests.DomainService
         }
 
         [Test]
-        public void ImpersonateUserAsync_TargetUserNotFound_ThrowsServiceException()
+        public async Task ImpersonateUserAsync_TargetUserNotFound_ThrowsServiceException()
         {
             this.userManager.FindByNameAsync("nonexistent").Returns(Task.FromResult<ApplicationUser>(null));
             var callerPrincipal = BuildAuthenticatedPrincipal(AdminUser.UserName);
 
-            Assert.ThrowsAsync<ServiceException>(() =>
+            await Assert.ThrowsAsync<ServiceException>(() =>
                 this.service.ImpersonateUserAsync("nonexistent", callerPrincipal));
         }
 
         [Test]
-        public void ImpersonateUserAsync_UnauthenticatedCaller_ThrowsServiceException()
+        public async Task ImpersonateUserAsync_UnauthenticatedCaller_ThrowsServiceException()
         {
             // ClaimsIdentity with no authenticationType → IsAuthenticated = false
             var unauthenticated = new ClaimsPrincipal(new ClaimsIdentity());
 
-            Assert.ThrowsAsync<ServiceException>(() =>
+            await Assert.ThrowsAsync<ServiceException>(() =>
                 this.service.ImpersonateUserAsync(TargetUser.UserName, unauthenticated));
         }
 
@@ -162,21 +162,21 @@ namespace Shrooms.Tests.DomainService
         }
 
         [Test]
-        public void RevertImpersonationAsync_CallerNotImpersonating_ThrowsServiceException()
+        public async Task RevertImpersonationAsync_CallerNotImpersonating_ThrowsServiceException()
         {
             var regularPrincipal = BuildAuthenticatedPrincipal(AdminUser.UserName);
 
-            Assert.ThrowsAsync<ServiceException>(() =>
+            await Assert.ThrowsAsync<ServiceException>(() =>
                 this.service.RevertImpersonationAsync(regularPrincipal));
         }
 
         [Test]
-        public void RevertImpersonationAsync_OriginalUserNotFound_ThrowsServiceException()
+        public async Task RevertImpersonationAsync_OriginalUserNotFound_ThrowsServiceException()
         {
             var impersonatedPrincipal = BuildImpersonatedPrincipal(TargetUser.UserName, "ghost");
             this.userManager.FindByNameAsync("ghost").Returns(Task.FromResult<ApplicationUser>(null));
 
-            Assert.ThrowsAsync<ServiceException>(() =>
+            await Assert.ThrowsAsync<ServiceException>(() =>
                 this.service.RevertImpersonationAsync(impersonatedPrincipal));
         }
 

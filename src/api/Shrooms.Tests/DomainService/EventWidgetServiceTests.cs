@@ -34,13 +34,13 @@ namespace Shrooms.Tests.DomainService
         }
 
         [Test]
-        public void GetUpcomingEventsAsync_WhenEventCountIsLessThanOne_Throws()
+        public async Task GetUpcomingEventsAsync_WhenEventCountIsLessThanOne_Throws()
         {
             // Arrange
             const int eventCount = -1;
 
             // Assert
-            Assert.ThrowsAsync<ArgumentException>(async () => await _sut.GetUpcomingEventsAsync(DefaultOrganizationId, eventCount));
+            await Assert.ThrowsAsync<ArgumentException>(async () => await _sut.GetUpcomingEventsAsync(DefaultOrganizationId, eventCount));
         }
 
         [Test]
