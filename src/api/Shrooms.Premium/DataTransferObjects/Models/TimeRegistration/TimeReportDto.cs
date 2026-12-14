@@ -9,5 +9,7 @@ namespace Shrooms.Premium.DataTransferObjects.Models.TimeRegistration
         public IList<TimeReportEmployeeDto> Employees { get; set; }
 
         public IList<TimeReportProjectDto> Projects { get; set; }
+
+        public IList<TimeReportOvertimeDto> Overtimes { get; set; }
     }
 }
