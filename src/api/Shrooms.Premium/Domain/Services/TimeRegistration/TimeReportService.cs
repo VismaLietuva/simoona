@@ -18,12 +18,14 @@ namespace Shrooms.Premium.Domain.Services.TimeRegistration
         private readonly ITimeRegistrationSupport _support;
         private readonly DbSet<ApplicationUser> _users;
         private readonly DbSet<TimeEntry> _entries;
+        private readonly DbSet<TimeOvertimeRequest> _overtimeRequests;
 
         public TimeReportService(IUnitOfWork2 uow, ITimeRegistrationSupport support)
         {
             _support = support;
             _users = uow.GetDbSet<ApplicationUser>();
             _entries = uow.GetDbSet<TimeEntry>();
+            _overtimeRequests = uow.GetDbSet<TimeOvertimeRequest>();
         }
 
         public async Task<TimeReportDto> GetReportAsync(string month, UserAndOrganizationDto userOrg)
@@ -146,6 +148,28 @@ namespace Shrooms.Premium.Domain.Services.TimeRegistration
             }
 
             var names = employees.ToDictionary(employee => employee.Id, employee => employee.FullName, StringComparer.OrdinalIgnoreCase);
+            var byId = employees.ToDictionary(employee => employee.Id, StringComparer.OrdinalIgnoreCase);
+            var overtimes = (await _overtimeRequests
+                    .AsNoTracking()
+                    .Where(request => request.OrganizationId == organizationId
+                                      && (request.Status == TimeOvertimeRequestStatus.Approved || request.Status == TimeOvertimeRequestStatus.Pending)
+                                      && request.DateFrom <= last
+                                      && request.DateTo >= first)
+                    .Select(request => new { request.UserId, request.DateFrom, request.DateTo, request.MinutesPerDay, request.Status })
+                    .ToListAsync())
+                .Where(request => byId.ContainsKey(request.UserId))
+                .OrderBy(request => byId[request.UserId].FullName, StringComparer.CurrentCultureIgnoreCase)
+                .ThenBy(request => request.DateFrom)
+                .Select(request => new TimeReportOvertimeDto
+                {
+                    EmployeeId = byId[request.UserId].Id,
+                    DateFrom = TimeMonth.ToDay(request.DateFrom),
+                    DateTo = TimeMonth.ToDay(request.DateTo),
+                    MinutesPerDay = request.MinutesPerDay,
+                    Status = request.Status.ToString().ToLowerInvariant()
+                })
+                .ToList();
+
             return new TimeReportDto
             {
                 Month = TimeMonth.ToText(first),
@@ -160,7 +184,8 @@ namespace Shrooms.Premium.Domain.Services.TimeRegistration
                     .Concat(absences
                         .OrderBy(row => row.AbsenceType, StringComparer.Ordinal)
                         .ThenBy(row => names[row.EmployeeId], StringComparer.CurrentCultureIgnoreCase))
-                    .ToList()
+                    .ToList(),
+                Overtimes = overtimes
             };
         }
 
