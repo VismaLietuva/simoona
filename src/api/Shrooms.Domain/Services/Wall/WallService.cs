@@ -291,8 +291,11 @@ namespace Shrooms.Domain.Services.Wall
 
         public async Task<IEnumerable<PostDto>> SearchWallAsync(string searchString, UserAndOrganizationDto userOrg, int pageNumber, int pageSize, CancellationToken cancellationToken = default)
         {
+            // A post is found by its text, by its author's name ("Jonas", "Jonas Jon") or through
+            // its comments; a hidden post only through its comments.
             Expression<Func<Post, bool>> exp = post =>
                 (!post.IsHidden && post.MessageBody.Contains(searchString)) ||
+                (!post.IsHidden && post.Author != null && (post.Author.FirstName + " " + post.Author.LastName).Contains(searchString)) ||
                 post.Comments.Any(comment =>
                     !comment.IsHidden &&
                     comment.MessageBody.Contains(searchString) &&
