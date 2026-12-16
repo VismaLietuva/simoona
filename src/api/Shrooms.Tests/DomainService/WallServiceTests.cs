@@ -1137,6 +1137,30 @@ namespace Shrooms.Tests.DomainService
             Assert.That(posts.First(p => p.WallId == EventWallId).EventId, Is.EqualTo(eventId));
         }
 
+        [TestCase("Jonas")]
+        [TestCase("Jonaitis")]
+        [TestCase("Jonas Jon")]
+        public async Task Should_Find_Posts_By_Author_Name_In_Search_Results(string search)
+        {
+            MockPostsForFollowedFeed(author: new ApplicationUser { Id = FeedUserId, FirstName = "Jonas", LastName = "Jonaitis" });
+            MockEventPermission(false);
+
+            var posts = (await _wallService.SearchWallAsync(search, FeedUser(), 1, 10)).ToList();
+
+            Assert.That(posts.Select(p => p.WallId), Is.EquivalentTo(new[] { FollowedWallId }));
+        }
+
+        [Test]
+        public async Task Should_Not_Find_Hidden_Posts_By_Author_Name_In_Search_Results()
+        {
+            MockPostsForFollowedFeed(author: new ApplicationUser { Id = FeedUserId, FirstName = "Jonas", LastName = "Jonaitis" }, isPostHidden: true);
+            MockEventPermission(false);
+
+            var posts = (await _wallService.SearchWallAsync("Jonas", FeedUser(), 1, 10)).ToList();
+
+            Assert.That(posts, Is.Empty);
+        }
+
         [Test]
         public async Task Should_Not_Return_Event_Wall_Posts_In_Search_Results_When_User_Has_No_Event_Permission()
         {
@@ -1322,7 +1346,9 @@ namespace Shrooms.Tests.DomainService
             int eventOrganizationId = 2,
             DateTime? eventPostLastActivity = null,
             DateTime? eventEndDate = null,
-            string sharedEventId = null)
+            string sharedEventId = null,
+            ApplicationUser author = null,
+            bool isPostHidden = false)
         {
             var followedWallMember = new WallMember { Id = 1, UserId = FeedUserId, WallId = FollowedWallId };
             var eventWallMembers = isEventWallMember
@@ -1357,6 +1383,8 @@ namespace Shrooms.Tests.DomainService
                 WallId = FollowedWallId,
                 Wall = followedWall,
                 AuthorId = FeedUserId,
+                Author = author,
+                IsHidden = isPostHidden,
                 MessageBody = PostBody,
                 SharedEventId = sharedEventId,
                 LastActivity = DateTime.UtcNow,
@@ -1370,6 +1398,8 @@ namespace Shrooms.Tests.DomainService
                 WallId = EventWallId,
                 Wall = eventWall,
                 AuthorId = FeedUserId,
+                Author = author,
+                IsHidden = isPostHidden,
                 MessageBody = PostBody,
                 SharedEventId = sharedEventId,
                 LastActivity = eventPostLastActivity ?? DateTime.UtcNow.AddMinutes(-1),
