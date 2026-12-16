@@ -710,30 +710,27 @@ namespace Shrooms.Presentation.Api.Controllers
                 return StatusCode(404, new[] { string.Format(Resources.Common.DoesNotExist, Resources.Models.ApplicationUser.ApplicationUser.EntityName) });
             }
 
-            var identityChanged = user.FirstName != model.FirstName
-                || user.LastName != model.LastName
-                || !string.Equals(user.Email, model.Email, StringComparison.OrdinalIgnoreCase);
+            var isAdmin = await HasPermissionAsync(userOrg, AdministrationPermissions.ApplicationUser);
+            var emailEdited = !string.Equals(user.Email, model.Email, StringComparison.OrdinalIgnoreCase);
 
-            if (identityChanged && !await HasPermissionAsync(userOrg, AdministrationPermissions.ApplicationUser))
+            if ((user.FirstName != model.FirstName || user.LastName != model.LastName || emailEdited) && !isAdmin)
             {
                 return StatusCode(403);
             }
 
             var normalizedEmail = _userManager.NormalizeEmail(model.Email);
-            var emailChanged = user.NormalizedEmail != normalizedEmail;
 
-            // Sign-in looks users up by UserName and NormalizedEmail, so both follow Email; a non-address UserName such as "Admin" stays.
-            var syncUserName = user.UserName?.Contains('@') == true;
+            // Sign-in looks users up by UserName and NormalizedEmail. Only an admin's save moves them to Email, because users could
+            // once store any address there. A non-address UserName such as "Admin" stays.
+            var emailChanged = isAdmin && user.NormalizedEmail != normalizedEmail;
+            var syncUserName = isAdmin && user.UserName?.Contains('@') == true;
+            var userNameChanged = syncUserName && user.NormalizedUserName != normalizedEmail;
 
-            var emailTaken = await _applicationUserRepository
-                .Get(u => u.Id != user.Id && (u.Email == model.Email || u.NormalizedEmail == normalizedEmail))
-                .AnyAsync();
-
-            var userNameTaken = syncUserName && await _userManager.Users
+            // Soft-deleted users count: one restored by email must not share it with an active user.
+            if ((emailEdited || emailChanged || userNameChanged) && await _userManager.Users
                 .IgnoreQueryFilters()
-                .AnyAsync(u => u.Id != user.Id && u.NormalizedUserName == normalizedEmail);
-
-            if (emailTaken || userNameTaken)
+                .AnyAsync(u => u.Id != user.Id
+                    && (u.Email == model.Email || u.NormalizedEmail == normalizedEmail || (syncUserName && u.NormalizedUserName == normalizedEmail))))
             {
                 return BadRequest(new[] { string.Format(Resources.Models.ApplicationUser.ApplicationUser.EmailAlreadyExsists) });
             }
@@ -764,11 +761,19 @@ namespace Shrooms.Presentation.Api.Controllers
                 user.UserName = model.Email;
             }
 
-            await _userManager.UpdateNormalizedEmailAsync(user);
-            await _userManager.UpdateNormalizedUserNameAsync(user);
+            if (isAdmin)
+            {
+                await _userManager.UpdateNormalizedEmailAsync(user);
+                await _userManager.UpdateNormalizedUserNameAsync(user);
+            }
 
             if (emailChanged)
             {
+                // A Google or Microsoft login linked under the old address would still sign in; the new address links on its first sign-in.
+                await _userManager.RemoveExternalLoginsAsync(user);
+                user.GoogleEmail = null;
+                user.FacebookEmail = null;
+                user.MicrosoftEmail = null;
                 user.SecurityStamp = Guid.NewGuid().ToString("N");
             }
 

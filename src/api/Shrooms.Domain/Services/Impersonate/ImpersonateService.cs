@@ -43,6 +43,12 @@ namespace Shrooms.Domain.Services.Impersonate
                 new Claim(DataLayerConstants.ClaimOriginalUsername, principal.Identity.Name)
             };
 
+            var originalUserId = principal.FindFirstValue(ClaimTypes.NameIdentifier);
+            if (!string.IsNullOrEmpty(originalUserId))
+            {
+                extraClaims.Add(new Claim(DataLayerConstants.ClaimOriginalUserId, originalUserId));
+            }
+
             return (await _jwtTokenService.GenerateTokenAsync(targetUser, extraClaims)).Token;
         }
 
@@ -53,13 +59,18 @@ namespace Shrooms.Domain.Services.Impersonate
                 throw new ServiceException("Revert is only valid during an active impersonation session.");
             }
 
+            var originalUserId = principal.FindFirstValue(DataLayerConstants.ClaimOriginalUserId);
             var originalUserName = principal.FindFirstValue(DataLayerConstants.ClaimOriginalUsername);
-            if (string.IsNullOrEmpty(originalUserName))
+            if (string.IsNullOrEmpty(originalUserId) && string.IsNullOrEmpty(originalUserName))
             {
                 throw new ServiceException("Original username claim is missing from the impersonation token.");
             }
 
-            var originalUser = await _userManager.FindByNameAsync(originalUserName);
+            // The id survives a username change after the token was issued; tokens from before the id claim carry only the name.
+            var originalUser = string.IsNullOrEmpty(originalUserId)
+                ? await _userManager.FindByNameAsync(originalUserName)
+                : await _userManager.FindByIdAsync(originalUserId);
+
             if (originalUser == null)
             {
                 throw new ServiceException($"User '{originalUserName}' was not found.");
