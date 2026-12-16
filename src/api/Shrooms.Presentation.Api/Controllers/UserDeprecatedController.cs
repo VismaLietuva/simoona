@@ -710,12 +710,30 @@ namespace Shrooms.Presentation.Api.Controllers
                 return StatusCode(404, new[] { string.Format(Resources.Common.DoesNotExist, Resources.Models.ApplicationUser.ApplicationUser.EntityName) });
             }
 
-            if ((user.FirstName != model.FirstName || user.LastName != model.LastName) && !await HasPermissionAsync(userOrg, AdministrationPermissions.ApplicationUser))
+            var identityChanged = user.FirstName != model.FirstName
+                || user.LastName != model.LastName
+                || !string.Equals(user.Email, model.Email, StringComparison.OrdinalIgnoreCase);
+
+            if (identityChanged && !await HasPermissionAsync(userOrg, AdministrationPermissions.ApplicationUser))
             {
                 return StatusCode(403);
             }
 
-            if (await _applicationUserRepository.Get(u => u.Email == model.Email && u.Id != user.Id).AnyAsync())
+            var normalizedEmail = _userManager.NormalizeEmail(model.Email);
+            var emailChanged = user.NormalizedEmail != normalizedEmail;
+
+            // Sign-in looks users up by UserName and NormalizedEmail, so both follow Email; a non-address UserName such as "Admin" stays.
+            var syncUserName = user.UserName?.Contains('@') == true;
+
+            var emailTaken = await _applicationUserRepository
+                .Get(u => u.Id != user.Id && (u.Email == model.Email || u.NormalizedEmail == normalizedEmail))
+                .AnyAsync();
+
+            var userNameTaken = syncUserName && await _userManager.Users
+                .IgnoreQueryFilters()
+                .AnyAsync(u => u.Id != user.Id && u.NormalizedUserName == normalizedEmail);
+
+            if (emailTaken || userNameTaken)
             {
                 return BadRequest(new[] { string.Format(Resources.Models.ApplicationUser.ApplicationUser.EmailAlreadyExsists) });
             }
@@ -740,6 +758,20 @@ namespace Shrooms.Presentation.Api.Controllers
             }
 
             _mapper.Map(model, user);
+
+            if (syncUserName)
+            {
+                user.UserName = model.Email;
+            }
+
+            await _userManager.UpdateNormalizedEmailAsync(user);
+            await _userManager.UpdateNormalizedUserNameAsync(user);
+
+            if (emailChanged)
+            {
+                user.SecurityStamp = Guid.NewGuid().ToString("N");
+            }
+
             _applicationUserRepository.Update(user);
             await _unitOfWork.SaveAsync();
 
