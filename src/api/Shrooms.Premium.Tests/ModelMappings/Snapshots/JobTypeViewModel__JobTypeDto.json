@@ -1,0 +1,38 @@
+{
+  "source": "Shrooms.Presentation.WebViewModels.Models.Jobs.JobTypeViewModel, Shrooms.Presentation.WebViewModels",
+  "destination": "Shrooms.Contracts.DataTransferObjects.Models.Jobs.JobTypeDto, Shrooms.Contracts.DataTransferObjects",
+  "cases": {
+    "generated": {
+      "result": {
+        "Id": 1,
+        "Title": "s-Title",
+        "OrganizationId": 0,
+        "UserId": null
+      }
+    },
+    "generated onto an existing one": {
+      "result": {
+        "Id": 1,
+        "Title": "s-Title",
+        "OrganizationId": 75,
+        "UserId": "s-existing-UserId"
+      }
+    },
+    "empty": {
+      "result": {
+        "Id": 0,
+        "Title": null,
+        "OrganizationId": 0,
+        "UserId": null
+      }
+    },
+    "empty onto an existing one": {
+      "result": {
+        "Id": 0,
+        "Title": null,
+        "OrganizationId": 75,
+        "UserId": "s-existing-UserId"
+      }
+    }
+  }
+}

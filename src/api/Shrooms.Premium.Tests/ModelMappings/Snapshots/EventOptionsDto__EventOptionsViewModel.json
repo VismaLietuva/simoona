@@ -1,0 +1,84 @@
+{
+  "source": "Shrooms.Premium.DataTransferObjects.Models.Events.EventOptionsDto, Shrooms.Premium",
+  "destination": "Shrooms.Premium.Presentation.WebViewModels.Events.EventOptionsViewModel, Shrooms.Premium",
+  "cases": {
+    "generated": {
+      "result": {
+        "MaxOptions": 56,
+        "Options": [
+          {
+            "Id": 1,
+            "Option": "s-Option",
+            "Rule": 1
+          }
+        ],
+        "Questions": [
+          {
+            "Id": 1,
+            "Title": "s-Title",
+            "Order": 46,
+            "SelectType": "Multi",
+            "IsRequired": true,
+            "ShowIfOptionId": 88,
+            "Options": []
+          }
+        ],
+        "MyChosenOptions": [
+          86
+        ]
+      }
+    },
+    "generated onto an existing one": {
+      "result": {
+        "MaxOptions": 56,
+        "Options": [
+          {
+            "Id": 1,
+            "Option": "s-Option",
+            "Rule": 1
+          }
+        ],
+        "Questions": [
+          {
+            "Id": 1,
+            "Title": "s-Title",
+            "Order": 46,
+            "SelectType": "Multi",
+            "IsRequired": true,
+            "ShowIfOptionId": 88,
+            "Options": []
+          }
+        ],
+        "MyChosenOptions": [
+          86
+        ]
+      },
+      "navigations": {
+        "MyChosenOptions": "replaced",
+        "Options": "replaced",
+        "Questions": "replaced"
+      }
+    },
+    "empty": {
+      "result": {
+        "MaxOptions": 0,
+        "Options": [],
+        "Questions": [],
+        "MyChosenOptions": []
+      }
+    },
+    "empty onto an existing one": {
+      "result": {
+        "MaxOptions": 0,
+        "Options": [],
+        "Questions": [],
+        "MyChosenOptions": []
+      },
+      "navigations": {
+        "MyChosenOptions": "replaced",
+        "Options": "replaced",
+        "Questions": "replaced"
+      }
+    }
+  }
+}

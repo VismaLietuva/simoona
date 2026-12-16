@@ -1,0 +1,70 @@
+{
+  "source": "Shrooms.Contracts.DataTransferObjects.Employees.EmployeeDto, Shrooms.Contracts",
+  "destination": "Shrooms.Presentation.WebViewModels.Models.Employees.EmployeeViewModel, Shrooms.Presentation.WebViewModels",
+  "cases": {
+    "generated": {
+      "result": {
+        "Id": "s-Id",
+        "FirstName": "s-FirstName",
+        "LastName": "s-LastName",
+        "BirthDay": "2026-01-30T07:00:00Z",
+        "JobTitle": "s-JobTitle",
+        "PictureId": "s-PictureId",
+        "PhoneNumber": "s-PhoneNumber",
+        "WorkingHours": {
+          "StartTime": "15:11:00",
+          "EndTime": "04:50:00"
+        },
+        "BlacklistEndDate": "2026-01-18T09:00:00Z"
+      }
+    },
+    "generated onto an existing one": {
+      "result": {
+        "Id": "s-Id",
+        "FirstName": "s-FirstName",
+        "LastName": "s-LastName",
+        "BirthDay": "2026-01-30T07:00:00Z",
+        "JobTitle": "s-JobTitle",
+        "PictureId": "s-PictureId",
+        "PhoneNumber": "s-PhoneNumber",
+        "WorkingHours": {
+          "StartTime": "15:11:00",
+          "EndTime": "04:50:00"
+        },
+        "BlacklistEndDate": "2026-01-18T09:00:00Z"
+      },
+      "navigations": {
+        "WorkingHours": "kept"
+      }
+    },
+    "empty": {
+      "result": {
+        "Id": null,
+        "FirstName": null,
+        "LastName": null,
+        "BirthDay": null,
+        "JobTitle": null,
+        "PictureId": null,
+        "PhoneNumber": null,
+        "WorkingHours": null,
+        "BlacklistEndDate": null
+      }
+    },
+    "empty onto an existing one": {
+      "result": {
+        "Id": null,
+        "FirstName": null,
+        "LastName": null,
+        "BirthDay": null,
+        "JobTitle": null,
+        "PictureId": null,
+        "PhoneNumber": null,
+        "WorkingHours": null,
+        "BlacklistEndDate": null
+      },
+      "navigations": {
+        "WorkingHours": "cleared"
+      }
+    }
+  }
+}

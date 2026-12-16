@@ -1,0 +1,68 @@
+{
+  "source": "Shrooms.Presentation.WebViewModels.Models.Users.Kudos.AddKudosLogViewModel, Shrooms.Presentation.WebViewModels",
+  "destination": "Shrooms.Contracts.DataTransferObjects.Kudos.AddKudosLogDto, Shrooms.Contracts",
+  "cases": {
+    "generated": {
+      "result": {
+        "ReceivingUserIds": [
+          "s-ReceivingUserIds-item"
+        ],
+        "PointsTypeId": 14,
+        "MultiplyBy": 65,
+        "Comment": "s-Comment",
+        "PictureId": "s-PictureId",
+        "IsActive": true,
+        "ServiceRequestId": 43,
+        "OrganizationId": 0,
+        "UserId": null
+      }
+    },
+    "generated onto an existing one": {
+      "result": {
+        "ReceivingUserIds": [
+          "s-ReceivingUserIds-item"
+        ],
+        "PointsTypeId": 14,
+        "MultiplyBy": 65,
+        "Comment": "s-Comment",
+        "PictureId": "s-PictureId",
+        "IsActive": true,
+        "ServiceRequestId": 43,
+        "OrganizationId": 75,
+        "UserId": "s-existing-UserId"
+      },
+      "navigations": {
+        "ReceivingUserIds": "replaced"
+      }
+    },
+    "empty": {
+      "result": {
+        "ReceivingUserIds": [],
+        "PointsTypeId": 0,
+        "MultiplyBy": 0,
+        "Comment": null,
+        "PictureId": null,
+        "IsActive": false,
+        "ServiceRequestId": null,
+        "OrganizationId": 0,
+        "UserId": null
+      }
+    },
+    "empty onto an existing one": {
+      "result": {
+        "ReceivingUserIds": [],
+        "PointsTypeId": 0,
+        "MultiplyBy": 0,
+        "Comment": null,
+        "PictureId": null,
+        "IsActive": false,
+        "ServiceRequestId": null,
+        "OrganizationId": 75,
+        "UserId": "s-existing-UserId"
+      },
+      "navigations": {
+        "ReceivingUserIds": "replaced"
+      }
+    }
+  }
+}

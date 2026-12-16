@@ -1,0 +1,12 @@
+{
+  "source": "Shrooms.Contracts.DataTransferObjects.ApplicationUserMinimalDto, Shrooms.Contracts",
+  "destination": "System.String, System.Private.CoreLib",
+  "cases": {
+    "generated": {
+      "result": "s-Id"
+    },
+    "empty": {
+      "result": null
+    }
+  }
+}

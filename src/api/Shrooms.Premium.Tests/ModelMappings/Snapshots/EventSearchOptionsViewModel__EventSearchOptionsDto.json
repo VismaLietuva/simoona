@@ -1,0 +1,38 @@
+{
+  "source": "Shrooms.Premium.Presentation.WebViewModels.Events.EventSearchOptionsViewModel, Shrooms.Premium",
+  "destination": "Shrooms.Premium.DataTransferObjects.Models.Events.EventSearchOptionsDto, Shrooms.Premium",
+  "cases": {
+    "generated": {
+      "result": {
+        "SearchString": "s-SearchString",
+        "View": 1,
+        "Page": 49,
+        "PageSize": 86
+      }
+    },
+    "generated onto an existing one": {
+      "result": {
+        "SearchString": "s-SearchString",
+        "View": 1,
+        "Page": 49,
+        "PageSize": 86
+      }
+    },
+    "empty": {
+      "result": {
+        "SearchString": null,
+        "View": 0,
+        "Page": 1,
+        "PageSize": 10
+      }
+    },
+    "empty onto an existing one": {
+      "result": {
+        "SearchString": null,
+        "View": 0,
+        "Page": 1,
+        "PageSize": 10
+      }
+    }
+  }
+}

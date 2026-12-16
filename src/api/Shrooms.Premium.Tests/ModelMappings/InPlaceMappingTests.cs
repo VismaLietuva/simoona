@@ -94,7 +94,7 @@ namespace Shrooms.Premium.Tests.ModelMappings
         {
             yield return () => MappingSamples.Fill(map.SourceType);
             yield return () => MappingSamples.Empty(map.SourceType);
-            if (MapsterParityTests.HandWrittenSamples.TryGetValue((map.SourceType, map.DestinationType), out var handWritten))
+            if (HandWrittenSamples.All.TryGetValue((map.SourceType, map.DestinationType), out var handWritten))
             {
                 foreach (var sample in handWritten)
                 {

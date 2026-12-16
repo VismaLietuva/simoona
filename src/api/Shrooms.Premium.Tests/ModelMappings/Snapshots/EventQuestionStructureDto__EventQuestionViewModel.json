@@ -1,0 +1,186 @@
+{
+  "source": "Shrooms.Premium.DataTransferObjects.Models.Events.EventQuestionStructureDto, Shrooms.Premium",
+  "destination": "Shrooms.Premium.Presentation.WebViewModels.Events.EventQuestionViewModel, Shrooms.Premium",
+  "cases": {
+    "generated": {
+      "result": {
+        "Id": 1,
+        "ClientId": "s-ClientId",
+        "Title": "s-Title",
+        "Order": 46,
+        "SelectType": 1,
+        "IsRequired": true,
+        "ShowIf": {
+          "OptionId": 88,
+          "OptionClientId": "s-ShowIfOptionClientId"
+        },
+        "ShowIfOptionId": 88,
+        "Options": [
+          {
+            "Id": 1,
+            "ClientId": "s-ClientId",
+            "Name": "s-Name",
+            "Order": 46,
+            "Rule": 1
+          }
+        ]
+      }
+    },
+    "generated onto an existing one": {
+      "result": {
+        "Id": 1,
+        "ClientId": "s-ClientId",
+        "Title": "s-Title",
+        "Order": 46,
+        "SelectType": 1,
+        "IsRequired": true,
+        "ShowIf": {
+          "OptionId": 88,
+          "OptionClientId": "s-ShowIfOptionClientId"
+        },
+        "ShowIfOptionId": 88,
+        "Options": [
+          {
+            "Id": 1,
+            "ClientId": "s-ClientId",
+            "Name": "s-Name",
+            "Order": 46,
+            "Rule": 1
+          }
+        ]
+      },
+      "navigations": {
+        "Options": "replaced",
+        "ShowIf": "replaced"
+      }
+    },
+    "empty": {
+      "result": {
+        "Id": null,
+        "ClientId": null,
+        "Title": null,
+        "Order": 0,
+        "SelectType": 0,
+        "IsRequired": false,
+        "ShowIf": null,
+        "ShowIfOptionId": null,
+        "Options": []
+      }
+    },
+    "empty onto an existing one": {
+      "result": {
+        "Id": null,
+        "ClientId": null,
+        "Title": null,
+        "Order": 0,
+        "SelectType": 0,
+        "IsRequired": false,
+        "ShowIf": null,
+        "ShowIfOptionId": null,
+        "Options": []
+      },
+      "navigations": {
+        "Options": "replaced",
+        "ShowIf": "cleared"
+      }
+    },
+    "hand-written 1": {
+      "result": {
+        "Id": 1,
+        "ClientId": "s-ClientId",
+        "Title": "s-Title",
+        "Order": 46,
+        "SelectType": 1,
+        "IsRequired": true,
+        "ShowIf": {
+          "OptionId": null,
+          "OptionClientId": "s-ShowIfOptionClientId"
+        },
+        "ShowIfOptionId": null,
+        "Options": [
+          {
+            "Id": 1,
+            "ClientId": "s-ClientId",
+            "Name": "s-Name",
+            "Order": 46,
+            "Rule": 1
+          }
+        ]
+      }
+    },
+    "hand-written 1 onto an existing one": {
+      "result": {
+        "Id": 1,
+        "ClientId": "s-ClientId",
+        "Title": "s-Title",
+        "Order": 46,
+        "SelectType": 1,
+        "IsRequired": true,
+        "ShowIf": {
+          "OptionId": null,
+          "OptionClientId": "s-ShowIfOptionClientId"
+        },
+        "ShowIfOptionId": null,
+        "Options": [
+          {
+            "Id": 1,
+            "ClientId": "s-ClientId",
+            "Name": "s-Name",
+            "Order": 46,
+            "Rule": 1
+          }
+        ]
+      },
+      "navigations": {
+        "Options": "replaced",
+        "ShowIf": "replaced"
+      }
+    },
+    "hand-written 2": {
+      "result": {
+        "Id": 1,
+        "ClientId": "s-ClientId",
+        "Title": "s-Title",
+        "Order": 46,
+        "SelectType": 1,
+        "IsRequired": true,
+        "ShowIf": null,
+        "ShowIfOptionId": null,
+        "Options": [
+          {
+            "Id": 1,
+            "ClientId": "s-ClientId",
+            "Name": "s-Name",
+            "Order": 46,
+            "Rule": 1
+          }
+        ]
+      }
+    },
+    "hand-written 2 onto an existing one": {
+      "result": {
+        "Id": 1,
+        "ClientId": "s-ClientId",
+        "Title": "s-Title",
+        "Order": 46,
+        "SelectType": 1,
+        "IsRequired": true,
+        "ShowIf": null,
+        "ShowIfOptionId": null,
+        "Options": [
+          {
+            "Id": 1,
+            "ClientId": "s-ClientId",
+            "Name": "s-Name",
+            "Order": 46,
+            "Rule": 1
+          }
+        ]
+      },
+      "navigations": {
+        "Options": "replaced",
+        "ShowIf": "cleared"
+      }
+    }
+  }
+}

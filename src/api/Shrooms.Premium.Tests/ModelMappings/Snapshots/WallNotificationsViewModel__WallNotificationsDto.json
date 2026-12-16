@@ -1,0 +1,42 @@
+{
+  "source": "Shrooms.Presentation.WebViewModels.Models.User.WallNotificationsViewModel, Shrooms.Presentation.WebViewModels",
+  "destination": "Shrooms.Contracts.DataTransferObjects.Models.Users.WallNotificationsDto, Shrooms.Contracts.DataTransferObjects",
+  "cases": {
+    "generated": {
+      "result": {
+        "WallId": 47,
+        "WallName": "s-WallName",
+        "IsAppNotificationEnabled": true,
+        "IsEmailNotificationEnabled": true,
+        "IsMainWall": true
+      }
+    },
+    "generated onto an existing one": {
+      "result": {
+        "WallId": 47,
+        "WallName": "s-WallName",
+        "IsAppNotificationEnabled": true,
+        "IsEmailNotificationEnabled": true,
+        "IsMainWall": true
+      }
+    },
+    "empty": {
+      "result": {
+        "WallId": 0,
+        "WallName": null,
+        "IsAppNotificationEnabled": false,
+        "IsEmailNotificationEnabled": false,
+        "IsMainWall": false
+      }
+    },
+    "empty onto an existing one": {
+      "result": {
+        "WallId": 0,
+        "WallName": null,
+        "IsAppNotificationEnabled": false,
+        "IsEmailNotificationEnabled": false,
+        "IsMainWall": false
+      }
+    }
+  }
+}

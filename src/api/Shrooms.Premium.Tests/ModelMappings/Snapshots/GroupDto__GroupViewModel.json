@@ -1,0 +1,160 @@
+{
+  "source": "Shrooms.Premium.DataTransferObjects.Models.Groups.GroupDto, Shrooms.Premium",
+  "destination": "Shrooms.Premium.Presentation.WebViewModels.Groups.GroupViewModel, Shrooms.Premium",
+  "cases": {
+    "generated": {
+      "result": {
+        "Name": "s-Name",
+        "Description": "s-Description",
+        "PictureId": "s-PictureId",
+        "GroupTypeId": 40,
+        "GroupTypeName": "s-GroupTypeName",
+        "GroupType": {
+          "Name": "s-Name",
+          "SortOrder": 66,
+          "IsTemporary": true,
+          "HasGroupTag": true,
+          "CreationPolicy": 1,
+          "ApprovalQuestions": "s-ApprovalQuestions",
+          "KudosTypeId": 19,
+          "KudosTypeName": "s-KudosTypeName",
+          "KudosTypeValue": 63.0,
+          "AwardTemplate": "s-AwardTemplate",
+          "GroupCount": 48,
+          "Id": 1
+        },
+        "StartDate": "2026-02-02T16:00:00Z",
+        "EndDate": "2026-01-18T09:00:00Z",
+        "Status": 1,
+        "IsPending": true,
+        "CreatedBy": "s-CreatedBy",
+        "ApprovalAnswers": "s-ApprovalAnswers",
+        "IsExpired": true,
+        "Members": [
+          {
+            "MembershipId": 55,
+            "Id": "s-Id",
+            "FirstName": "s-FirstName",
+            "LastName": "s-LastName",
+            "FullName": "s-FirstName s-LastName",
+            "PictureId": "s-PictureId",
+            "Description": "s-Description",
+            "StartDate": "2026-02-02T16:00:00Z",
+            "EndDate": "2026-01-18T09:00:00Z"
+          }
+        ],
+        "References": [
+          {
+            "Id": 1,
+            "Url": "s-Url",
+            "Name": "s-Name",
+            "IsPubliclyVisible": true
+          }
+        ],
+        "Id": 1
+      }
+    },
+    "generated onto an existing one": {
+      "result": {
+        "Name": "s-Name",
+        "Description": "s-Description",
+        "PictureId": "s-PictureId",
+        "GroupTypeId": 40,
+        "GroupTypeName": "s-GroupTypeName",
+        "GroupType": {
+          "Name": "s-Name",
+          "SortOrder": 66,
+          "IsTemporary": true,
+          "HasGroupTag": true,
+          "CreationPolicy": 1,
+          "ApprovalQuestions": "s-ApprovalQuestions",
+          "KudosTypeId": 19,
+          "KudosTypeName": "s-KudosTypeName",
+          "KudosTypeValue": 63.0,
+          "AwardTemplate": "s-AwardTemplate",
+          "GroupCount": 48,
+          "Id": 1
+        },
+        "StartDate": "2026-02-02T16:00:00Z",
+        "EndDate": "2026-01-18T09:00:00Z",
+        "Status": 1,
+        "IsPending": true,
+        "CreatedBy": "s-CreatedBy",
+        "ApprovalAnswers": "s-ApprovalAnswers",
+        "IsExpired": true,
+        "Members": [
+          {
+            "MembershipId": 55,
+            "Id": "s-Id",
+            "FirstName": "s-FirstName",
+            "LastName": "s-LastName",
+            "FullName": "s-FirstName s-LastName",
+            "PictureId": "s-PictureId",
+            "Description": "s-Description",
+            "StartDate": "2026-02-02T16:00:00Z",
+            "EndDate": "2026-01-18T09:00:00Z"
+          }
+        ],
+        "References": [
+          {
+            "Id": 1,
+            "Url": "s-Url",
+            "Name": "s-Name",
+            "IsPubliclyVisible": true
+          }
+        ],
+        "Id": 1
+      },
+      "navigations": {
+        "GroupType": "kept",
+        "Members": "replaced",
+        "References": "replaced"
+      }
+    },
+    "empty": {
+      "result": {
+        "Name": null,
+        "Description": null,
+        "PictureId": null,
+        "GroupTypeId": 0,
+        "GroupTypeName": null,
+        "GroupType": null,
+        "StartDate": null,
+        "EndDate": null,
+        "Status": 0,
+        "IsPending": false,
+        "CreatedBy": null,
+        "ApprovalAnswers": null,
+        "IsExpired": false,
+        "Members": [],
+        "References": [],
+        "Id": 0
+      }
+    },
+    "empty onto an existing one": {
+      "result": {
+        "Name": null,
+        "Description": null,
+        "PictureId": null,
+        "GroupTypeId": 0,
+        "GroupTypeName": null,
+        "GroupType": null,
+        "StartDate": null,
+        "EndDate": null,
+        "Status": 0,
+        "IsPending": false,
+        "CreatedBy": null,
+        "ApprovalAnswers": null,
+        "IsExpired": false,
+        "Members": [],
+        "References": [],
+        "Id": 0
+      },
+      "navigations": {
+        "GroupType": "cleared",
+        "Members": "replaced",
+        "References": "replaced"
+      }
+    }
+  }
+}

@@ -1,0 +1,30 @@
+{
+  "source": "Shrooms.DataLayer.EntityModels.Models.QualificationLevel, Shrooms.DataLayer.EntityModels",
+  "destination": "Shrooms.Presentation.WebViewModels.Models.QualificationLevelAutoCompleteViewModel, Shrooms.Presentation.WebViewModels",
+  "cases": {
+    "generated": {
+      "result": {
+        "Name": "s-Name",
+        "Id": 1
+      }
+    },
+    "generated onto an existing one": {
+      "result": {
+        "Name": "s-Name",
+        "Id": 1
+      }
+    },
+    "empty": {
+      "result": {
+        "Name": null,
+        "Id": 0
+      }
+    },
+    "empty onto an existing one": {
+      "result": {
+        "Name": null,
+        "Id": 0
+      }
+    }
+  }
+}

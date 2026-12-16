@@ -1,0 +1,296 @@
+{
+  "source": "Shrooms.DataLayer.EntityModels.Models.Room, Shrooms.DataLayer.EntityModels",
+  "destination": "Shrooms.Presentation.WebViewModels.Models.RoomViewModel, Shrooms.Presentation.WebViewModels",
+  "cases": {
+    "generated": {
+      "result": {
+        "Name": "s-Name",
+        "Number": "s-Number",
+        "Coordinates": "s-Coordinates",
+        "FloorId": 11,
+        "Floor": {
+          "Name": "s-Name",
+          "Map": null,
+          "PostedMapPicture": null,
+          "OfficeId": 17,
+          "Office": {
+            "IsDefault": true,
+            "Name": "s-Name",
+            "Address": null,
+            "Floors": [],
+            "FloorsCount": 0,
+            "RoomsCount": 0,
+            "ApplicationUsersCount": 0,
+            "Id": 1
+          },
+          "Rooms": [],
+          "PictureId": "s-PictureId",
+          "RoomsCount": 0,
+          "OrganizationName": "s-Name",
+          "ApplicationUsersCount": 0,
+          "Id": 1
+        },
+        "ApplicationUsers": [
+          {
+            "Id": "s-Id",
+            "FirstName": "s-FirstName",
+            "LastName": "s-LastName",
+            "UserName": "s-UserName",
+            "Email": "s-Email",
+            "JobTitle": null,
+            "Skills": [],
+            "Bio": "s-Bio",
+            "EmploymentDate": "2026-01-01T20:00:00Z",
+            "IsAbsent": true,
+            "AbsentComment": "s-AbsentComment",
+            "RoomId": 20,
+            "Room": null,
+            "PictureId": "s-PictureId",
+            "Organization": null,
+            "OrganizationId": 38,
+            "TotalKudos": 28.0,
+            "SecurityStamp": "s-SecurityStamp",
+            "PostedUserPhoto": null,
+            "Map": null,
+            "QualificationLevelId": 4,
+            "QualificationLevel": null,
+            "QualificationLevelName": null,
+            "Roles": null,
+            "FullName": "s-FirstName s-LastName",
+            "IsAdmin": false,
+            "IsNewUser": false,
+            "HasRoom": true
+          }
+        ],
+        "Office": {
+          "IsDefault": true,
+          "Name": "s-Name",
+          "Address": null,
+          "Floors": [],
+          "FloorsCount": 0,
+          "RoomsCount": 0,
+          "ApplicationUsersCount": 0,
+          "Id": 1
+        },
+        "ApplicationUsersCount": 1,
+        "RoomTypeId": 8,
+        "RoomType": {
+          "PostedIcon": null,
+          "Name": "s-Name",
+          "IconId": "s-IconId",
+          "Color": "s-Color",
+          "IsWorkingRoom": true,
+          "Id": 1
+        },
+        "Id": 1
+      }
+    },
+    "generated onto an existing one": {
+      "result": {
+        "Name": "s-Name",
+        "Number": "s-Number",
+        "Coordinates": "s-Coordinates",
+        "FloorId": 11,
+        "Floor": {
+          "Name": "s-Name",
+          "Map": "s-existing-Map",
+          "PostedMapPicture": null,
+          "OfficeId": 17,
+          "Office": {
+            "IsDefault": true,
+            "Name": "s-Name",
+            "Address": null,
+            "Floors": [],
+            "FloorsCount": 0,
+            "RoomsCount": 50,
+            "ApplicationUsersCount": 16,
+            "Id": 1
+          },
+          "Rooms": [],
+          "PictureId": "s-PictureId",
+          "RoomsCount": 0,
+          "OrganizationName": "s-Name",
+          "ApplicationUsersCount": 16,
+          "Id": 1
+        },
+        "ApplicationUsers": [
+          {
+            "Id": "s-Id",
+            "FirstName": "s-FirstName",
+            "LastName": "s-LastName",
+            "UserName": "s-UserName",
+            "Email": "s-Email",
+            "JobTitle": null,
+            "Skills": [],
+            "Bio": "s-Bio",
+            "EmploymentDate": "2026-01-01T20:00:00Z",
+            "IsAbsent": true,
+            "AbsentComment": "s-AbsentComment",
+            "RoomId": 20,
+            "Room": null,
+            "PictureId": "s-PictureId",
+            "Organization": null,
+            "OrganizationId": 38,
+            "TotalKudos": 28.0,
+            "SecurityStamp": "s-SecurityStamp",
+            "PostedUserPhoto": null,
+            "Map": null,
+            "QualificationLevelId": 4,
+            "QualificationLevel": null,
+            "QualificationLevelName": null,
+            "Roles": null,
+            "FullName": "s-FirstName s-LastName",
+            "IsAdmin": false,
+            "IsNewUser": false,
+            "HasRoom": true
+          }
+        ],
+        "Office": {
+          "IsDefault": true,
+          "Name": "s-Name",
+          "Address": null,
+          "Floors": [],
+          "FloorsCount": 0,
+          "RoomsCount": 50,
+          "ApplicationUsersCount": 16,
+          "Id": 1
+        },
+        "ApplicationUsersCount": 1,
+        "RoomTypeId": 8,
+        "RoomType": {
+          "PostedIcon": null,
+          "Name": "s-Name",
+          "IconId": "s-IconId",
+          "Color": "s-Color",
+          "IsWorkingRoom": true,
+          "Id": 1
+        },
+        "Id": 1
+      },
+      "navigations": {
+        "ApplicationUsers": "replaced",
+        "Floor": "kept",
+        "Office": "replaced",
+        "RoomType": "kept"
+      }
+    },
+    "empty": {
+      "result": {
+        "Name": null,
+        "Number": null,
+        "Coordinates": null,
+        "FloorId": 0,
+        "Floor": null,
+        "ApplicationUsers": [],
+        "Office": null,
+        "ApplicationUsersCount": 0,
+        "RoomTypeId": null,
+        "RoomType": null,
+        "Id": 0
+      }
+    },
+    "empty onto an existing one": {
+      "result": {
+        "Name": null,
+        "Number": null,
+        "Coordinates": null,
+        "FloorId": 0,
+        "Floor": null,
+        "ApplicationUsers": [],
+        "Office": null,
+        "ApplicationUsersCount": 0,
+        "RoomTypeId": null,
+        "RoomType": null,
+        "Id": 0
+      },
+      "navigations": {
+        "ApplicationUsers": "replaced",
+        "Floor": "cleared",
+        "Office": "cleared",
+        "RoomType": "cleared"
+      }
+    },
+    "cyclic": {
+      "result": {
+        "Name": "s-Name",
+        "Number": "s-Number",
+        "Coordinates": "s-Coordinates",
+        "FloorId": 11,
+        "Floor": {
+          "Name": "s-Name",
+          "Map": null,
+          "PostedMapPicture": null,
+          "OfficeId": 17,
+          "Office": {
+            "IsDefault": true,
+            "Name": "s-Name",
+            "Address": null,
+            "Floors": [],
+            "FloorsCount": 0,
+            "RoomsCount": 0,
+            "ApplicationUsersCount": 0,
+            "Id": 1
+          },
+          "Rooms": [],
+          "PictureId": "s-PictureId",
+          "RoomsCount": 1,
+          "OrganizationName": "s-Name",
+          "ApplicationUsersCount": 0,
+          "Id": 1
+        },
+        "ApplicationUsers": [
+          {
+            "Id": "s-Id",
+            "FirstName": "s-FirstName",
+            "LastName": "s-LastName",
+            "UserName": "s-UserName",
+            "Email": "s-Email",
+            "JobTitle": null,
+            "Skills": [],
+            "Bio": "s-Bio",
+            "EmploymentDate": "2026-01-01T20:00:00Z",
+            "IsAbsent": true,
+            "AbsentComment": "s-AbsentComment",
+            "RoomId": 20,
+            "PictureId": "s-PictureId",
+            "Organization": null,
+            "OrganizationId": 38,
+            "TotalKudos": 28.0,
+            "SecurityStamp": "s-SecurityStamp",
+            "PostedUserPhoto": null,
+            "Map": null,
+            "QualificationLevelId": 4,
+            "QualificationLevel": null,
+            "QualificationLevelName": null,
+            "Roles": null,
+            "FullName": "s-FirstName s-LastName",
+            "IsAdmin": false,
+            "IsNewUser": false,
+            "HasRoom": true
+          }
+        ],
+        "Office": {
+          "IsDefault": true,
+          "Name": "s-Name",
+          "Address": null,
+          "Floors": [],
+          "FloorsCount": 0,
+          "RoomsCount": 0,
+          "ApplicationUsersCount": 0,
+          "Id": 1
+        },
+        "ApplicationUsersCount": 1,
+        "RoomTypeId": 8,
+        "RoomType": {
+          "PostedIcon": null,
+          "Name": "s-Name",
+          "IconId": "s-IconId",
+          "Color": "s-Color",
+          "IsWorkingRoom": true,
+          "Id": 1
+        },
+        "Id": 1
+      }
+    }
+  }
+}

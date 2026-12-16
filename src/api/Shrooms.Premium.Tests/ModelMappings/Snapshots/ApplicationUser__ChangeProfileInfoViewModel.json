@@ -1,0 +1,264 @@
+{
+  "source": "Shrooms.DataLayer.EntityModels.Models.ApplicationUser, Shrooms.DataLayer.EntityModels",
+  "destination": "Shrooms.Presentation.WebViewModels.Models.ChangeProfile.ChangeProfileInfoViewModel, Shrooms.Presentation.WebViewModels",
+  "cases": {
+    "generated": {
+      "result": {
+        "FirstName": "s-FirstName",
+        "LastName": "s-LastName",
+        "Email": "s-Email",
+        "EmailConfirmed": true,
+        "JobTitle": "s-Title",
+        "Skills": "System.Collections.Generic.List`1[Shrooms.DataLayer.EntityModels.Models.Skill]",
+        "Bio": "s-Bio",
+        "EmploymentDate": "2026-01-01T20:00:00Z",
+        "QualificationLevelId": 4,
+        "QualificationLevel": {
+          "Name": "s-Name",
+          "SortOrder": 66,
+          "ApplicationUsers": [],
+          "OrganizationId": 38,
+          "Organization": {
+            "Name": "s-Name",
+            "ShortName": "s-ShortName",
+            "HostName": "s-HostName",
+            "HasRestrictedAccess": true,
+            "ShroomsModules": null,
+            "WelcomeEmail": "s-WelcomeEmail",
+            "RequiresUserConfirmation": true,
+            "CalendarId": "s-CalendarId",
+            "TimeZone": "s-TimeZone",
+            "CultureCode": "s-CultureCode",
+            "BookAppAuthorizationGuid": "s-BookAppAuthorizationGuid",
+            "AuthenticationProviders": "s-AuthenticationProviders",
+            "KudosYearlyMultipliers": "s-KudosYearlyMultipliers",
+            "VacationOrderPrefix": "s-VacationOrderPrefix",
+            "VacationOrderStartNumber": 38,
+            "VacationOrderLetterhead": "s-VacationOrderLetterhead",
+            "VacationOrderCity": "s-VacationOrderCity",
+            "VacationOrderSignature": "s-VacationOrderSignature",
+            "IsDeleted": true,
+            "Id": 1,
+            "Created": "2026-02-08T10:00:00Z",
+            "CreatedBy": "s-CreatedBy",
+            "Modified": "2026-01-03T23:00:00Z",
+            "ModifiedBy": "s-ModifiedBy"
+          },
+          "Id": 1,
+          "Created": "2026-02-08T10:00:00Z",
+          "CreatedBy": "s-CreatedBy",
+          "Modified": "2026-01-03T23:00:00Z",
+          "ModifiedBy": "s-ModifiedBy"
+        },
+        "IsAbsent": true,
+        "AbsentComment": "s-AbsentComment",
+        "PictureId": "s-PictureId",
+        "Organization": {
+          "Name": "s-Name",
+          "ShortName": "s-ShortName",
+          "Id": 1
+        },
+        "OrganizationId": 38,
+        "PhoneNumber": "s-PhoneNumber",
+        "Birthday": "2026-01-30T07:00:00Z",
+        "WorkingHours": {
+          "StartTime": "15:11:00",
+          "EndTime": "04:50:00",
+          "LunchStart": "09:52:00",
+          "LunchEnd": "16:07:00",
+          "FullTime": true,
+          "PartTimeHours": 95
+        },
+        "Roles": null,
+        "Certificates": [
+          {
+            "ApplicationUsers": null,
+            "Name": "s-Name",
+            "Value": "s-Value",
+            "SortOrder": "s-SortOrder",
+            "AbstractClassifierType": null,
+            "OrganizationName": null,
+            "ParentName": null,
+            "ParentId": 55,
+            "OrganizationId": 38,
+            "Parent": null,
+            "Children": [],
+            "Id": 1
+          }
+        ],
+        "Id": "s-Id"
+      }
+    },
+    "generated onto an existing one": {
+      "result": {
+        "FirstName": "s-FirstName",
+        "LastName": "s-LastName",
+        "Email": "s-Email",
+        "EmailConfirmed": true,
+        "JobTitle": "s-Title",
+        "Skills": "System.Collections.Generic.List`1[Shrooms.DataLayer.EntityModels.Models.Skill]",
+        "Bio": "s-Bio",
+        "EmploymentDate": "2026-01-01T20:00:00Z",
+        "QualificationLevelId": 4,
+        "QualificationLevel": {
+          "Name": "s-Name",
+          "SortOrder": 66,
+          "ApplicationUsers": [],
+          "OrganizationId": 38,
+          "Organization": {
+            "Name": "s-Name",
+            "ShortName": "s-ShortName",
+            "HostName": "s-HostName",
+            "HasRestrictedAccess": true,
+            "ShroomsModules": null,
+            "WelcomeEmail": "s-WelcomeEmail",
+            "RequiresUserConfirmation": true,
+            "CalendarId": "s-CalendarId",
+            "TimeZone": "s-TimeZone",
+            "CultureCode": "s-CultureCode",
+            "BookAppAuthorizationGuid": "s-BookAppAuthorizationGuid",
+            "AuthenticationProviders": "s-AuthenticationProviders",
+            "KudosYearlyMultipliers": "s-KudosYearlyMultipliers",
+            "VacationOrderPrefix": "s-VacationOrderPrefix",
+            "VacationOrderStartNumber": 38,
+            "VacationOrderLetterhead": "s-VacationOrderLetterhead",
+            "VacationOrderCity": "s-VacationOrderCity",
+            "VacationOrderSignature": "s-VacationOrderSignature",
+            "IsDeleted": true,
+            "Id": 1,
+            "Created": "2026-02-08T10:00:00Z",
+            "CreatedBy": "s-CreatedBy",
+            "Modified": "2026-01-03T23:00:00Z",
+            "ModifiedBy": "s-ModifiedBy"
+          },
+          "Id": 1,
+          "Created": "2026-02-08T10:00:00Z",
+          "CreatedBy": "s-CreatedBy",
+          "Modified": "2026-01-03T23:00:00Z",
+          "ModifiedBy": "s-ModifiedBy"
+        },
+        "IsAbsent": true,
+        "AbsentComment": "s-AbsentComment",
+        "PictureId": "s-PictureId",
+        "Organization": {
+          "Name": "s-Name",
+          "ShortName": "s-ShortName",
+          "Id": 1
+        },
+        "OrganizationId": 38,
+        "PhoneNumber": "s-PhoneNumber",
+        "Birthday": "2026-01-30T07:00:00Z",
+        "WorkingHours": {
+          "StartTime": "15:11:00",
+          "EndTime": "04:50:00",
+          "LunchStart": "09:52:00",
+          "LunchEnd": "16:07:00",
+          "FullTime": true,
+          "PartTimeHours": 95
+        },
+        "Roles": [
+          {
+            "Name": "s-existing-Name",
+            "Id": "s-existing-Id",
+            "OrganizationId": 75,
+            "DisplayName": "s-existing-Name"
+          }
+        ],
+        "Certificates": [
+          {
+            "ApplicationUsers": null,
+            "Name": "s-Name",
+            "Value": "s-Value",
+            "SortOrder": "s-SortOrder",
+            "AbstractClassifierType": null,
+            "OrganizationName": null,
+            "ParentName": null,
+            "ParentId": 55,
+            "OrganizationId": 38,
+            "Parent": null,
+            "Children": [],
+            "Id": 1
+          }
+        ],
+        "Id": "s-Id"
+      },
+      "navigations": {
+        "Certificates": "replaced",
+        "Organization": "kept",
+        "QualificationLevel": "replaced",
+        "Roles": "kept with its items",
+        "WorkingHours": "kept"
+      }
+    },
+    "empty": {
+      "result": {
+        "FirstName": null,
+        "LastName": null,
+        "Email": null,
+        "EmailConfirmed": false,
+        "JobTitle": null,
+        "Skills": null,
+        "Bio": null,
+        "EmploymentDate": null,
+        "QualificationLevelId": null,
+        "QualificationLevel": null,
+        "IsAbsent": false,
+        "AbsentComment": null,
+        "PictureId": null,
+        "Organization": null,
+        "OrganizationId": 0,
+        "PhoneNumber": null,
+        "Birthday": null,
+        "WorkingHours": null,
+        "Roles": null,
+        "Certificates": [],
+        "Id": null
+      },
+      "noise": [
+        "Id"
+      ]
+    },
+    "empty onto an existing one": {
+      "result": {
+        "FirstName": null,
+        "LastName": null,
+        "Email": null,
+        "EmailConfirmed": false,
+        "JobTitle": null,
+        "Skills": null,
+        "Bio": null,
+        "EmploymentDate": null,
+        "QualificationLevelId": null,
+        "QualificationLevel": null,
+        "IsAbsent": false,
+        "AbsentComment": null,
+        "PictureId": null,
+        "Organization": null,
+        "OrganizationId": 0,
+        "PhoneNumber": null,
+        "Birthday": null,
+        "WorkingHours": null,
+        "Roles": [
+          {
+            "Name": "s-existing-Name",
+            "Id": "s-existing-Id",
+            "OrganizationId": 75,
+            "DisplayName": "s-existing-Name"
+          }
+        ],
+        "Certificates": [],
+        "Id": null
+      },
+      "noise": [
+        "Id"
+      ],
+      "navigations": {
+        "Certificates": "replaced",
+        "Organization": "cleared",
+        "QualificationLevel": "cleared",
+        "Roles": "kept with its items",
+        "WorkingHours": "cleared"
+      }
+    }
+  }
+}

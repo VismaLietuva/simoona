@@ -1,0 +1,108 @@
+{
+  "source": "Shrooms.DataLayer.EntityModels.Models.ApplicationUser, Shrooms.DataLayer.EntityModels",
+  "destination": "Shrooms.Presentation.WebViewModels.Models.ChangeProfile.ChangeProfileOfficeViewModel, Shrooms.Presentation.WebViewModels",
+  "cases": {
+    "generated": {
+      "result": {
+        "RoomId": 20,
+        "Room": {
+          "Name": "s-Name",
+          "Number": "s-Number",
+          "Coordinates": "s-Coordinates",
+          "FloorId": 11,
+          "Floor": {
+            "Name": "s-Name",
+            "Map": null,
+            "PostedMapPicture": null,
+            "OfficeId": 17,
+            "Office": null,
+            "Rooms": [],
+            "PictureId": "s-PictureId",
+            "RoomsCount": 0,
+            "OrganizationName": null,
+            "ApplicationUsersCount": 0,
+            "Id": 1
+          },
+          "ApplicationUsers": [],
+          "Office": null,
+          "ApplicationUsersCount": 0,
+          "RoomTypeId": 8,
+          "RoomType": {
+            "PostedIcon": null,
+            "Name": "s-Name",
+            "IconId": "s-IconId",
+            "Color": "s-Color",
+            "IsWorkingRoom": true,
+            "Id": 1
+          },
+          "Id": 1
+        },
+        "Id": "s-Id"
+      }
+    },
+    "generated onto an existing one": {
+      "result": {
+        "RoomId": 20,
+        "Room": {
+          "Name": "s-Name",
+          "Number": "s-Number",
+          "Coordinates": "s-Coordinates",
+          "FloorId": 11,
+          "Floor": {
+            "Name": "s-Name",
+            "Map": "s-existing-Map",
+            "PostedMapPicture": null,
+            "OfficeId": 17,
+            "Office": null,
+            "Rooms": [],
+            "PictureId": "s-PictureId",
+            "RoomsCount": 0,
+            "OrganizationName": null,
+            "ApplicationUsersCount": 16,
+            "Id": 1
+          },
+          "ApplicationUsers": [],
+          "Office": null,
+          "ApplicationUsersCount": 0,
+          "RoomTypeId": 8,
+          "RoomType": {
+            "PostedIcon": null,
+            "Name": "s-Name",
+            "IconId": "s-IconId",
+            "Color": "s-Color",
+            "IsWorkingRoom": true,
+            "Id": 1
+          },
+          "Id": 1
+        },
+        "Id": "s-Id"
+      },
+      "navigations": {
+        "Room": "kept"
+      }
+    },
+    "empty": {
+      "result": {
+        "RoomId": null,
+        "Room": null,
+        "Id": null
+      },
+      "noise": [
+        "Id"
+      ]
+    },
+    "empty onto an existing one": {
+      "result": {
+        "RoomId": null,
+        "Room": null,
+        "Id": null
+      },
+      "noise": [
+        "Id"
+      ],
+      "navigations": {
+        "Room": "cleared"
+      }
+    }
+  }
+}

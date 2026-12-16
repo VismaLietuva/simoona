@@ -1,0 +1,38 @@
+{
+  "source": "Shrooms.Premium.DataTransferObjects.Models.Books.BookDetails.BookQuantityByOfficeDto, Shrooms.Premium",
+  "destination": "Shrooms.Premium.Presentation.WebViewModels.Book.BookDetails.BookQuantityByOfficeViewModel, Shrooms.Premium",
+  "cases": {
+    "generated": {
+      "result": {
+        "OfficeId": 17,
+        "OfficeName": "s-OfficeName",
+        "BookQuantity": 16,
+        "AvailableCount": 64
+      }
+    },
+    "generated onto an existing one": {
+      "result": {
+        "OfficeId": 17,
+        "OfficeName": "s-OfficeName",
+        "BookQuantity": 16,
+        "AvailableCount": 64
+      }
+    },
+    "empty": {
+      "result": {
+        "OfficeId": 0,
+        "OfficeName": null,
+        "BookQuantity": 0,
+        "AvailableCount": 0
+      }
+    },
+    "empty onto an existing one": {
+      "result": {
+        "OfficeId": 0,
+        "OfficeName": null,
+        "BookQuantity": 0,
+        "AvailableCount": 0
+      }
+    }
+  }
+}

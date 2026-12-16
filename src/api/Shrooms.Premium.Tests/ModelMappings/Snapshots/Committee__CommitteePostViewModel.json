@@ -1,0 +1,128 @@
+{
+  "source": "Shrooms.DataLayer.EntityModels.Models.Committee.Committee, Shrooms.DataLayer.EntityModels",
+  "destination": "Shrooms.Premium.Presentation.WebViewModels.Committees.CommitteePostViewModel, Shrooms.Premium",
+  "cases": {
+    "generated": {
+      "result": {
+        "Name": "s-Name",
+        "Description": "s-Description",
+        "PictureId": "s-PictureId",
+        "Website": "s-Website",
+        "IsKudosCommittee": true,
+        "Members": [
+          {
+            "Id": "s-Id",
+            "FirstName": "s-FirstName",
+            "LastName": "s-LastName",
+            "FullName": "s-FirstName s-LastName",
+            "Email": "s-Email",
+            "PictureId": "s-PictureId",
+            "JobPosition": null
+          }
+        ],
+        "Leads": [
+          {
+            "Id": "s-Id",
+            "FirstName": "s-FirstName",
+            "LastName": "s-LastName",
+            "FullName": "s-FirstName s-LastName",
+            "Email": "s-Email",
+            "PictureId": "s-PictureId",
+            "JobPosition": null
+          }
+        ],
+        "Delegates": [
+          {
+            "Id": "s-Id",
+            "FirstName": "s-FirstName",
+            "LastName": "s-LastName",
+            "FullName": "s-FirstName s-LastName",
+            "Email": "s-Email",
+            "PictureId": "s-PictureId",
+            "JobPosition": null
+          }
+        ],
+        "Id": 1
+      }
+    },
+    "generated onto an existing one": {
+      "result": {
+        "Name": "s-Name",
+        "Description": "s-Description",
+        "PictureId": "s-PictureId",
+        "Website": "s-Website",
+        "IsKudosCommittee": true,
+        "Members": [
+          {
+            "Id": "s-Id",
+            "FirstName": "s-FirstName",
+            "LastName": "s-LastName",
+            "FullName": "s-FirstName s-LastName",
+            "Email": "s-Email",
+            "PictureId": "s-PictureId",
+            "JobPosition": null
+          }
+        ],
+        "Leads": [
+          {
+            "Id": "s-Id",
+            "FirstName": "s-FirstName",
+            "LastName": "s-LastName",
+            "FullName": "s-FirstName s-LastName",
+            "Email": "s-Email",
+            "PictureId": "s-PictureId",
+            "JobPosition": null
+          }
+        ],
+        "Delegates": [
+          {
+            "Id": "s-Id",
+            "FirstName": "s-FirstName",
+            "LastName": "s-LastName",
+            "FullName": "s-FirstName s-LastName",
+            "Email": "s-Email",
+            "PictureId": "s-PictureId",
+            "JobPosition": null
+          }
+        ],
+        "Id": 1
+      },
+      "navigations": {
+        "Delegates": "replaced",
+        "Leads": "replaced",
+        "Members": "replaced"
+      }
+    },
+    "empty": {
+      "result": {
+        "Name": null,
+        "Description": null,
+        "PictureId": null,
+        "Website": null,
+        "IsKudosCommittee": false,
+        "Members": [],
+        "Leads": [],
+        "Delegates": [],
+        "Id": 0
+      }
+    },
+    "empty onto an existing one": {
+      "result": {
+        "Name": null,
+        "Description": null,
+        "PictureId": null,
+        "Website": null,
+        "IsKudosCommittee": false,
+        "Members": [],
+        "Leads": [],
+        "Delegates": [],
+        "Id": 0
+      },
+      "navigations": {
+        "Delegates": "replaced",
+        "Leads": "replaced",
+        "Members": "replaced"
+      }
+    }
+  }
+}

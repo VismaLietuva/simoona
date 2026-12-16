@@ -1,0 +1,64 @@
+{
+  "source": "Shrooms.Premium.Presentation.WebViewModels.Lotteries.CreateLotteryViewModel, Shrooms.Premium",
+  "destination": "Shrooms.Premium.DataTransferObjects.Models.Lotteries.LotteryDto, Shrooms.Premium",
+  "cases": {
+    "generated": {
+      "result": {
+        "Id": 0,
+        "Status": 2,
+        "Title": "s-Title",
+        "Description": "s-Description",
+        "EndDate": "2026-01-18T09:00:00Z",
+        "EntryFee": 54,
+        "Images": [
+          "s-Images-item"
+        ],
+        "GiftedTicketLimit": 62
+      }
+    },
+    "generated onto an existing one": {
+      "result": {
+        "Id": 38,
+        "Status": 2,
+        "Title": "s-Title",
+        "Description": "s-Description",
+        "EndDate": "2026-01-18T09:00:00Z",
+        "EntryFee": 54,
+        "Images": [
+          "s-Images-item"
+        ],
+        "GiftedTicketLimit": 62
+      },
+      "navigations": {
+        "Images": "replaced"
+      }
+    },
+    "empty": {
+      "result": {
+        "Id": 0,
+        "Status": 0,
+        "Title": null,
+        "Description": null,
+        "EndDate": "0001-01-01T00:00:00Z",
+        "EntryFee": 0,
+        "Images": [],
+        "GiftedTicketLimit": 0
+      }
+    },
+    "empty onto an existing one": {
+      "result": {
+        "Id": 38,
+        "Status": 0,
+        "Title": null,
+        "Description": null,
+        "EndDate": "0001-01-01T00:00:00Z",
+        "EntryFee": 0,
+        "Images": [],
+        "GiftedTicketLimit": 0
+      },
+      "navigations": {
+        "Images": "replaced"
+      }
+    }
+  }
+}

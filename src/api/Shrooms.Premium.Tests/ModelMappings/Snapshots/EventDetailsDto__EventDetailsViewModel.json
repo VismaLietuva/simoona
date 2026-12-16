@@ -1,0 +1,238 @@
+{
+  "source": "Shrooms.Premium.DataTransferObjects.Models.Events.EventDetailsDto, Shrooms.Premium",
+  "destination": "Shrooms.Premium.Presentation.WebViewModels.Events.EventDetailsViewModel, Shrooms.Premium",
+  "cases": {
+    "generated": {
+      "result": {
+        "Id": "000002bd-0000-0000-0000-000000000000",
+        "Name": "s-Name",
+        "ImageName": "s-ImageName",
+        "StartDate": "2026-02-02T16:00:00Z",
+        "EndDate": "2026-01-18T09:00:00Z",
+        "RegistrationDeadlineDate": "2026-01-05T09:00:00Z",
+        "AllowMaybeGoing": true,
+        "AllowNotGoing": true,
+        "OfficesName": [
+          "s-OfficeNames-item"
+        ],
+        "IsForAllOffices": true,
+        "IsPinned": true,
+        "Location": "s-Location",
+        "Description": "s-Description",
+        "MaxVirtualParticipants": 25,
+        "MaxParticipants": 6,
+        "MaxOptions": 56,
+        "HostUserFullName": "s-HostUserFullName",
+        "HostUserId": "s-HostUserId",
+        "HostUserImageName": "s-HostUserImageName",
+        "IsFull": true,
+        "ParticipatingStatus": 1,
+        "WallId": 47,
+        "Comments": null,
+        "Options": [
+          {
+            "Id": 1,
+            "Name": "s-Name",
+            "Participants": []
+          }
+        ],
+        "Participants": [
+          {
+            "Id": 1,
+            "UserId": "s-UserId",
+            "FullName": "s-FullName",
+            "ImageName": "s-ImageName",
+            "AttendStatus": 74,
+            "AttendComment": "s-AttendComment"
+          }
+        ],
+        "Questions": [
+          {
+            "Id": 1,
+            "Title": "s-Title",
+            "Order": 46,
+            "SelectType": "Multi",
+            "IsRequired": true,
+            "ShowIfOptionId": 88,
+            "Options": []
+          }
+        ],
+        "MyChosenOptions": [
+          86
+        ],
+        "GoingCount": 7,
+        "VirtuallyGoingCount": 57,
+        "MaybeGoingCount": 5,
+        "NotGoingCount": 90
+      }
+    },
+    "generated onto an existing one": {
+      "result": {
+        "Id": "000002bd-0000-0000-0000-000000000000",
+        "Name": "s-Name",
+        "ImageName": "s-ImageName",
+        "StartDate": "2026-02-02T16:00:00Z",
+        "EndDate": "2026-01-18T09:00:00Z",
+        "RegistrationDeadlineDate": "2026-01-05T09:00:00Z",
+        "AllowMaybeGoing": true,
+        "AllowNotGoing": true,
+        "OfficesName": [
+          "s-OfficeNames-item"
+        ],
+        "IsForAllOffices": true,
+        "IsPinned": true,
+        "Location": "s-Location",
+        "Description": "s-Description",
+        "MaxVirtualParticipants": 25,
+        "MaxParticipants": 6,
+        "MaxOptions": 56,
+        "HostUserFullName": "s-HostUserFullName",
+        "HostUserId": "s-HostUserId",
+        "HostUserImageName": "s-HostUserImageName",
+        "IsFull": true,
+        "ParticipatingStatus": 1,
+        "WallId": 47,
+        "Comments": [
+          {
+            "Id": 38,
+            "UserId": "s-existing-UserId",
+            "FullName": "s-existing-FullName",
+            "Comment": "s-existing-Comment",
+            "Created": "2026-02-09T23:00:00Z",
+            "ImageName": "s-existing-ImageName"
+          }
+        ],
+        "Options": [
+          {
+            "Id": 1,
+            "Name": "s-Name",
+            "Participants": []
+          }
+        ],
+        "Participants": [
+          {
+            "Id": 1,
+            "UserId": "s-UserId",
+            "FullName": "s-FullName",
+            "ImageName": "s-ImageName",
+            "AttendStatus": 74,
+            "AttendComment": "s-AttendComment"
+          }
+        ],
+        "Questions": [
+          {
+            "Id": 1,
+            "Title": "s-Title",
+            "Order": 46,
+            "SelectType": "Multi",
+            "IsRequired": true,
+            "ShowIfOptionId": 88,
+            "Options": []
+          }
+        ],
+        "MyChosenOptions": [
+          86
+        ],
+        "GoingCount": 7,
+        "VirtuallyGoingCount": 57,
+        "MaybeGoingCount": 5,
+        "NotGoingCount": 90
+      },
+      "navigations": {
+        "Comments": "kept with its items",
+        "MyChosenOptions": "replaced",
+        "OfficesName": "replaced",
+        "Options": "replaced",
+        "Participants": "replaced",
+        "Questions": "replaced"
+      }
+    },
+    "empty": {
+      "result": {
+        "Id": "00000000-0000-0000-0000-000000000000",
+        "Name": null,
+        "ImageName": null,
+        "StartDate": "0001-01-01T00:00:00Z",
+        "EndDate": "0001-01-01T00:00:00Z",
+        "RegistrationDeadlineDate": "0001-01-01T00:00:00Z",
+        "AllowMaybeGoing": false,
+        "AllowNotGoing": false,
+        "OfficesName": [],
+        "IsForAllOffices": false,
+        "IsPinned": false,
+        "Location": null,
+        "Description": null,
+        "MaxVirtualParticipants": 0,
+        "MaxParticipants": 0,
+        "MaxOptions": 0,
+        "HostUserFullName": null,
+        "HostUserId": null,
+        "HostUserImageName": null,
+        "IsFull": false,
+        "ParticipatingStatus": 0,
+        "WallId": 0,
+        "Comments": null,
+        "Options": [],
+        "Participants": [],
+        "Questions": [],
+        "MyChosenOptions": [],
+        "GoingCount": 0,
+        "VirtuallyGoingCount": 0,
+        "MaybeGoingCount": 0,
+        "NotGoingCount": 0
+      }
+    },
+    "empty onto an existing one": {
+      "result": {
+        "Id": "00000000-0000-0000-0000-000000000000",
+        "Name": null,
+        "ImageName": null,
+        "StartDate": "0001-01-01T00:00:00Z",
+        "EndDate": "0001-01-01T00:00:00Z",
+        "RegistrationDeadlineDate": "0001-01-01T00:00:00Z",
+        "AllowMaybeGoing": false,
+        "AllowNotGoing": false,
+        "OfficesName": [],
+        "IsForAllOffices": false,
+        "IsPinned": false,
+        "Location": null,
+        "Description": null,
+        "MaxVirtualParticipants": 0,
+        "MaxParticipants": 0,
+        "MaxOptions": 0,
+        "HostUserFullName": null,
+        "HostUserId": null,
+        "HostUserImageName": null,
+        "IsFull": false,
+        "ParticipatingStatus": 0,
+        "WallId": 0,
+        "Comments": [
+          {
+            "Id": 38,
+            "UserId": "s-existing-UserId",
+            "FullName": "s-existing-FullName",
+            "Comment": "s-existing-Comment",
+            "Created": "2026-02-09T23:00:00Z",
+            "ImageName": "s-existing-ImageName"
+          }
+        ],
+        "Options": [],
+        "Participants": [],
+        "Questions": [],
+        "MyChosenOptions": [],
+        "GoingCount": 0,
+        "VirtuallyGoingCount": 0,
+        "MaybeGoingCount": 0,
+        "NotGoingCount": 0
+      },
+      "navigations": {
+        "Comments": "kept with its items",
+        "MyChosenOptions": "replaced",
+        "OfficesName": "replaced",
+        "Options": "replaced",
+        "Participants": "replaced",
+        "Questions": "replaced"
+      }
+    }
+  }
+}

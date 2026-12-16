@@ -1,0 +1,54 @@
+{
+  "source": "Shrooms.DataLayer.EntityModels.Models.Office, Shrooms.DataLayer.EntityModels",
+  "destination": "Shrooms.Premium.Presentation.WebViewModels.Map.MapOfficeViewModel, Shrooms.Premium",
+  "cases": {
+    "generated": {
+      "result": {
+        "IsDefault": true,
+        "Name": "s-Name",
+        "Floors": [
+          {
+            "Name": "s-Name",
+            "Id": 1
+          }
+        ],
+        "Id": 1
+      }
+    },
+    "generated onto an existing one": {
+      "result": {
+        "IsDefault": true,
+        "Name": "s-Name",
+        "Floors": [
+          {
+            "Name": "s-Name",
+            "Id": 1
+          }
+        ],
+        "Id": 1
+      },
+      "navigations": {
+        "Floors": "replaced"
+      }
+    },
+    "empty": {
+      "result": {
+        "IsDefault": false,
+        "Name": null,
+        "Floors": [],
+        "Id": 0
+      }
+    },
+    "empty onto an existing one": {
+      "result": {
+        "IsDefault": false,
+        "Name": null,
+        "Floors": [],
+        "Id": 0
+      },
+      "navigations": {
+        "Floors": "replaced"
+      }
+    }
+  }
+}

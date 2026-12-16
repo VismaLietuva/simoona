@@ -1,0 +1,42 @@
+{
+  "source": "Shrooms.Premium.Presentation.WebViewModels.Events.EventQuestionOptionViewModel, Shrooms.Premium",
+  "destination": "Shrooms.Premium.DataTransferObjects.Models.Events.EventQuestionOptionStructureDto, Shrooms.Premium",
+  "cases": {
+    "generated": {
+      "result": {
+        "Id": 1,
+        "ClientId": "s-ClientId",
+        "Name": "s-Name",
+        "Order": 46,
+        "Rule": 1
+      }
+    },
+    "generated onto an existing one": {
+      "result": {
+        "Id": 1,
+        "ClientId": "s-ClientId",
+        "Name": "s-Name",
+        "Order": 46,
+        "Rule": 1
+      }
+    },
+    "empty": {
+      "result": {
+        "Id": null,
+        "ClientId": null,
+        "Name": null,
+        "Order": 0,
+        "Rule": null
+      }
+    },
+    "empty onto an existing one": {
+      "result": {
+        "Id": null,
+        "ClientId": null,
+        "Name": null,
+        "Order": 0,
+        "Rule": null
+      }
+    }
+  }
+}

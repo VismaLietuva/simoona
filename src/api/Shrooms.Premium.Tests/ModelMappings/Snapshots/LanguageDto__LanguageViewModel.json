@@ -1,0 +1,34 @@
+{
+  "source": "Shrooms.Contracts.DataTransferObjects.Models.Users.LanguageDto, Shrooms.Contracts.DataTransferObjects",
+  "destination": "Shrooms.Presentation.WebViewModels.Models.User.LanguageViewModel, Shrooms.Presentation.WebViewModels",
+  "cases": {
+    "generated": {
+      "result": {
+        "DisplayName": "s-DisplayName",
+        "Name": "s-Name",
+        "IsSelected": true
+      }
+    },
+    "generated onto an existing one": {
+      "result": {
+        "DisplayName": "s-DisplayName",
+        "Name": "s-Name",
+        "IsSelected": true
+      }
+    },
+    "empty": {
+      "result": {
+        "DisplayName": null,
+        "Name": null,
+        "IsSelected": false
+      }
+    },
+    "empty onto an existing one": {
+      "result": {
+        "DisplayName": null,
+        "Name": null,
+        "IsSelected": false
+      }
+    }
+  }
+}

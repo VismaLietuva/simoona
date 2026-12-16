@@ -1,0 +1,26 @@
+{
+  "source": "Shrooms.Contracts.DataTransferObjects.VacationPages.VacationPageDto, Shrooms.Contracts",
+  "destination": "Shrooms.Presentation.WebViewModels.Models.VacationPage.VacationPageViewModel, Shrooms.Presentation.WebViewModels",
+  "cases": {
+    "generated": {
+      "result": {
+        "Content": "s-Content"
+      }
+    },
+    "generated onto an existing one": {
+      "result": {
+        "Content": "s-Content"
+      }
+    },
+    "empty": {
+      "result": {
+        "Content": null
+      }
+    },
+    "empty onto an existing one": {
+      "result": {
+        "Content": null
+      }
+    }
+  }
+}

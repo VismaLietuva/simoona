@@ -1,0 +1,30 @@
+{
+  "source": "Shrooms.Premium.Presentation.WebViewModels.ServiceRequests.ServiceRequestCommentPostViewModel, Shrooms.Premium",
+  "destination": "Shrooms.Premium.DataTransferObjects.Models.ServiceRequest.ServiceRequestCommentDto, Shrooms.Premium",
+  "cases": {
+    "generated": {
+      "result": {
+        "ServiceRequestId": 43,
+        "Content": "s-Content"
+      }
+    },
+    "generated onto an existing one": {
+      "result": {
+        "ServiceRequestId": 43,
+        "Content": "s-Content"
+      }
+    },
+    "empty": {
+      "result": {
+        "ServiceRequestId": 0,
+        "Content": null
+      }
+    },
+    "empty onto an existing one": {
+      "result": {
+        "ServiceRequestId": 0,
+        "Content": null
+      }
+    }
+  }
+}

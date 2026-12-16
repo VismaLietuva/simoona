@@ -1,0 +1,104 @@
+{
+  "source": "Shrooms.DataLayer.EntityModels.Models.Kudos.KudosLog, Shrooms.DataLayer.EntityModels",
+  "destination": "Shrooms.Contracts.DataTransferObjects.Models.Kudos.UserKudosInformationDto, Shrooms.Contracts.DataTransferObjects",
+  "cases": {
+    "generated": {
+      "result": {
+        "Type": null,
+        "Comments": "s-Comments",
+        "IsCommentHidden": true,
+        "Points": 81.0,
+        "MultiplyBy": 65,
+        "Sender": null,
+        "Created": "2026-02-08T10:00:00Z"
+      }
+    },
+    "generated onto an existing one": {
+      "result": {
+        "Type": {
+          "Id": 38,
+          "Name": "s-existing-Name",
+          "Value": 54.0,
+          "Hidden": true,
+          "IsNecessary": true,
+          "Type": 6,
+          "Description": "s-existing-Description",
+          "IsActive": true,
+          "OrganizationId": 75,
+          "UserId": "s-existing-UserId"
+        },
+        "Comments": "s-Comments",
+        "IsCommentHidden": true,
+        "Points": 81.0,
+        "MultiplyBy": 65,
+        "Sender": {
+          "Id": "s-existing-Id",
+          "FirstName": "s-existing-FirstName",
+          "LastName": "s-existing-LastName",
+          "FullName": "s-existing-FirstName s-existing-LastName",
+          "UserName": "s-existing-UserName",
+          "Email": "s-existing-Email",
+          "PictureId": "s-existing-PictureId",
+          "EmploymentDate": "2026-01-03T09:00:00Z",
+          "TotalKudos": 65.0,
+          "RemainingKudos": 11.0,
+          "SpentKudos": 27.0
+        },
+        "Created": "2026-02-08T10:00:00Z"
+      },
+      "navigations": {
+        "Sender": "kept",
+        "Type": "kept"
+      }
+    },
+    "empty": {
+      "result": {
+        "Type": null,
+        "Comments": null,
+        "IsCommentHidden": false,
+        "Points": 0.0,
+        "MultiplyBy": 0,
+        "Sender": null,
+        "Created": "0001-01-01T00:00:00Z"
+      }
+    },
+    "empty onto an existing one": {
+      "result": {
+        "Type": {
+          "Id": 38,
+          "Name": "s-existing-Name",
+          "Value": 54.0,
+          "Hidden": true,
+          "IsNecessary": true,
+          "Type": 6,
+          "Description": "s-existing-Description",
+          "IsActive": true,
+          "OrganizationId": 75,
+          "UserId": "s-existing-UserId"
+        },
+        "Comments": null,
+        "IsCommentHidden": false,
+        "Points": 0.0,
+        "MultiplyBy": 0,
+        "Sender": {
+          "Id": "s-existing-Id",
+          "FirstName": "s-existing-FirstName",
+          "LastName": "s-existing-LastName",
+          "FullName": "s-existing-FirstName s-existing-LastName",
+          "UserName": "s-existing-UserName",
+          "Email": "s-existing-Email",
+          "PictureId": "s-existing-PictureId",
+          "EmploymentDate": "2026-01-03T09:00:00Z",
+          "TotalKudos": 65.0,
+          "RemainingKudos": 11.0,
+          "SpentKudos": 27.0
+        },
+        "Created": "0001-01-01T00:00:00Z"
+      },
+      "navigations": {
+        "Sender": "kept",
+        "Type": "kept"
+      }
+    }
+  }
+}

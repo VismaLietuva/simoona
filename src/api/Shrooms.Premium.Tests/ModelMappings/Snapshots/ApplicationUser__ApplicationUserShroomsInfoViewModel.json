@@ -1,0 +1,36 @@
+{
+  "source": "Shrooms.DataLayer.EntityModels.Models.ApplicationUser, Shrooms.DataLayer.EntityModels",
+  "destination": "Shrooms.Presentation.WebViewModels.Models.User.ApplicationUserShroomsInfoViewModel, Shrooms.Presentation.WebViewModels",
+  "cases": {
+    "generated": {
+      "result": {
+        "DailyMailingHour": "05:14:00",
+        "Id": "s-Id"
+      }
+    },
+    "generated onto an existing one": {
+      "result": {
+        "DailyMailingHour": "05:14:00",
+        "Id": "s-Id"
+      }
+    },
+    "empty": {
+      "result": {
+        "DailyMailingHour": null,
+        "Id": null
+      },
+      "noise": [
+        "Id"
+      ]
+    },
+    "empty onto an existing one": {
+      "result": {
+        "DailyMailingHour": null,
+        "Id": null
+      },
+      "noise": [
+        "Id"
+      ]
+    }
+  }
+}

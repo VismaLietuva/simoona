@@ -1,0 +1,76 @@
+{
+  "source": "Shrooms.Premium.Presentation.WebViewModels.Events.EventJoinViewModel, Shrooms.Premium",
+  "destination": "Shrooms.Premium.DataTransferObjects.Models.Events.EventJoinDto, Shrooms.Premium",
+  "cases": {
+    "generated": {
+      "result": {
+        "EventId": "0000021d-0000-0000-0000-000000000000",
+        "AttendStatus": 1,
+        "AttendComment": "s-AttendComment",
+        "ChosenOptions": [
+          82
+        ],
+        "Answers": null,
+        "ParticipantIds": null,
+        "OrganizationId": 0,
+        "UserId": null
+      }
+    },
+    "generated onto an existing one": {
+      "result": {
+        "EventId": "0000021d-0000-0000-0000-000000000000",
+        "AttendStatus": 1,
+        "AttendComment": "s-AttendComment",
+        "ChosenOptions": [
+          82
+        ],
+        "Answers": [
+          74
+        ],
+        "ParticipantIds": [
+          "s-existing-ParticipantIds-item"
+        ],
+        "OrganizationId": 75,
+        "UserId": "s-existing-UserId"
+      },
+      "navigations": {
+        "Answers": "kept with its items",
+        "ChosenOptions": "replaced",
+        "ParticipantIds": "kept with its items"
+      }
+    },
+    "empty": {
+      "result": {
+        "EventId": "00000000-0000-0000-0000-000000000000",
+        "AttendStatus": 0,
+        "AttendComment": null,
+        "ChosenOptions": [],
+        "Answers": null,
+        "ParticipantIds": null,
+        "OrganizationId": 0,
+        "UserId": null
+      }
+    },
+    "empty onto an existing one": {
+      "result": {
+        "EventId": "00000000-0000-0000-0000-000000000000",
+        "AttendStatus": 0,
+        "AttendComment": null,
+        "ChosenOptions": [],
+        "Answers": [
+          74
+        ],
+        "ParticipantIds": [
+          "s-existing-ParticipantIds-item"
+        ],
+        "OrganizationId": 75,
+        "UserId": "s-existing-UserId"
+      },
+      "navigations": {
+        "Answers": "kept with its items",
+        "ChosenOptions": "replaced",
+        "ParticipantIds": "kept with its items"
+      }
+    }
+  }
+}

@@ -1,0 +1,46 @@
+{
+  "source": "Shrooms.DataLayer.EntityModels.Models.WorkingHours, Shrooms.DataLayer.EntityModels",
+  "destination": "Shrooms.Presentation.WebViewModels.Models.WorkingHoursViewModel, Shrooms.Presentation.WebViewModels",
+  "cases": {
+    "generated": {
+      "result": {
+        "StartTime": "15:11:00",
+        "EndTime": "04:50:00",
+        "LunchStart": "09:52:00",
+        "LunchEnd": "16:07:00",
+        "FullTime": true,
+        "PartTimeHours": 95
+      }
+    },
+    "generated onto an existing one": {
+      "result": {
+        "StartTime": "15:11:00",
+        "EndTime": "04:50:00",
+        "LunchStart": "09:52:00",
+        "LunchEnd": "16:07:00",
+        "FullTime": true,
+        "PartTimeHours": 95
+      }
+    },
+    "empty": {
+      "result": {
+        "StartTime": null,
+        "EndTime": null,
+        "LunchStart": null,
+        "LunchEnd": null,
+        "FullTime": false,
+        "PartTimeHours": null
+      }
+    },
+    "empty onto an existing one": {
+      "result": {
+        "StartTime": null,
+        "EndTime": null,
+        "LunchStart": null,
+        "LunchEnd": null,
+        "FullTime": false,
+        "PartTimeHours": null
+      }
+    }
+  }
+}

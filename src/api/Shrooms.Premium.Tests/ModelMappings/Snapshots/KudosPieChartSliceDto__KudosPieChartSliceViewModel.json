@@ -1,0 +1,34 @@
+{
+  "source": "Shrooms.Contracts.DataTransferObjects.Models.Kudos.KudosPieChartSliceDto, Shrooms.Contracts.DataTransferObjects",
+  "destination": "Shrooms.Presentation.WebViewModels.Models.Users.Kudos.KudosPieChartSliceViewModel, Shrooms.Presentation.WebViewModels",
+  "cases": {
+    "generated": {
+      "result": {
+        "Name": "s-Name",
+        "TypeName": "s-TypeName",
+        "Value": 17.0
+      }
+    },
+    "generated onto an existing one": {
+      "result": {
+        "Name": "s-Name",
+        "TypeName": "s-TypeName",
+        "Value": 17.0
+      }
+    },
+    "empty": {
+      "result": {
+        "Name": null,
+        "TypeName": null,
+        "Value": 0.0
+      }
+    },
+    "empty onto an existing one": {
+      "result": {
+        "Name": null,
+        "TypeName": null,
+        "Value": 0.0
+      }
+    }
+  }
+}

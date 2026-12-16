@@ -1,0 +1,212 @@
+{
+  "source": "Shrooms.Contracts.DataTransferObjects.Wall.Posts.NewlyCreatedPostDto, Shrooms.Contracts",
+  "destination": "Shrooms.Contracts.ViewModels.Wall.Posts.WallPostViewModel, Shrooms.Contracts",
+  "cases": {
+    "generated": {
+      "result": {
+        "Id": 1,
+        "MessageBody": "s-MessageBody",
+        "Created": "2026-02-08T10:00:00Z",
+        "CreatedBy": "s-CreatedBy",
+        "IsLiked": false,
+        "Likes": null,
+        "Author": null,
+        "Comments": null,
+        "Images": [
+          "s-Images-item"
+        ],
+        "SharedEventId": "s-SharedEventId",
+        "SharedEvent": null,
+        "WallId": 47,
+        "WallName": "s-WallName",
+        "EventId": null,
+        "LastActivity": "0001-01-01T00:00:00Z",
+        "CanModerate": false,
+        "IsEdited": false,
+        "IsHiddenFromAllWalls": false,
+        "Modified": "0001-01-01T00:00:00Z",
+        "LastEdit": "0001-01-01T00:00:00Z",
+        "IsWatched": false,
+        "IsHidden": false
+      }
+    },
+    "generated onto an existing one": {
+      "result": {
+        "Id": 1,
+        "MessageBody": "s-MessageBody",
+        "Created": "2026-02-08T10:00:00Z",
+        "CreatedBy": "s-CreatedBy",
+        "IsLiked": true,
+        "Likes": [
+          {
+            "UserId": "s-existing-UserId",
+            "FullName": "s-existing-FullName",
+            "PictureId": "s-existing-PictureId",
+            "Type": 7,
+            "EmojiName": "s-existing-EmojiName"
+          }
+        ],
+        "Author": {
+          "UserId": "s-existing-UserId",
+          "FullName": "s-existing-FullName",
+          "PictureId": "s-existing-PictureId"
+        },
+        "Comments": [
+          {
+            "Id": 38,
+            "MessageBody": "s-existing-MessageBody",
+            "Created": "2026-02-09T23:00:00Z",
+            "IsLiked": true,
+            "PictureId": "s-existing-PictureId",
+            "Images": null,
+            "PostId": 46,
+            "Likes": null,
+            "Author": null,
+            "CanModerate": true,
+            "IsEdited": true,
+            "LastEdit": "2026-02-05T21:00:00Z",
+            "IsHidden": true
+          }
+        ],
+        "Images": [
+          "s-Images-item"
+        ],
+        "SharedEventId": "s-SharedEventId",
+        "SharedEvent": {
+          "Id": "000002e2-0000-0000-0000-000000000000",
+          "Name": "s-existing-Name",
+          "ImageName": "s-existing-ImageName",
+          "Location": "s-existing-Location",
+          "StartDate": "2026-01-31T01:00:00Z",
+          "EndDate": "2026-01-19T22:00:00Z",
+          "RegistrationDeadlineDate": "2026-01-06T22:00:00Z",
+          "IsFull": true,
+          "IsAttending": true,
+          "HasResponse": true,
+          "GoingCount": 44,
+          "Attendees": [],
+          "NeedsSignUpSteps": true
+        },
+        "WallId": 47,
+        "WallName": "s-WallName",
+        "EventId": "00000242-0000-0000-0000-000000000000",
+        "LastActivity": "2026-02-09T12:00:00Z",
+        "CanModerate": true,
+        "IsEdited": true,
+        "IsHiddenFromAllWalls": true,
+        "Modified": "2026-01-01T08:00:00Z",
+        "LastEdit": "2026-02-05T21:00:00Z",
+        "IsWatched": true,
+        "IsHidden": true
+      },
+      "navigations": {
+        "Author": "kept",
+        "Comments": "kept with its items",
+        "Images": "replaced",
+        "Likes": "kept with its items",
+        "SharedEvent": "kept"
+      }
+    },
+    "empty": {
+      "result": {
+        "Id": 0,
+        "MessageBody": null,
+        "Created": "0001-01-01T00:00:00Z",
+        "CreatedBy": null,
+        "IsLiked": false,
+        "Likes": null,
+        "Author": null,
+        "Comments": null,
+        "Images": [],
+        "SharedEventId": null,
+        "SharedEvent": null,
+        "WallId": 0,
+        "WallName": null,
+        "EventId": null,
+        "LastActivity": "0001-01-01T00:00:00Z",
+        "CanModerate": false,
+        "IsEdited": false,
+        "IsHiddenFromAllWalls": false,
+        "Modified": "0001-01-01T00:00:00Z",
+        "LastEdit": "0001-01-01T00:00:00Z",
+        "IsWatched": false,
+        "IsHidden": false
+      }
+    },
+    "empty onto an existing one": {
+      "result": {
+        "Id": 0,
+        "MessageBody": null,
+        "Created": "0001-01-01T00:00:00Z",
+        "CreatedBy": null,
+        "IsLiked": true,
+        "Likes": [
+          {
+            "UserId": "s-existing-UserId",
+            "FullName": "s-existing-FullName",
+            "PictureId": "s-existing-PictureId",
+            "Type": 7,
+            "EmojiName": "s-existing-EmojiName"
+          }
+        ],
+        "Author": {
+          "UserId": "s-existing-UserId",
+          "FullName": "s-existing-FullName",
+          "PictureId": "s-existing-PictureId"
+        },
+        "Comments": [
+          {
+            "Id": 38,
+            "MessageBody": "s-existing-MessageBody",
+            "Created": "2026-02-09T23:00:00Z",
+            "IsLiked": true,
+            "PictureId": "s-existing-PictureId",
+            "Images": null,
+            "PostId": 46,
+            "Likes": null,
+            "Author": null,
+            "CanModerate": true,
+            "IsEdited": true,
+            "LastEdit": "2026-02-05T21:00:00Z",
+            "IsHidden": true
+          }
+        ],
+        "Images": [],
+        "SharedEventId": null,
+        "SharedEvent": {
+          "Id": "000002e2-0000-0000-0000-000000000000",
+          "Name": "s-existing-Name",
+          "ImageName": "s-existing-ImageName",
+          "Location": "s-existing-Location",
+          "StartDate": "2026-01-31T01:00:00Z",
+          "EndDate": "2026-01-19T22:00:00Z",
+          "RegistrationDeadlineDate": "2026-01-06T22:00:00Z",
+          "IsFull": true,
+          "IsAttending": true,
+          "HasResponse": true,
+          "GoingCount": 44,
+          "Attendees": [],
+          "NeedsSignUpSteps": true
+        },
+        "WallId": 0,
+        "WallName": null,
+        "EventId": "00000242-0000-0000-0000-000000000000",
+        "LastActivity": "2026-02-09T12:00:00Z",
+        "CanModerate": true,
+        "IsEdited": true,
+        "IsHiddenFromAllWalls": true,
+        "Modified": "2026-01-01T08:00:00Z",
+        "LastEdit": "2026-02-05T21:00:00Z",
+        "IsWatched": true,
+        "IsHidden": true
+      },
+      "navigations": {
+        "Author": "kept",
+        "Comments": "kept with its items",
+        "Images": "replaced",
+        "Likes": "kept with its items",
+        "SharedEvent": "kept"
+      }
+    }
+  }
+}

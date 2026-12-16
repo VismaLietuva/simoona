@@ -1,0 +1,339 @@
+{
+  "source": "Shrooms.DataLayer.EntityModels.Models.ApplicationUser, Shrooms.DataLayer.EntityModels",
+  "destination": "Shrooms.Presentation.WebViewModels.Models.ApplicationUserViewModel, Shrooms.Presentation.WebViewModels",
+  "cases": {
+    "generated": {
+      "result": {
+        "Id": "s-Id",
+        "FirstName": "s-FirstName",
+        "LastName": "s-LastName",
+        "UserName": "s-UserName",
+        "Email": "s-Email",
+        "JobTitle": "s-Title",
+        "Skills": [
+          {
+            "Title": "s-Title",
+            "Id": 1
+          }
+        ],
+        "Bio": "s-Bio",
+        "EmploymentDate": "2026-01-01T20:00:00Z",
+        "IsAbsent": true,
+        "AbsentComment": "s-AbsentComment",
+        "RoomId": 20,
+        "Room": {
+          "Name": "s-Name",
+          "Number": "s-Number",
+          "Coordinates": "s-Coordinates",
+          "FloorId": 11,
+          "Floor": {
+            "Name": "s-Name",
+            "Map": null,
+            "PostedMapPicture": null,
+            "OfficeId": 17,
+            "Office": null,
+            "Rooms": [],
+            "PictureId": "s-PictureId",
+            "RoomsCount": 0,
+            "OrganizationName": null,
+            "ApplicationUsersCount": 0,
+            "Id": 1
+          },
+          "ApplicationUsers": [],
+          "Office": null,
+          "ApplicationUsersCount": 0,
+          "RoomTypeId": 8,
+          "RoomType": {
+            "PostedIcon": null,
+            "Name": "s-Name",
+            "IconId": "s-IconId",
+            "Color": "s-Color",
+            "IsWorkingRoom": true,
+            "Id": 1
+          },
+          "Id": 1
+        },
+        "PictureId": "s-PictureId",
+        "Organization": {
+          "Name": "s-Name",
+          "ShortName": "s-ShortName",
+          "Id": 1
+        },
+        "OrganizationId": 38,
+        "TotalKudos": 28.0,
+        "SecurityStamp": "s-SecurityStamp",
+        "PostedUserPhoto": null,
+        "Map": null,
+        "QualificationLevelId": 4,
+        "QualificationLevel": {
+          "Name": "s-Name",
+          "ApplicationUsers": [],
+          "SortOrder": 66,
+          "Id": 1
+        },
+        "QualificationLevelName": "s-Name",
+        "Roles": null,
+        "FullName": "s-FirstName s-LastName",
+        "IsAdmin": false,
+        "IsNewUser": false,
+        "HasRoom": true
+      }
+    },
+    "generated onto an existing one": {
+      "result": {
+        "Id": "s-Id",
+        "FirstName": "s-FirstName",
+        "LastName": "s-LastName",
+        "UserName": "s-UserName",
+        "Email": "s-Email",
+        "JobTitle": "s-Title",
+        "Skills": [
+          {
+            "Title": "s-Title",
+            "Id": 1
+          }
+        ],
+        "Bio": "s-Bio",
+        "EmploymentDate": "2026-01-01T20:00:00Z",
+        "IsAbsent": true,
+        "AbsentComment": "s-AbsentComment",
+        "RoomId": 20,
+        "Room": {
+          "Name": "s-Name",
+          "Number": "s-Number",
+          "Coordinates": "s-Coordinates",
+          "FloorId": 11,
+          "Floor": {
+            "Name": "s-Name",
+            "Map": "s-existing-Map",
+            "PostedMapPicture": null,
+            "OfficeId": 17,
+            "Office": null,
+            "Rooms": [],
+            "PictureId": "s-PictureId",
+            "RoomsCount": 0,
+            "OrganizationName": null,
+            "ApplicationUsersCount": 16,
+            "Id": 1
+          },
+          "ApplicationUsers": [],
+          "Office": null,
+          "ApplicationUsersCount": 0,
+          "RoomTypeId": 8,
+          "RoomType": {
+            "PostedIcon": null,
+            "Name": "s-Name",
+            "IconId": "s-IconId",
+            "Color": "s-Color",
+            "IsWorkingRoom": true,
+            "Id": 1
+          },
+          "Id": 1
+        },
+        "PictureId": "s-PictureId",
+        "Organization": {
+          "Name": "s-Name",
+          "ShortName": "s-ShortName",
+          "Id": 1
+        },
+        "OrganizationId": 38,
+        "TotalKudos": 28.0,
+        "SecurityStamp": "s-SecurityStamp",
+        "PostedUserPhoto": null,
+        "Map": "s-existing-Map",
+        "QualificationLevelId": 4,
+        "QualificationLevel": {
+          "Name": "s-Name",
+          "ApplicationUsers": [],
+          "SortOrder": 66,
+          "Id": 1
+        },
+        "QualificationLevelName": "s-Name",
+        "Roles": [
+          {
+            "Name": "s-existing-Name",
+            "Id": "s-existing-Id",
+            "OrganizationId": 75,
+            "DisplayName": "s-existing-Name"
+          }
+        ],
+        "FullName": "s-FirstName s-LastName",
+        "IsAdmin": true,
+        "IsNewUser": true,
+        "HasRoom": true
+      },
+      "navigations": {
+        "Organization": "kept",
+        "PostedUserPhoto": "left null",
+        "QualificationLevel": "kept",
+        "Roles": "kept with its items",
+        "Room": "kept",
+        "Skills": "replaced"
+      }
+    },
+    "empty": {
+      "result": {
+        "Id": null,
+        "FirstName": null,
+        "LastName": null,
+        "UserName": null,
+        "Email": null,
+        "JobTitle": null,
+        "Skills": [],
+        "Bio": null,
+        "EmploymentDate": null,
+        "IsAbsent": false,
+        "AbsentComment": null,
+        "RoomId": null,
+        "Room": null,
+        "PictureId": null,
+        "Organization": null,
+        "OrganizationId": 0,
+        "TotalKudos": 0.0,
+        "SecurityStamp": null,
+        "PostedUserPhoto": null,
+        "Map": null,
+        "QualificationLevelId": null,
+        "QualificationLevel": null,
+        "QualificationLevelName": null,
+        "Roles": null,
+        "FullName": " ",
+        "IsAdmin": false,
+        "IsNewUser": false,
+        "HasRoom": false
+      },
+      "noise": [
+        "Id",
+        "SecurityStamp"
+      ]
+    },
+    "empty onto an existing one": {
+      "result": {
+        "Id": null,
+        "FirstName": null,
+        "LastName": null,
+        "UserName": null,
+        "Email": null,
+        "JobTitle": null,
+        "Skills": [],
+        "Bio": null,
+        "EmploymentDate": null,
+        "IsAbsent": false,
+        "AbsentComment": null,
+        "RoomId": null,
+        "Room": null,
+        "PictureId": null,
+        "Organization": null,
+        "OrganizationId": 0,
+        "TotalKudos": 0.0,
+        "SecurityStamp": null,
+        "PostedUserPhoto": null,
+        "Map": "s-existing-Map",
+        "QualificationLevelId": null,
+        "QualificationLevel": null,
+        "QualificationLevelName": null,
+        "Roles": [
+          {
+            "Name": "s-existing-Name",
+            "Id": "s-existing-Id",
+            "OrganizationId": 75,
+            "DisplayName": "s-existing-Name"
+          }
+        ],
+        "FullName": " ",
+        "IsAdmin": true,
+        "IsNewUser": true,
+        "HasRoom": false
+      },
+      "noise": [
+        "Id",
+        "SecurityStamp"
+      ],
+      "navigations": {
+        "Organization": "cleared",
+        "PostedUserPhoto": "left null",
+        "QualificationLevel": "cleared",
+        "Roles": "kept with its items",
+        "Room": "cleared",
+        "Skills": "replaced"
+      }
+    },
+    "cyclic": {
+      "result": {
+        "Id": "s-Id",
+        "FirstName": "s-FirstName",
+        "LastName": "s-LastName",
+        "UserName": "s-UserName",
+        "Email": "s-Email",
+        "JobTitle": "s-Title",
+        "Skills": [
+          {
+            "Title": "s-Title",
+            "Id": 1
+          }
+        ],
+        "Bio": "s-Bio",
+        "EmploymentDate": "2026-01-01T20:00:00Z",
+        "IsAbsent": true,
+        "AbsentComment": "s-AbsentComment",
+        "RoomId": 20,
+        "Room": {
+          "Name": "s-Name",
+          "Number": "s-Number",
+          "Coordinates": "s-Coordinates",
+          "FloorId": 11,
+          "Floor": {
+            "Name": "s-Name",
+            "Map": null,
+            "PostedMapPicture": null,
+            "OfficeId": 17,
+            "Office": null,
+            "Rooms": [],
+            "PictureId": "s-PictureId",
+            "RoomsCount": 0,
+            "OrganizationName": null,
+            "ApplicationUsersCount": 0,
+            "Id": 1
+          },
+          "ApplicationUsers": [],
+          "Office": null,
+          "ApplicationUsersCount": 1,
+          "RoomTypeId": 8,
+          "RoomType": {
+            "PostedIcon": null,
+            "Name": "s-Name",
+            "IconId": "s-IconId",
+            "Color": "s-Color",
+            "IsWorkingRoom": true,
+            "Id": 1
+          },
+          "Id": 1
+        },
+        "PictureId": "s-PictureId",
+        "Organization": {
+          "Name": "s-Name",
+          "ShortName": "s-ShortName",
+          "Id": 1
+        },
+        "OrganizationId": 38,
+        "TotalKudos": 28.0,
+        "SecurityStamp": "s-SecurityStamp",
+        "PostedUserPhoto": null,
+        "Map": null,
+        "QualificationLevelId": 4,
+        "QualificationLevel": {
+          "Name": "s-Name",
+          "ApplicationUsers": [],
+          "SortOrder": 66,
+          "Id": 1
+        },
+        "QualificationLevelName": "s-Name",
+        "Roles": null,
+        "FullName": "s-FirstName s-LastName",
+        "IsAdmin": false,
+        "IsNewUser": false,
+        "HasRoom": true
+      }
+    }
+  }
+}

@@ -1,0 +1,62 @@
+{
+  "source": "Shrooms.DataLayer.EntityModels.Models.Kudos.KudosType, Shrooms.DataLayer.EntityModels",
+  "destination": "Shrooms.Contracts.DataTransferObjects.Models.Kudos.KudosTypeDto, Shrooms.Contracts.DataTransferObjects",
+  "cases": {
+    "generated": {
+      "result": {
+        "Id": 1,
+        "Name": "s-Name",
+        "Value": 17.0,
+        "Hidden": false,
+        "IsNecessary": false,
+        "Type": 2,
+        "Description": "s-Description",
+        "IsActive": true,
+        "OrganizationId": 0,
+        "UserId": null
+      }
+    },
+    "generated onto an existing one": {
+      "result": {
+        "Id": 1,
+        "Name": "s-Name",
+        "Value": 17.0,
+        "Hidden": true,
+        "IsNecessary": true,
+        "Type": 2,
+        "Description": "s-Description",
+        "IsActive": true,
+        "OrganizationId": 75,
+        "UserId": "s-existing-UserId"
+      }
+    },
+    "empty": {
+      "result": {
+        "Id": 0,
+        "Name": null,
+        "Value": 0.0,
+        "Hidden": false,
+        "IsNecessary": false,
+        "Type": 0,
+        "Description": null,
+        "IsActive": false,
+        "OrganizationId": 0,
+        "UserId": null
+      }
+    },
+    "empty onto an existing one": {
+      "result": {
+        "Id": 0,
+        "Name": null,
+        "Value": 0.0,
+        "Hidden": true,
+        "IsNecessary": true,
+        "Type": 0,
+        "Description": null,
+        "IsActive": false,
+        "OrganizationId": 75,
+        "UserId": "s-existing-UserId"
+      }
+    }
+  }
+}

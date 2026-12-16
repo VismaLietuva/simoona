@@ -1,0 +1,50 @@
+{
+  "source": "Shrooms.Premium.Presentation.WebViewModels.Lotteries.BuyLotteryTicketsViewModel, Shrooms.Premium",
+  "destination": "Shrooms.Premium.DataTransferObjects.Models.Lotteries.BuyLotteryTicketsDto, Shrooms.Premium",
+  "cases": {
+    "generated": {
+      "result": {
+        "LotteryId": 12,
+        "TicketCount": 47,
+        "Receivers": [
+          {
+            "UserId": "s-UserId",
+            "TicketCount": 47
+          }
+        ]
+      }
+    },
+    "generated onto an existing one": {
+      "result": {
+        "LotteryId": 12,
+        "TicketCount": 47,
+        "Receivers": [
+          {
+            "UserId": "s-UserId",
+            "TicketCount": 47
+          }
+        ]
+      },
+      "navigations": {
+        "Receivers": "replaced"
+      }
+    },
+    "empty": {
+      "result": {
+        "LotteryId": 0,
+        "TicketCount": 0,
+        "Receivers": []
+      }
+    },
+    "empty onto an existing one": {
+      "result": {
+        "LotteryId": 0,
+        "TicketCount": 0,
+        "Receivers": []
+      },
+      "navigations": {
+        "Receivers": "replaced"
+      }
+    }
+  }
+}

@@ -1,0 +1,80 @@
+{
+  "source": "Shrooms.Premium.DataTransferObjects.Models.Books.BookDetails.BookDetailsAdministrationDto, Shrooms.Premium",
+  "destination": "Shrooms.Premium.Presentation.WebViewModels.Book.BookDetails.BookDetailsAdministrationViewModel, Shrooms.Premium",
+  "cases": {
+    "generated": {
+      "result": {
+        "BookDetails": {
+          "Id": 1,
+          "BookOfficeId": 90,
+          "Isbn": "s-Isbn",
+          "Title": "s-Title",
+          "Author": "s-Author",
+          "Url": "s-Url",
+          "CanBeTaken": true,
+          "AvailableCount": 64,
+          "BookLogs": [],
+          "OwnerId": "s-OwnerId",
+          "OwnerFullName": "s-OwnerFullName",
+          "Note": "s-Note",
+          "CoverUrl": "s-CoverUrl"
+        },
+        "QuantityByOffice": [
+          {
+            "OfficeId": 17,
+            "OfficeName": "s-OfficeName",
+            "BookQuantity": 16,
+            "AvailableCount": 64
+          }
+        ]
+      }
+    },
+    "generated onto an existing one": {
+      "result": {
+        "BookDetails": {
+          "Id": 1,
+          "BookOfficeId": 90,
+          "Isbn": "s-Isbn",
+          "Title": "s-Title",
+          "Author": "s-Author",
+          "Url": "s-Url",
+          "CanBeTaken": true,
+          "AvailableCount": 64,
+          "BookLogs": [],
+          "OwnerId": "s-OwnerId",
+          "OwnerFullName": "s-OwnerFullName",
+          "Note": "s-Note",
+          "CoverUrl": "s-CoverUrl"
+        },
+        "QuantityByOffice": [
+          {
+            "OfficeId": 17,
+            "OfficeName": "s-OfficeName",
+            "BookQuantity": 16,
+            "AvailableCount": 64
+          }
+        ]
+      },
+      "navigations": {
+        "BookDetails": "kept",
+        "QuantityByOffice": "replaced"
+      }
+    },
+    "empty": {
+      "result": {
+        "BookDetails": null,
+        "QuantityByOffice": []
+      }
+    },
+    "empty onto an existing one": {
+      "result": {
+        "BookDetails": null,
+        "QuantityByOffice": []
+      },
+      "navigations": {
+        "BookDetails": "cleared",
+        "QuantityByOffice": "replaced"
+      }
+    }
+  }
+}

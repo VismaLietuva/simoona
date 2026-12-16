@@ -1,0 +1,56 @@
+{
+  "source": "Shrooms.DataLayer.EntityModels.Models.ApplicationUser, Shrooms.DataLayer.EntityModels",
+  "destination": "Shrooms.Contracts.ViewModels.User.ApplicationUserMinimalViewModel, Shrooms.Contracts",
+  "cases": {
+    "generated": {
+      "result": {
+        "Id": "s-Id",
+        "FirstName": "s-FirstName",
+        "LastName": "s-LastName",
+        "FullName": "s-FirstName s-LastName",
+        "Email": "s-Email",
+        "PictureId": "s-PictureId",
+        "JobPosition": "Shrooms.DataLayer.EntityModels.Models.JobPosition"
+      }
+    },
+    "generated onto an existing one": {
+      "result": {
+        "Id": "s-Id",
+        "FirstName": "s-FirstName",
+        "LastName": "s-LastName",
+        "FullName": "s-FirstName s-LastName",
+        "Email": "s-Email",
+        "PictureId": "s-PictureId",
+        "JobPosition": "Shrooms.DataLayer.EntityModels.Models.JobPosition"
+      }
+    },
+    "empty": {
+      "result": {
+        "Id": null,
+        "FirstName": null,
+        "LastName": null,
+        "FullName": " ",
+        "Email": null,
+        "PictureId": null,
+        "JobPosition": null
+      },
+      "noise": [
+        "Id"
+      ]
+    },
+    "empty onto an existing one": {
+      "result": {
+        "Id": null,
+        "FirstName": null,
+        "LastName": null,
+        "FullName": " ",
+        "Email": null,
+        "PictureId": null,
+        "JobPosition": null
+      },
+      "noise": [
+        "Id"
+      ]
+    }
+  }
+}

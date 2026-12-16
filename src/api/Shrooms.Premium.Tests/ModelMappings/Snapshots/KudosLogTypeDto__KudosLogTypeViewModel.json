@@ -1,0 +1,38 @@
+{
+  "source": "Shrooms.Contracts.DataTransferObjects.Models.Kudos.KudosLogTypeDto, Shrooms.Contracts.DataTransferObjects",
+  "destination": "Shrooms.Presentation.WebViewModels.Models.Users.Kudos.KudosLogTypeViewModel, Shrooms.Presentation.WebViewModels",
+  "cases": {
+    "generated": {
+      "result": {
+        "Id": 1,
+        "Name": "s-Name",
+        "Value": 17.0,
+        "Type": 2
+      }
+    },
+    "generated onto an existing one": {
+      "result": {
+        "Id": 1,
+        "Name": "s-Name",
+        "Value": 17.0,
+        "Type": 2
+      }
+    },
+    "empty": {
+      "result": {
+        "Id": 0,
+        "Name": null,
+        "Value": 0.0,
+        "Type": 0
+      }
+    },
+    "empty onto an existing one": {
+      "result": {
+        "Id": 0,
+        "Name": null,
+        "Value": 0.0,
+        "Type": 0
+      }
+    }
+  }
+}

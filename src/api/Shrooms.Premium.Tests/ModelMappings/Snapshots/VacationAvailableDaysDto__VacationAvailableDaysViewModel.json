@@ -1,0 +1,30 @@
+{
+  "source": "Shrooms.Premium.DataTransferObjects.Models.Vacations.VacationAvailableDaysDto, Shrooms.Premium",
+  "destination": "Shrooms.Premium.Presentation.WebViewModels.Vacations.VacationAvailableDaysViewModel, Shrooms.Premium",
+  "cases": {
+    "generated": {
+      "result": {
+        "LastTimeUpdated": "2026-01-13T08:00:00Z",
+        "AvailableDays": 90.0
+      }
+    },
+    "generated onto an existing one": {
+      "result": {
+        "LastTimeUpdated": "2026-01-13T08:00:00Z",
+        "AvailableDays": 90.0
+      }
+    },
+    "empty": {
+      "result": {
+        "LastTimeUpdated": null,
+        "AvailableDays": 0.0
+      }
+    },
+    "empty onto an existing one": {
+      "result": {
+        "LastTimeUpdated": null,
+        "AvailableDays": 0.0
+      }
+    }
+  }
+}
