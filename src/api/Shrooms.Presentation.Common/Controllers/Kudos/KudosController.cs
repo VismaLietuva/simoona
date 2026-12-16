@@ -2,8 +2,9 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Net.Http;
+using System.Threading;
 using System.Threading.Tasks;
-using AutoMapper;
+using MapsterMapper;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
@@ -384,10 +385,11 @@ namespace Shrooms.Presentation.Common.Controllers.Kudos
 
         [HttpGet]
         [PermissionAuthorize(Permission = BasicPermissions.Kudos)]
-        public async Task<IEnumerable<WallKudosLogViewModel>> GetLastKudosLogRecords()
+        public async Task<IEnumerable<WallKudosLogViewModel>> GetLastKudosLogRecords(int? take = null, int? beforeId = null, CancellationToken cancellationToken = default)
         {
             var userAndOrg = GetUserAndOrganization();
-            var wallKudosLogsDto = await _kudosService.GetLastKudosLogsForWallAsync(userAndOrg);
+            var count = Math.Clamp(take ?? BusinessLayerConstants.WallKudosLogCount, 1, BusinessLayerConstants.WallKudosLogMaxCount);
+            var wallKudosLogsDto = await _kudosService.GetLastKudosLogsForWallAsync(userAndOrg, count, beforeId, cancellationToken);
             return _mapper.Map<IEnumerable<WallKudosLogDto>, IEnumerable<WallKudosLogViewModel>>(wallKudosLogsDto);
         }
 

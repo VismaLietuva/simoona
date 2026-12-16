@@ -120,6 +120,7 @@ namespace Shrooms.Premium.Presentation.Api.Controllers.Vacations
 
         [HttpPost]
         [Route("Requests")]
+        [PermissionAuthorize(Permission = BasicPermissions.EmployeeList)]
         [ProducesResponseType(typeof(VacationRequestDto), StatusCodes.Status200OK)]
         public Task<IActionResult> Create([FromBody] VacationRequestDraftViewModel model)
         {
@@ -128,6 +129,7 @@ namespace Shrooms.Premium.Presentation.Api.Controllers.Vacations
 
         [HttpPut]
         [Route("Requests/{id:int}")]
+        [PermissionAuthorize(Permission = BasicPermissions.EmployeeList)]
         [ProducesResponseType(typeof(VacationRequestDto), StatusCodes.Status200OK)]
         public Task<IActionResult> Edit(int id, [FromBody] VacationRequestDraftViewModel model)
         {

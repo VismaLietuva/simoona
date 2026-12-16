@@ -35,6 +35,7 @@ namespace Shrooms.Premium.Domain.Services.Vacations
                 Type = VacationWireFormat.TypeToWire(request.Type),
                 Status = VacationWireFormat.StatusToWire(request.Status),
                 Employee = ToPerson(request.Employee),
+                Manager = request.Employee?.Manager?.IsDeleted == false ? ToPerson(request.Employee.Manager) : null,
                 DateFrom = VacationWireFormat.ToDay(request.DateFrom),
                 DateTo = VacationWireFormat.ToDay(request.DateTo),
                 WorkingDays = request.WorkingDays,

@@ -11,6 +11,7 @@ using Shrooms.Contracts.DAL;
 using Shrooms.Contracts.DataTransferObjects;
 using Shrooms.Contracts.DataTransferObjects.Models.Wall;
 using Shrooms.Contracts.DataTransferObjects.Wall;
+using Shrooms.Contracts.DataTransferObjects.Wall.Posts;
 using Shrooms.Contracts.Enums;
 using Shrooms.Contracts.Exceptions;
 using Shrooms.DataLayer.EntityModels.Models;
@@ -49,6 +50,7 @@ namespace Shrooms.Tests.DomainService
         private DbSet<Event> _eventsDbSet;
         private WallService _wallService;
         private IPermissionService _permissionService;
+        private ISharedEventSummaryService _sharedEventSummaryService;
         private IUnitOfWork2 _uow;
 
         [SetUp]
@@ -72,7 +74,12 @@ namespace Shrooms.Tests.DomainService
 
             _uow.GetDbSet<WallModerator>().Returns(_wallModeratorDbSet);
 
-            _wallService = new WallService(ModelMapper.Create(), _uow, _permissionService);
+            _sharedEventSummaryService = Substitute.For<ISharedEventSummaryService>();
+            _sharedEventSummaryService
+                .GetSummariesAsync(Arg.Any<IReadOnlyCollection<Guid>>(), Arg.Any<UserAndOrganizationDto>(), Arg.Any<CancellationToken>())
+                .Returns(new Dictionary<Guid, SharedEventSummaryDto>());
+
+            _wallService = new WallService(ModelMapper.Create(), _uow, _permissionService, _sharedEventSummaryService);
         }
 
         [Test]
@@ -214,7 +221,7 @@ namespace Shrooms.Tests.DomainService
         }
 
         [Test]
-        public void User_Can_Not_Update_Wall()
+        public async Task User_Can_Not_Update_Wall()
         {
             // Arrange
             var moderators = new List<WallModerator>
@@ -244,11 +251,11 @@ namespace Shrooms.Tests.DomainService
 
             // Act
             // Assert
-            Assert.ThrowsAsync<UnauthorizedException>(async () => await _wallService.UpdateWallAsync(updateWallDto));
+            await Assert.ThrowsAsync<UnauthorizedException>(async () => await _wallService.UpdateWallAsync(updateWallDto));
         }
 
         [Test]
-        public void Throw_If_Wall_Does_Not_Exist_During_Update()
+        public async Task Throw_If_Wall_Does_Not_Exist_During_Update()
         {
             // Arrange
             var moderators = new List<WallModerator>
@@ -278,12 +285,12 @@ namespace Shrooms.Tests.DomainService
 
             // Act
             // Assert
-            var ex = Assert.ThrowsAsync<ValidationException>(async () => await _wallService.UpdateWallAsync(updateWallDto));
+            var ex = await Assert.ThrowsAsync<ValidationException>(async () => await _wallService.UpdateWallAsync(updateWallDto));
             Assert.That(ex.ErrorCode, Is.EqualTo(ErrorCodes.ContentDoesNotExist));
         }
 
         [Test]
-        public void Should_Throw_Validation_Exception_If_Wall_Name_Already_Exists_In_UserCreated_Walls()
+        public async Task Should_Throw_Validation_Exception_If_Wall_Name_Already_Exists_In_UserCreated_Walls()
         {
             // Arrange
             _wallsDbSet.SetDbSetDataForAsync(new List<Wall>
@@ -300,7 +307,7 @@ namespace Shrooms.Tests.DomainService
             };
 
             // Act, Assert
-            var ex = Assert.ThrowsAsync<ValidationException>(async () => await _wallService.CreateNewWallAsync(newWallDto));
+            var ex = await Assert.ThrowsAsync<ValidationException>(async () => await _wallService.CreateNewWallAsync(newWallDto));
             Assert.That(ex.ErrorCode, Is.EqualTo(ErrorCodes.WallNameAlreadyExists));
         }
 
@@ -337,25 +344,25 @@ namespace Shrooms.Tests.DomainService
         }
 
         [Test]
-        public void User_Can_Not_Follow_Different_Tenant_Wall()
+        public async Task User_Can_Not_Follow_Different_Tenant_Wall()
         {
             MockWallsForJoinLeave();
 
             const int tenantId = 2;
             const string userId = "user2";
 
-            Assert.ThrowsAsync<ValidationException>(async () => await _wallService.JoinOrLeaveWallAsync(2, userId, userId, tenantId, false));
+            await Assert.ThrowsAsync<ValidationException>(async () => await _wallService.JoinOrLeaveWallAsync(2, userId, userId, tenantId, false));
         }
 
         [Test]
-        public void User_Can_Not_Leave_Main_Wall()
+        public async Task User_Can_Not_Leave_Main_Wall()
         {
             MockWallsForJoinLeave();
 
             const int tenantId = 2;
             const string userId = "user1";
 
-            Assert.ThrowsAsync<ValidationException>(async () => await _wallService.JoinOrLeaveWallAsync(1, userId, userId, tenantId, false));
+            await Assert.ThrowsAsync<ValidationException>(async () => await _wallService.JoinOrLeaveWallAsync(1, userId, userId, tenantId, false));
         }
 
         [Test]
@@ -391,14 +398,14 @@ namespace Shrooms.Tests.DomainService
         }
 
         [Test]
-        public void Wall_Moderator_Can_Not_Leave_Wall()
+        public async Task Wall_Moderator_Can_Not_Leave_Wall()
         {
             MockWallsForJoinLeave();
 
             const int tenantId = 2;
             const string userId = "user1";
 
-            var ex = Assert.ThrowsAsync<ValidationException>(async () => await _wallService.JoinOrLeaveWallAsync(3, userId, userId, tenantId, false));
+            var ex = await Assert.ThrowsAsync<ValidationException>(async () => await _wallService.JoinOrLeaveWallAsync(3, userId, userId, tenantId, false));
             Assert.That(ex.ErrorCode, Is.EqualTo(ErrorCodes.WallModeratorCanNotLeave));
         }
 
@@ -511,7 +518,7 @@ namespace Shrooms.Tests.DomainService
         }
 
         [Test]
-        public void Wall_Moderator_Can_Not_Add_Non_Existent_User_To_Wall()
+        public async Task Wall_Moderator_Can_Not_Add_Non_Existent_User_To_Wall()
         {
             // Arrange
             const string moderatingUserId = "moderator1";
@@ -534,11 +541,11 @@ namespace Shrooms.Tests.DomainService
             _wallsDbSet.SetDbSetDataForAsync(walls);
 
             // Act, Assert
-            Assert.ThrowsAsync<ValidationException>(async () => await _wallService.JoinOrLeaveWallAsync(1, attendingUserId, moderatingUserId, tenantId, false));
+            await Assert.ThrowsAsync<ValidationException>(async () => await _wallService.JoinOrLeaveWallAsync(1, attendingUserId, moderatingUserId, tenantId, false));
         }
 
         [Test]
-        public void User_Can_Not_Add_Other_User_To_Wall()
+        public async Task User_Can_Not_Add_Other_User_To_Wall()
         {
             // Arrange
             var moderators = new List<WallModerator>
@@ -559,11 +566,11 @@ namespace Shrooms.Tests.DomainService
             const string actingUserId = "user2";
 
             // Act, Assert
-            Assert.ThrowsAsync<UnauthorizedException>(async () => await _wallService.JoinOrLeaveWallAsync(1, attendingUserId, actingUserId, tenantId, false));
+            await Assert.ThrowsAsync<UnauthorizedException>(async () => await _wallService.JoinOrLeaveWallAsync(1, attendingUserId, actingUserId, tenantId, false));
         }
 
         [Test]
-        public void Wall_User_Can_Not_Remove_User_From_Wall()
+        public async Task Wall_User_Can_Not_Remove_User_From_Wall()
         {
             // Arrange
             const int tenantId = 2;
@@ -590,7 +597,7 @@ namespace Shrooms.Tests.DomainService
             _wallsDbSet.SetDbSetDataForAsync(walls);
 
             // Act, Assert
-            Assert.ThrowsAsync<UnauthorizedException>(async () => await _wallService.JoinOrLeaveWallAsync(1, userToRemoveId, actingUserId, tenantId, false));
+            await Assert.ThrowsAsync<UnauthorizedException>(async () => await _wallService.JoinOrLeaveWallAsync(1, userToRemoveId, actingUserId, tenantId, false));
         }
 
         [Test]
@@ -757,7 +764,7 @@ namespace Shrooms.Tests.DomainService
         }
 
         [Test]
-        public void Should_Throw_When_Deleting_Wall_With_Type_Other_Than_User_Created()
+        public async Task Should_Throw_When_Deleting_Wall_With_Type_Other_Than_User_Created()
         {
             MockWallsForDelete();
 
@@ -767,11 +774,11 @@ namespace Shrooms.Tests.DomainService
                 UserId = "userId"
             };
 
-            Assert.ThrowsAsync<ValidationException>(async () => await _wallService.DeleteWallAsync(1, userOrg, WallType.Events));
+            await Assert.ThrowsAsync<ValidationException>(async () => await _wallService.DeleteWallAsync(1, userOrg, WallType.Events));
         }
 
         [Test]
-        public void Should_Throw_When_Deleting_Wall_With_Type_Other_Than_Event()
+        public async Task Should_Throw_When_Deleting_Wall_With_Type_Other_Than_Event()
         {
             MockWallsForDelete();
 
@@ -781,11 +788,11 @@ namespace Shrooms.Tests.DomainService
                 UserId = "userId"
             };
 
-            Assert.ThrowsAsync<ValidationException>(async () => await _wallService.DeleteWallAsync(1, userOrg, WallType.UserCreated));
+            await Assert.ThrowsAsync<ValidationException>(async () => await _wallService.DeleteWallAsync(1, userOrg, WallType.UserCreated));
         }
 
         [Test]
-        public void Should_Throw_When_User_Is_Not_Admin_Nor_Moderator()
+        public async Task Should_Throw_When_User_Is_Not_Admin_Nor_Moderator()
         {
             MockWallsForDelete();
 
@@ -797,12 +804,12 @@ namespace Shrooms.Tests.DomainService
 
             _permissionService.UserHasPermissionAsync(userOrg, AdministrationPermissions.Wall).Returns(false);
 
-            Assert.ThrowsAsync<UnauthorizedException>(async () => await _wallService.DeleteWallAsync(2, userOrg, WallType.UserCreated));
+            await Assert.ThrowsAsync<UnauthorizedException>(async () => await _wallService.DeleteWallAsync(2, userOrg, WallType.UserCreated));
         }
 
         [TestCase(true)]
         [TestCase(false)]
-        public void Should_Throw_When_Not_Moderator_Tries_To_Modify_Wall_Content(bool checkForAdministrationEventPermission)
+        public async Task Should_Throw_When_Not_Moderator_Tries_To_Modify_Wall_Content(bool checkForAdministrationEventPermission)
         {
             // Arrange
             const string createdBy = "other id";
@@ -822,7 +829,7 @@ namespace Shrooms.Tests.DomainService
                 .Returns(false);
 
             // Assert
-            Assert.ThrowsAsync<UnauthorizedException>(async () =>
+            await Assert.ThrowsAsync<UnauthorizedException>(async () =>
                 await _wallService.CheckIfUserIsAllowedToModifyWallContentAsync(
                     wall,
                     createdBy,
@@ -833,7 +840,7 @@ namespace Shrooms.Tests.DomainService
 
         [TestCase(true)]
         [TestCase(false)]
-        public void Should_Not_Throw_When_Not_Moderator_Tries_To_Modify_Wall_Content(bool checkForAdministrationEventPermission)
+        public async Task Should_Not_Throw_When_Not_Moderator_Tries_To_Modify_Wall_Content(bool checkForAdministrationEventPermission)
         {
             // Arrange
             const string createdBy = "other id";
@@ -865,7 +872,7 @@ namespace Shrooms.Tests.DomainService
                 .Returns(false);
 
             // Assert
-            Assert.DoesNotThrowAsync(async () =>
+            await Assert.DoesNotThrowAsync(async () =>
                 await _wallService.CheckIfUserIsAllowedToModifyWallContentAsync(
                     wall,
                     createdBy,
@@ -876,7 +883,7 @@ namespace Shrooms.Tests.DomainService
 
         [TestCase(true)]
         [TestCase(false)]
-        public void Should_Not_Throw_When_Owner_Tries_To_Modify_Wall_Content(bool checkForAdministrationEventPermission)
+        public async Task Should_Not_Throw_When_Owner_Tries_To_Modify_Wall_Content(bool checkForAdministrationEventPermission)
         {
             // Arrange
             const string permission = "test";
@@ -902,7 +909,7 @@ namespace Shrooms.Tests.DomainService
                 .Returns(false);
 
             // Assert
-            Assert.DoesNotThrowAsync(async () =>
+            await Assert.DoesNotThrowAsync(async () =>
                 await _wallService.CheckIfUserIsAllowedToModifyWallContentAsync(
                     wall,
                     createdBy,
@@ -915,7 +922,7 @@ namespace Shrooms.Tests.DomainService
         [TestCase(AdministrationPermissions.Post, false)]
         [TestCase(BasicPermissions.Post, false)]
         [TestCase(AdministrationPermissions.Post, true)]
-        public void Should_Throw_When_Permission_Is_Not_Found(string permission, bool checkForAdministrationEventPermission)
+        public async Task Should_Throw_When_Permission_Is_Not_Found(string permission, bool checkForAdministrationEventPermission)
         {
             // Arrange
             const string userId = "id";
@@ -940,7 +947,7 @@ namespace Shrooms.Tests.DomainService
                 .Returns(false);
 
             // Assert
-            Assert.ThrowsAsync<UnauthorizedException>(async () =>
+            await Assert.ThrowsAsync<UnauthorizedException>(async () =>
                 await _wallService.CheckIfUserIsAllowedToModifyWallContentAsync(
                     wall,
                     createdBy,
@@ -953,7 +960,7 @@ namespace Shrooms.Tests.DomainService
         [TestCase(AdministrationPermissions.Post, false)]
         [TestCase(BasicPermissions.Post, false)]
         [TestCase(AdministrationPermissions.Post, true)]
-        public void Should_Not_Throw_When_Permission_Is_Found(string permission, bool checkForAdministrationEventPermission)
+        public async Task Should_Not_Throw_When_Permission_Is_Found(string permission, bool checkForAdministrationEventPermission)
         {
             // Arrange
             const string userId = "id";
@@ -978,7 +985,7 @@ namespace Shrooms.Tests.DomainService
                 .Returns(true);
 
             // Assert
-            Assert.DoesNotThrowAsync(async () =>
+            await Assert.DoesNotThrowAsync(async () =>
                 await _wallService.CheckIfUserIsAllowedToModifyWallContentAsync(
                     wall,
                     createdBy,
@@ -1130,6 +1137,30 @@ namespace Shrooms.Tests.DomainService
             Assert.That(posts.First(p => p.WallId == EventWallId).EventId, Is.EqualTo(eventId));
         }
 
+        [TestCase("Jonas")]
+        [TestCase("Jonaitis")]
+        [TestCase("Jonas Jon")]
+        public async Task Should_Find_Posts_By_Author_Name_In_Search_Results(string search)
+        {
+            MockPostsForFollowedFeed(author: new ApplicationUser { Id = FeedUserId, FirstName = "Jonas", LastName = "Jonaitis" });
+            MockEventPermission(false);
+
+            var posts = (await _wallService.SearchWallAsync(search, FeedUser(), 1, 10)).ToList();
+
+            Assert.That(posts.Select(p => p.WallId), Is.EquivalentTo(new[] { FollowedWallId }));
+        }
+
+        [Test]
+        public async Task Should_Not_Find_Hidden_Posts_By_Author_Name_In_Search_Results()
+        {
+            MockPostsForFollowedFeed(author: new ApplicationUser { Id = FeedUserId, FirstName = "Jonas", LastName = "Jonaitis" }, isPostHidden: true);
+            MockEventPermission(false);
+
+            var posts = (await _wallService.SearchWallAsync("Jonas", FeedUser(), 1, 10)).ToList();
+
+            Assert.That(posts, Is.Empty);
+        }
+
         [Test]
         public async Task Should_Not_Return_Event_Wall_Posts_In_Search_Results_When_User_Has_No_Event_Permission()
         {
@@ -1150,6 +1181,78 @@ namespace Shrooms.Tests.DomainService
             var posts = (await _wallService.SearchWallAsync(PostBody, FeedUser(), 1, 10)).ToList();
 
             Assert.That(posts.Any(p => p.WallId == EventWallId), Is.False);
+        }
+
+        [Test]
+        public async Task Should_Attach_Shared_Event_Summaries_With_One_Lookup_Per_Page()
+        {
+            // Arrange
+            var sharedEventId = Guid.NewGuid();
+            var summary = new SharedEventSummaryDto { Id = sharedEventId, Name = "Pizza Friday" };
+            MockPostsForFollowedFeed(sharedEventId: sharedEventId.ToString());
+            MockEventPermission(true);
+            _sharedEventSummaryService
+                .GetSummariesAsync(Arg.Any<IReadOnlyCollection<Guid>>(), Arg.Any<UserAndOrganizationDto>(), Arg.Any<CancellationToken>())
+                .Returns(new Dictionary<Guid, SharedEventSummaryDto> { [sharedEventId] = summary });
+
+            // Act
+            var posts = (await _wallService.GetAllPostsAsync(1, 10, FeedUser(), WallsListFilter.Followed)).ToList();
+
+            // Assert
+            Assert.That(posts, Has.Count.EqualTo(2));
+            Assert.That(posts.Select(p => p.SharedEvent), Is.All.SameAs(summary));
+            await _sharedEventSummaryService.Received(1).GetSummariesAsync(
+                Arg.Is<IReadOnlyCollection<Guid>>(ids => ids.SequenceEqual(new[] { sharedEventId })),
+                Arg.Is<UserAndOrganizationDto>(u => u.UserId == FeedUserId),
+                Arg.Any<CancellationToken>());
+        }
+
+        [Test]
+        public async Task Should_Leave_The_Summary_Empty_When_The_Shared_Event_Is_Not_Returned()
+        {
+            // Arrange
+            MockPostsForFollowedFeed(sharedEventId: Guid.NewGuid().ToString());
+            MockEventPermission(true);
+
+            // Act
+            var posts = (await _wallService.GetAllPostsAsync(1, 10, FeedUser(), WallsListFilter.Followed)).ToList();
+
+            // Assert
+            Assert.That(posts.Select(p => p.SharedEvent), Is.All.Null);
+        }
+
+        [TestCase(null)]
+        [TestCase("not-a-guid")]
+        public async Task Should_Not_Look_Up_Shared_Events_When_No_Post_Shares_One(string sharedEventId)
+        {
+            // Arrange
+            MockPostsForFollowedFeed(sharedEventId: sharedEventId);
+            MockEventPermission(true);
+
+            // Act
+            var posts = (await _wallService.GetAllPostsAsync(1, 10, FeedUser(), WallsListFilter.Followed)).ToList();
+
+            // Assert
+            Assert.That(posts.Select(p => p.SharedEvent), Is.All.Null);
+            await _sharedEventSummaryService.DidNotReceiveWithAnyArgs().GetSummariesAsync(default, default, default);
+        }
+
+        [Test]
+        public async Task Should_Attach_The_Shared_Event_Summary_To_A_Single_Post()
+        {
+            // Arrange
+            var sharedEventId = Guid.NewGuid();
+            var summary = new SharedEventSummaryDto { Id = sharedEventId };
+            MockPostsForFollowedFeed(sharedEventId: sharedEventId.ToString());
+            _sharedEventSummaryService
+                .GetSummariesAsync(Arg.Any<IReadOnlyCollection<Guid>>(), Arg.Any<UserAndOrganizationDto>(), Arg.Any<CancellationToken>())
+                .Returns(new Dictionary<Guid, SharedEventSummaryDto> { [sharedEventId] = summary });
+
+            // Act
+            var post = await _wallService.GetWallPostAsync(FeedUser(), FollowedWallId);
+
+            // Assert
+            Assert.That(post.SharedEvent, Is.SameAs(summary));
         }
 
         [Test]
@@ -1242,7 +1345,10 @@ namespace Shrooms.Tests.DomainService
             bool isEventWallMember = true,
             int eventOrganizationId = 2,
             DateTime? eventPostLastActivity = null,
-            DateTime? eventEndDate = null)
+            DateTime? eventEndDate = null,
+            string sharedEventId = null,
+            ApplicationUser author = null,
+            bool isPostHidden = false)
         {
             var followedWallMember = new WallMember { Id = 1, UserId = FeedUserId, WallId = FollowedWallId };
             var eventWallMembers = isEventWallMember
@@ -1277,7 +1383,10 @@ namespace Shrooms.Tests.DomainService
                 WallId = FollowedWallId,
                 Wall = followedWall,
                 AuthorId = FeedUserId,
+                Author = author,
+                IsHidden = isPostHidden,
                 MessageBody = PostBody,
+                SharedEventId = sharedEventId,
                 LastActivity = DateTime.UtcNow,
                 Comments = new List<Comment>(),
                 Likes = new LikesCollection()
@@ -1289,7 +1398,10 @@ namespace Shrooms.Tests.DomainService
                 WallId = EventWallId,
                 Wall = eventWall,
                 AuthorId = FeedUserId,
+                Author = author,
+                IsHidden = isPostHidden,
                 MessageBody = PostBody,
+                SharedEventId = sharedEventId,
                 LastActivity = eventPostLastActivity ?? DateTime.UtcNow.AddMinutes(-1),
                 Comments = new List<Comment>(),
                 Likes = new LikesCollection()

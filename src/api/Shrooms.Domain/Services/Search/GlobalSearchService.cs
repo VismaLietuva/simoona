@@ -89,7 +89,7 @@ namespace Shrooms.Domain.Services.Search
             var term = (search ?? string.Empty).Trim();
             if (term.Length > MaxSearchLength)
             {
-                term = term.Substring(0, MaxSearchLength).Trim();
+                term = CutToLength(term, MaxSearchLength).Trim();
             }
 
             if (term.Length < MinSearchLength)

@@ -11,7 +11,7 @@ using System.Net.Http.Headers;
 using System.Security.Claims;
 using System.Text.RegularExpressions;
 using System.Threading.Tasks;
-using AutoMapper;
+using MapsterMapper;
 using Microsoft.AspNetCore.Identity;
 using Shrooms.Authentification.Membership;
 using Shrooms.Contracts.Constants;
@@ -208,6 +208,7 @@ namespace Shrooms.Domain.Services.Administration
 
             await AddWallsToNewUser(applicationUser, userAndOrg);
             await _uow.SaveUserSettingsAsync(userAndOrg.UserId);
+            await _kudosService.RemoveWelcomeKudosWithoutPermissionAsync(new[] { applicationUser.Id }, applicationUser.OrganizationId);
         }
 
         public async Task<IdentityResult> CreateNewUserWithExternalLoginAsync(ExternalLoginInfo info, string requestedOrganization)
@@ -395,7 +396,7 @@ namespace Shrooms.Domain.Services.Administration
 
                 new ExcelColumn
                 {
-                    Value = user.WorkingHours != null ? $"{user.WorkingHours.StartTime}-{user.WorkingHours.EndTime}" : string.Empty,
+                    Value = user.WorkingHours != null && user.WorkingHours.StartTime != null && user.WorkingHours.EndTime != null ?$"{user.WorkingHours.StartTime}-{user.WorkingHours.EndTime}" : string.Empty,
                     SetHorizontalTextCenter = true
                 },
 

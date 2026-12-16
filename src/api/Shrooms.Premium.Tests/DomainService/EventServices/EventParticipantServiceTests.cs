@@ -191,7 +191,7 @@ namespace Shrooms.Premium.Tests.DomainService.EventServices
         }
 
         [Test]
-        public void Should_Let_A_Question_Only_Event_Be_Joined_With_Answers()
+        public async Task Should_Let_A_Question_Only_Event_Be_Joined_With_Answers()
         {
             var eventId = MockEventWithRequiredQuestion();
 
@@ -219,11 +219,11 @@ namespace Shrooms.Premium.Tests.DomainService.EventServices
                 AttendStatus = AttendingStatus.Attending
             };
 
-            Assert.DoesNotThrowAsync(async () => await _eventParticipationService.JoinAsync(eventJoinDto));
+            await Assert.DoesNotThrowAsync(async () => await _eventParticipationService.JoinAsync(eventJoinDto));
         }
 
         [Test]
-        public void Should_Let_A_Mixed_Event_Be_Joined_With_A_Legacy_IgnoreSingleJoin_Option_And_A_Question_Answer()
+        public async Task Should_Let_A_Mixed_Event_Be_Joined_With_A_Legacy_IgnoreSingleJoin_Option_And_A_Question_Answer()
         {
             var eventId = MockEventWithLegacyIgnoreSingleJoinOptionAndQuestion();
 
@@ -251,11 +251,11 @@ namespace Shrooms.Premium.Tests.DomainService.EventServices
                 AttendStatus = AttendingStatus.Attending
             };
 
-            Assert.DoesNotThrowAsync(async () => await _eventParticipationService.JoinAsync(eventJoinDto));
+            await Assert.DoesNotThrowAsync(async () => await _eventParticipationService.JoinAsync(eventJoinDto));
         }
 
         [Test]
-        public void Should_Keep_The_Multi_Join_Exemption_For_An_Adopted_Exempt_Option()
+        public async Task Should_Keep_The_Multi_Join_Exemption_For_An_Adopted_Exempt_Option()
         {
             var eventId = MockEventWithAdoptedIgnoreSingleJoinOption();
 
@@ -279,11 +279,11 @@ namespace Shrooms.Premium.Tests.DomainService.EventServices
                 AttendStatus = AttendingStatus.Attending
             };
 
-            Assert.DoesNotThrowAsync(async () => await _eventParticipationService.JoinAsync(eventJoinDto));
+            await Assert.DoesNotThrowAsync(async () => await _eventParticipationService.JoinAsync(eventJoinDto));
         }
 
         [Test]
-        public void Should_Reject_An_Exempt_Option_Picked_With_Another_In_The_Same_Question()
+        public async Task Should_Reject_An_Exempt_Option_Picked_With_Another_In_The_Same_Question()
         {
             var eventId = MockEventWithAdoptedIgnoreSingleJoinOption();
 
@@ -307,14 +307,14 @@ namespace Shrooms.Premium.Tests.DomainService.EventServices
                 AttendStatus = AttendingStatus.Attending
             };
 
-            var ex = Assert.ThrowsAsync<EventException>(
+            var ex = await Assert.ThrowsAsync<EventException>(
                 async () => await _eventParticipationService.JoinAsync(eventJoinDto));
 
             Assert.That(ex.Message, Is.EqualTo(PremiumErrorCodes.EventChoiceCanBeSingleOnly));
         }
 
         [Test]
-        public void Should_Reject_A_Join_That_Skips_A_Required_Question()
+        public async Task Should_Reject_A_Join_That_Skips_A_Required_Question()
         {
             var eventId = MockEventWithRequiredQuestion();
             var eventJoinDto = new EventJoinDto
@@ -327,7 +327,7 @@ namespace Shrooms.Premium.Tests.DomainService.EventServices
                 AttendStatus = AttendingStatus.Attending
             };
 
-            var ex = Assert.ThrowsAsync<EventAnswersInvalidException>(
+            var ex = await Assert.ThrowsAsync<EventAnswersInvalidException>(
                 async () => await _eventParticipationService.JoinAsync(eventJoinDto));
 
             Assert.That(ex.Errors.Select(e => e.Reason),
@@ -335,7 +335,7 @@ namespace Shrooms.Premium.Tests.DomainService.EventServices
         }
 
         [Test]
-        public void Should_Reject_An_Answer_For_A_Hidden_Question()
+        public async Task Should_Reject_An_Answer_For_A_Hidden_Question()
         {
             var eventId = MockEventWithRequiredQuestion();
             // 92 belongs to the conditional question, whose trigger (91) was not chosen.
@@ -349,7 +349,7 @@ namespace Shrooms.Premium.Tests.DomainService.EventServices
                 AttendStatus = AttendingStatus.Attending
             };
 
-            var ex = Assert.ThrowsAsync<EventAnswersInvalidException>(
+            var ex = await Assert.ThrowsAsync<EventAnswersInvalidException>(
                 async () => await _eventParticipationService.JoinAsync(eventJoinDto));
 
             Assert.That(ex.Errors.Select(e => e.Reason),
@@ -357,7 +357,7 @@ namespace Shrooms.Premium.Tests.DomainService.EventServices
         }
 
         [Test]
-        public void Should_Accept_A_Join_That_Answers_Every_Reachable_Question()
+        public async Task Should_Accept_A_Join_That_Answers_Every_Reachable_Question()
         {
             var eventId = MockEventWithRequiredQuestion();
             var eventJoinDto = new EventJoinDto
@@ -370,11 +370,11 @@ namespace Shrooms.Premium.Tests.DomainService.EventServices
                 AttendStatus = AttendingStatus.Attending
             };
 
-            Assert.DoesNotThrowAsync(async () => await _eventParticipationService.JoinAsync(eventJoinDto));
+            await Assert.DoesNotThrowAsync(async () => await _eventParticipationService.JoinAsync(eventJoinDto));
         }
 
         [Test]
-        public void Should_Validate_Answers_When_A_Host_Adds_Colleagues()
+        public async Task Should_Validate_Answers_When_A_Host_Adds_Colleagues()
         {
             var eventId = MockEventWithRequiredQuestion();
             var eventJoinDto = new EventJoinDto
@@ -387,12 +387,12 @@ namespace Shrooms.Premium.Tests.DomainService.EventServices
                 AttendStatus = AttendingStatus.Attending
             };
 
-            Assert.ThrowsAsync<EventAnswersInvalidException>(
+            await Assert.ThrowsAsync<EventAnswersInvalidException>(
                 async () => await _eventParticipationService.AddColleagueAsync(eventJoinDto));
         }
 
         [Test]
-        public void Should_Reject_Edited_Choices_That_Skip_A_Required_Question()
+        public async Task Should_Reject_Edited_Choices_That_Skip_A_Required_Question()
         {
             var eventId = MockEventWithRequiredQuestion();
 
@@ -408,12 +408,12 @@ namespace Shrooms.Premium.Tests.DomainService.EventServices
                 OrganizationId = 2
             };
 
-            Assert.ThrowsAsync<EventAnswersInvalidException>(
+            await Assert.ThrowsAsync<EventAnswersInvalidException>(
                 async () => await _eventParticipationService.UpdateSelectedOptionsAsync(changeOptionsDto));
         }
 
         [Test]
-        public void Should_Not_Enforce_Answers_When_A_Legacy_Payload_Carries_None()
+        public async Task Should_Not_Enforce_Answers_When_A_Legacy_Payload_Carries_None()
         {
             // The shipped AngularJS client posts flat options only. Enforcing answers against what
             // is already stored would leave a participant unable to change options at all once a
@@ -428,7 +428,7 @@ namespace Shrooms.Premium.Tests.DomainService.EventServices
                 OrganizationId = 2
             };
 
-            Assert.DoesNotThrowAsync(
+            await Assert.DoesNotThrowAsync(
                 async () => await _eventParticipationService.UpdateSelectedOptionsAsync(changeOptionsDto));
         }
 
@@ -516,7 +516,7 @@ namespace Shrooms.Premium.Tests.DomainService.EventServices
         }
 
         [Test]
-        public void Should_Throw_When_Paricipant_Was_Not_Found()
+        public async Task Should_Throw_When_Paricipant_Was_Not_Found()
         {
             MockLeaveEvent();
             var eventId = new Guid();
@@ -526,7 +526,7 @@ namespace Shrooms.Premium.Tests.DomainService.EventServices
                 UserId = "user"
             };
 
-            Assert.ThrowsAsync<EventException>(async () => await _eventParticipationService.LeaveAsync(eventId, userOrg, "leave comment"));
+            await Assert.ThrowsAsync<EventException>(async () => await _eventParticipationService.LeaveAsync(eventId, userOrg, "leave comment"));
         }
 
         [Test]
@@ -878,7 +878,7 @@ namespace Shrooms.Premium.Tests.DomainService.EventServices
         }
 
         [Test]
-        public void Should_Throw_When_Event_Not_Found()
+        public async Task Should_Throw_When_Event_Not_Found()
         {
             var dto = new EventChangeOptionsDto { EventId = Guid.Empty, OrganizationId = 1 };
             _eventsDbSet.SetDbSetDataForAsync(new List<Event> { new Event { Id = Guid.NewGuid(), OrganizationId = 1 } }.AsQueryable());
@@ -886,11 +886,11 @@ namespace Shrooms.Premium.Tests.DomainService.EventServices
                 .When(x => x.CheckIfEventExists((object)null))
                 .Do(_ => throw new EventException(PremiumErrorCodes.EventDoesNotExistCode));
 
-            Assert.ThrowsAsync<EventException>(async () => await _eventParticipationService.UpdateSelectedOptionsAsync(dto), PremiumErrorCodes.EventDoesNotExistCode);
+            await Assert.ThrowsAsync<EventException>(async () => await _eventParticipationService.UpdateSelectedOptionsAsync(dto), PremiumErrorCodes.EventDoesNotExistCode);
         }
 
         [Test]
-        public void Should_Throw_When_Registration_Deadline_Expired()
+        public async Task Should_Throw_When_Registration_Deadline_Expired()
         {
             var guid = MockEventWithOptions();
             var dto = new EventChangeOptionsDto { EventId = guid, OrganizationId = 2, ChosenOptions = new List<int> { 1 } };
@@ -898,11 +898,11 @@ namespace Shrooms.Premium.Tests.DomainService.EventServices
                 .When(x => x.CheckIfRegistrationDeadlineIsExpired(DateTime.Parse("2016-04-05")))
                 .Do(_ => throw new EventException(PremiumErrorCodes.EventRegistrationDeadlineIsExpired));
 
-            Assert.ThrowsAsync<EventException>(async () => await _eventParticipationService.UpdateSelectedOptionsAsync(dto), PremiumErrorCodes.EventRegistrationDeadlineIsExpired);
+            await Assert.ThrowsAsync<EventException>(async () => await _eventParticipationService.UpdateSelectedOptionsAsync(dto), PremiumErrorCodes.EventRegistrationDeadlineIsExpired);
         }
 
         [Test]
-        public void Should_Throw_When_Chosen_Options_Invalid()
+        public async Task Should_Throw_When_Chosen_Options_Invalid()
         {
             var guid = MockEventWithOptions();
             var chosenOptionIds = new List<int> { -9999 };
@@ -914,11 +914,11 @@ namespace Shrooms.Premium.Tests.DomainService.EventServices
 
             // CheckIfProvidedOptionsAreValid still owns the unknown-option rejection, ahead of the
             // answer validator: it answers with code 215, which the web client has a message for.
-            Assert.ThrowsAsync<EventException>(async () => await _eventParticipationService.UpdateSelectedOptionsAsync(dto), PremiumErrorCodes.EventNoSuchOptionsCode);
+            await Assert.ThrowsAsync<EventException>(async () => await _eventParticipationService.UpdateSelectedOptionsAsync(dto), PremiumErrorCodes.EventNoSuchOptionsCode);
         }
 
         [Test]
-        public void Should_Throw_When_Not_Enough_Options_Chosen()
+        public async Task Should_Throw_When_Not_Enough_Options_Chosen()
         {
             var guid = MockEventWithOptions();
             var chosenOptionIds = new List<int>();
@@ -928,11 +928,11 @@ namespace Shrooms.Premium.Tests.DomainService.EventServices
                 .When(x => x.CheckIfJoiningNotEnoughChoicesProvided(1, 0))
                 .Do(_ => throw new EventException(PremiumErrorCodes.EventNotEnoughChoicesProvidedCode));
 
-            Assert.ThrowsAsync<EventException>(async () => await _eventParticipationService.UpdateSelectedOptionsAsync(dto), PremiumErrorCodes.EventNotEnoughChoicesProvidedCode);
+            await Assert.ThrowsAsync<EventException>(async () => await _eventParticipationService.UpdateSelectedOptionsAsync(dto), PremiumErrorCodes.EventNotEnoughChoicesProvidedCode);
         }
 
         [Test]
-        public void Should_Throw_When_Too_Many_Options_Chosen()
+        public async Task Should_Throw_When_Too_Many_Options_Chosen()
         {
             var guid = MockEventWithOptions();
             var chosenOptionIds = new List<int> { 1, 2, 3 };
@@ -942,11 +942,11 @@ namespace Shrooms.Premium.Tests.DomainService.EventServices
                 .When(x => x.CheckIfJoiningTooManyChoicesProvided(1, 3))
                 .Do(_ => throw new EventException(PremiumErrorCodes.EventTooManyChoicesProvidedCode));
 
-            Assert.ThrowsAsync<EventException>(async () => await _eventParticipationService.UpdateSelectedOptionsAsync(dto), PremiumErrorCodes.EventTooManyChoicesProvidedCode);
+            await Assert.ThrowsAsync<EventException>(async () => await _eventParticipationService.UpdateSelectedOptionsAsync(dto), PremiumErrorCodes.EventTooManyChoicesProvidedCode);
         }
 
         [Test]
-        public void Should_Throw_When_Single_Join_Rule_Chosen_With_More_Options()
+        public async Task Should_Throw_When_Single_Join_Rule_Chosen_With_More_Options()
         {
             var guid = MockEventWithOptions();
             var chosenOptionIds = new List<int> { 1, 4 };
@@ -957,11 +957,11 @@ namespace Shrooms.Premium.Tests.DomainService.EventServices
                     a.Any(e => e.Rule == OptionRules.IgnoreSingleJoin) && a.Count > 1), OptionRules.IgnoreSingleJoin))
                 .Do(_ => throw new EventException(PremiumErrorCodes.EventChoiceCanBeSingleOnly));
 
-            Assert.ThrowsAsync<EventException>(async () => await _eventParticipationService.UpdateSelectedOptionsAsync(dto), PremiumErrorCodes.EventChoiceCanBeSingleOnly);
+            await Assert.ThrowsAsync<EventException>(async () => await _eventParticipationService.UpdateSelectedOptionsAsync(dto), PremiumErrorCodes.EventChoiceCanBeSingleOnly);
         }
 
         [Test]
-        public void Should_Throw_When_User_Is_Not_Participating_In_Event()
+        public async Task Should_Throw_When_User_Is_Not_Participating_In_Event()
         {
             var guid = MockEventWithOptions();
             var chosenOptionIds = new List<int> { 1 };
@@ -971,7 +971,7 @@ namespace Shrooms.Premium.Tests.DomainService.EventServices
                 .When(x => x.CheckIfUserParticipatesInEvent("1foo2bar", Arg.Any<IEnumerable<EventParticipantAttendDto>>()))
                 .Do(_ => throw new EventException(PremiumErrorCodes.EventUserNotParticipating));
 
-            Assert.ThrowsAsync<EventException>(async () => await _eventParticipationService.UpdateSelectedOptionsAsync(dto), PremiumErrorCodes.EventUserNotParticipating);
+            await Assert.ThrowsAsync<EventException>(async () => await _eventParticipationService.UpdateSelectedOptionsAsync(dto), PremiumErrorCodes.EventUserNotParticipating);
         }
 
         [Test]
@@ -1923,7 +1923,7 @@ namespace Shrooms.Premium.Tests.DomainService.EventServices
         }
 
         [Test]
-        public void Should_Not_Block_Going_When_A_Required_Question_Was_Added_After_The_Participant_Answered()
+        public async Task Should_Not_Block_Going_When_A_Required_Question_Was_Added_After_The_Participant_Answered()
         {
             // A host can add a required question to a live event. The shipped client cannot supply
             // an answer on a status change, so enforcing the stored ones would strand the
@@ -1940,12 +1940,12 @@ namespace Shrooms.Premium.Tests.DomainService.EventServices
                 AttendStatus = AttendingStatus.Attending
             };
 
-            Assert.DoesNotThrowAsync(
+            await Assert.DoesNotThrowAsync(
                 async () => await _eventParticipationService.UpdateAttendStatusAsync(updateAttendStatusDto));
         }
 
         [Test]
-        public void Should_Reject_A_Status_Change_To_Going_That_Skips_A_Required_Question()
+        public async Task Should_Reject_A_Status_Change_To_Going_That_Skips_A_Required_Question()
         {
             var eventId = MockEventWithRequiredQuestion(withAttendingUser1: true, user1Status: AttendingStatus.MaybeAttending);
 
@@ -1962,7 +1962,7 @@ namespace Shrooms.Premium.Tests.DomainService.EventServices
                 Answers = new List<int>()
             };
 
-            var ex = Assert.ThrowsAsync<EventAnswersInvalidException>(
+            var ex = await Assert.ThrowsAsync<EventAnswersInvalidException>(
                 async () => await _eventParticipationService.UpdateAttendStatusAsync(updateAttendStatusDto));
 
             Assert.That(ex.Errors.Select(e => e.Reason),
@@ -1992,7 +1992,7 @@ namespace Shrooms.Premium.Tests.DomainService.EventServices
         }
 
         [Test]
-        public void Should_Not_Validate_Answers_When_The_New_Status_Is_Not_Going()
+        public async Task Should_Not_Validate_Answers_When_The_New_Status_Is_Not_Going()
         {
             var eventId = MockEventWithRequiredQuestion(withAttendingUser1: true, user1Status: AttendingStatus.Attending);
 
@@ -2005,7 +2005,7 @@ namespace Shrooms.Premium.Tests.DomainService.EventServices
                 ChosenOptions = new List<int>()
             };
 
-            Assert.DoesNotThrowAsync(async () => await _eventParticipationService.UpdateAttendStatusAsync(updateAttendStatusDto));
+            await Assert.DoesNotThrowAsync(async () => await _eventParticipationService.UpdateAttendStatusAsync(updateAttendStatusDto));
         }
 
         [Test]

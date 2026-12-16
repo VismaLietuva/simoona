@@ -727,11 +727,11 @@ namespace Shrooms.Premium.Tests.DomainService
         [TestCase(2026, 0)]
         [TestCase(0, 8)]
         [TestCase(10000, 8)]
-        public void Should_Reject_A_Period_That_Is_Not_A_Real_Month(int year, int month)
+        public async Task Should_Reject_A_Period_That_Is_Not_A_Real_Month(int year, int month)
         {
             // year and month come off the query string; an out-of-range pair used to reach
             // new DateTime(...) and surface as a 500.
-            var ex = Assert.ThrowsAsync<ValidationException>(async () =>
+            var ex = await Assert.ThrowsAsync<ValidationException>(async () =>
                 await _service.GetAllocationsAsync(1, year, month));
 
             Assert.That(ex.ErrorCode, Is.EqualTo(ErrorCodes.GroupInvalidKudosPeriod));

@@ -5,7 +5,7 @@ using System.IO;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
-using AutoMapper;
+using MapsterMapper;
 using NSubstitute;
 using NUnit.Framework;
 using Shrooms.Contracts.Constants;
@@ -400,11 +400,11 @@ namespace Shrooms.Tests.DomainService
         }
 
         [Test]
-        public void Should_Throw_When_Liking_Nonexistent_Kudos_Log()
+        public async Task Should_Throw_When_Liking_Nonexistent_Kudos_Log()
         {
             _kudosLogsDbSet.SetDbSetDataForAsync(new List<KudosLog>().AsQueryable());
 
-            var ex = Assert.ThrowsAsync<ValidationException>(async () =>
+            var ex = await Assert.ThrowsAsync<ValidationException>(async () =>
                 await _kudosService.ToggleLikeAsync(new AddLikeDto { Id = 10, Type = LikeTypeEnum.Like },
                     new UserAndOrganizationDto { UserId = "testUserId3", OrganizationId = 2 }));
 
@@ -412,13 +412,13 @@ namespace Shrooms.Tests.DomainService
         }
 
         [Test]
-        public void Should_Throw_When_Liking_Pending_Kudos_Log()
+        public async Task Should_Throw_When_Liking_Pending_Kudos_Log()
         {
             var log = ApprovedKudosLogForLikes();
             log.Status = KudosStatus.Pending;
             _kudosLogsDbSet.SetDbSetDataForAsync(new List<KudosLog> { log }.AsQueryable());
 
-            var ex = Assert.ThrowsAsync<ValidationException>(async () =>
+            var ex = await Assert.ThrowsAsync<ValidationException>(async () =>
                 await _kudosService.ToggleLikeAsync(new AddLikeDto { Id = 10, Type = LikeTypeEnum.Like },
                     new UserAndOrganizationDto { UserId = "testUserId3", OrganizationId = 2 }));
 
@@ -426,16 +426,82 @@ namespace Shrooms.Tests.DomainService
         }
 
         [Test]
-        public void Should_Throw_When_Liking_Kudos_Log_From_Other_Organization()
+        public async Task Should_Throw_When_Liking_Kudos_Log_From_Other_Organization()
         {
             var log = ApprovedKudosLogForLikes();
             _kudosLogsDbSet.SetDbSetDataForAsync(new List<KudosLog> { log }.AsQueryable());
 
-            var ex = Assert.ThrowsAsync<ValidationException>(async () =>
+            var ex = await Assert.ThrowsAsync<ValidationException>(async () =>
                 await _kudosService.ToggleLikeAsync(new AddLikeDto { Id = 10, Type = LikeTypeEnum.Like },
                     new UserAndOrganizationDto { UserId = "testUserId3", OrganizationId = 1 }));
 
             Assert.That(ex.ErrorCode, Is.EqualTo(ErrorCodes.ContentDoesNotExist));
+        }
+
+        [Test]
+        public async Task Should_Return_Requested_Number_Of_Wall_Kudos_Logs_Newest_First()
+        {
+            _kudosLogsDbSet.SetDbSetDataForAsync(ApprovedWallKudosLogs(12).AsQueryable());
+
+            var result = (await _kudosService.GetLastKudosLogsForWallAsync(new UserAndOrganizationDto { OrganizationId = 2 }, 10)).ToList();
+
+            Assert.That(result.Select(log => log.Id), Is.EqualTo(new[] { 12, 11, 10, 9, 8, 7, 6, 5, 4, 3 }));
+        }
+
+        [Test]
+        public async Task Should_Return_Wall_Kudos_Logs_Older_Than_Cursor()
+        {
+            _kudosLogsDbSet.SetDbSetDataForAsync(ApprovedWallKudosLogs(12).AsQueryable());
+
+            var result = (await _kudosService.GetLastKudosLogsForWallAsync(new UserAndOrganizationDto { OrganizationId = 2 }, 5, 8)).ToList();
+
+            Assert.That(result.Select(log => log.Id), Is.EqualTo(new[] { 7, 6, 5, 4, 3 }));
+        }
+
+        [Test]
+        public async Task Should_Page_Wall_Kudos_Logs_By_Created_When_Ids_Are_Out_Of_Order()
+        {
+            var created = new DateTime(2026, 11, 1, 12, 0, 0);
+            var logs = new List<KudosLog>
+            {
+                ApprovedWallKudosLog(1, created.AddHours(3)),
+                ApprovedWallKudosLog(2, created.AddHours(1)),
+                ApprovedWallKudosLog(3, created.AddHours(2)),
+                ApprovedWallKudosLog(4, created.AddHours(2))
+            };
+            _kudosLogsDbSet.SetDbSetDataForAsync(logs.AsQueryable());
+
+            var result = (await _kudosService.GetLastKudosLogsForWallAsync(new UserAndOrganizationDto { OrganizationId = 2 }, 5, 4)).ToList();
+
+            Assert.That(result.Select(log => log.Id), Is.EqualTo(new[] { 3, 2 }));
+        }
+
+        [Test]
+        public async Task Should_Fall_Back_To_Id_When_Wall_Kudos_Log_Cursor_Is_Missing()
+        {
+            var logs = ApprovedWallKudosLogs(6).Where(log => log.Id != 4).ToList();
+            _kudosLogsDbSet.SetDbSetDataForAsync(logs.AsQueryable());
+
+            var result = (await _kudosService.GetLastKudosLogsForWallAsync(new UserAndOrganizationDto { OrganizationId = 2 }, 5, 4)).ToList();
+
+            Assert.That(result.Select(log => log.Id), Is.EqualTo(new[] { 3, 2, 1 }));
+        }
+
+        private static List<KudosLog> ApprovedWallKudosLogs(int count)
+        {
+            var start = new DateTime(2026, 11, 1, 12, 0, 0);
+            return Enumerable.Range(1, count)
+                .Select(id => ApprovedWallKudosLog(id, start.AddHours(id)))
+                .ToList();
+        }
+
+        private static KudosLog ApprovedWallKudosLog(int id, DateTime created)
+        {
+            var log = ApprovedKudosLogForLikes();
+            log.Id = id;
+            log.Created = created;
+            log.Employee = new ApplicationUser { Id = "testUserId", FirstName = "name", LastName = "surname" };
+            return log;
         }
 
         private static KudosLog ApprovedKudosLogForLikes()
@@ -809,7 +875,7 @@ namespace Shrooms.Tests.DomainService
         #region UpdateKudosLogs
 
         [Test]
-        public void Should_Throw_When_Approving_Other_Organization_Log()
+        public async Task Should_Throw_When_Approving_Other_Organization_Log()
         {
             MockKudosLogsForUpdate();
 
@@ -819,7 +885,7 @@ namespace Shrooms.Tests.DomainService
                 UserId = "UserId"
             };
 
-            Assert.ThrowsAsync<InvalidOperationException>(async () => await _kudosService.ApproveKudosAsync(1, userAndOrg));
+            await Assert.ThrowsAsync<InvalidOperationException>(async () => await _kudosService.ApproveKudosAsync(1, userAndOrg));
         }
 
         [Test]
@@ -857,7 +923,7 @@ namespace Shrooms.Tests.DomainService
         }
 
         [Test]
-        public void Should_Throw_When_Rejecting_Other_Organization_Log()
+        public async Task Should_Throw_When_Rejecting_Other_Organization_Log()
         {
             MockKudosLogsForUpdate();
 
@@ -869,7 +935,7 @@ namespace Shrooms.Tests.DomainService
                 KudosRejectionMessage = "testMessage"
             };
 
-            Assert.ThrowsAsync<InvalidOperationException>(async () => await _kudosService.RejectKudosAsync(kudosRejectDto));
+            await Assert.ThrowsAsync<InvalidOperationException>(async () => await _kudosService.RejectKudosAsync(kudosRejectDto));
         }
 
         [Test]
@@ -946,7 +1012,7 @@ namespace Shrooms.Tests.DomainService
 
         //Checks if permission validation for minus kudos operation works properly.
         [Test]
-        public void Should_Return_If_User_Has_No_Permission()
+        public async Task Should_Return_If_User_Has_No_Permission()
         {
             var kudosLog = new AddKudosLogDto
             {
@@ -959,7 +1025,7 @@ namespace Shrooms.Tests.DomainService
                 IsActive = true
             };
 
-            Assert.ThrowsAsync<KudosException>(async () => await _kudosService.AddKudosLogAsync(kudosLog));
+            await Assert.ThrowsAsync<KudosException>(async () => await _kudosService.AddKudosLogAsync(kudosLog));
         }
 
         //Checks if kudos logs has been saved for kudos minus operation.
@@ -1057,7 +1123,7 @@ namespace Shrooms.Tests.DomainService
 
         //Checks if available kudos validation for send kudos operation works properly.
         [Test]
-        public void Should_Return_If_User_Has_No_Available_Kudos()
+        public async Task Should_Return_If_User_Has_No_Available_Kudos()
         {
             _kudosTypesDbSet.SetDbSetDataForAsync(MockKudosTypes());
             _kudosLogsDbSet.SetDbSetDataForAsync(MockKudosLogs());
@@ -1073,11 +1139,11 @@ namespace Shrooms.Tests.DomainService
                 IsActive = true
             };
 
-            Assert.ThrowsAsync<KudosException>(async () => await _kudosService.AddKudosLogAsync(kudosLog));
+            await Assert.ThrowsAsync<KudosException>(async () => await _kudosService.AddKudosLogAsync(kudosLog));
         }
 
         [Test]
-        public void Should_Return_When_User_Sends_Kudos_To_Himself()
+        public async Task Should_Return_When_User_Sends_Kudos_To_Himself()
         {
             var kudosLog = new AddKudosLogDto
             {
@@ -1090,13 +1156,13 @@ namespace Shrooms.Tests.DomainService
                 IsActive = true
             };
 
-            Assert.ThrowsAsync<KudosException>(async () => await _kudosService.AddKudosLogAsync(kudosLog));
+            await Assert.ThrowsAsync<KudosException>(async () => await _kudosService.AddKudosLogAsync(kudosLog));
         }
 
         //User can send limited amount of kudos per month, so this test
         //checks if validation for monthly sending kudos works properly.
         [Test]
-        public void Should_Return_If_User_Has_No_Available_Monthly_Kudos()
+        public async Task Should_Return_If_User_Has_No_Available_Monthly_Kudos()
         {
             var kudosLog = new AddKudosLogDto
             {
@@ -1109,7 +1175,7 @@ namespace Shrooms.Tests.DomainService
                 IsActive = true
             };
 
-            Assert.ThrowsAsync<KudosException>(async () => await _kudosService.AddKudosLogAsync(kudosLog));
+            await Assert.ThrowsAsync<KudosException>(async () => await _kudosService.AddKudosLogAsync(kudosLog));
         }
 
         //Checks if kudos logs has been saved for kudos add operation.
@@ -1273,7 +1339,7 @@ namespace Shrooms.Tests.DomainService
         #region CreateKudosType
 
         [Test]
-        public void CreateKudosType_WhenNameAlreadyExists_ThrowsValidationException()
+        public async Task CreateKudosType_WhenNameAlreadyExists_ThrowsValidationException()
         {
             var dto = new NewKudosTypeDto
             {
@@ -1283,7 +1349,7 @@ namespace Shrooms.Tests.DomainService
                 OrganizationId = 2
             };
 
-            var ex = Assert.ThrowsAsync<ValidationException>(async () => await _kudosService.CreateKudosTypeAsync(dto));
+            var ex = await Assert.ThrowsAsync<ValidationException>(async () => await _kudosService.CreateKudosTypeAsync(dto));
 
             Assert.That(ex.ErrorCode, Is.EqualTo(ErrorCodes.KudosTypeNameAlreadyExists));
             _kudosTypesDbSet.DidNotReceiveWithAnyArgs().Add(default);
@@ -1311,7 +1377,7 @@ namespace Shrooms.Tests.DomainService
         #region UpdateKudosType
 
         [Test]
-        public void UpdateKudosType_WhenNameBelongsToAnotherType_ThrowsValidationException()
+        public async Task UpdateKudosType_WhenNameBelongsToAnotherType_ThrowsValidationException()
         {
             var dto = new KudosTypeDto
             {
@@ -1322,10 +1388,10 @@ namespace Shrooms.Tests.DomainService
                 OrganizationId = 2
             };
 
-            var ex = Assert.ThrowsAsync<ValidationException>(async () => await _kudosService.UpdateKudosTypeAsync(dto));
+            var ex = await Assert.ThrowsAsync<ValidationException>(async () => await _kudosService.UpdateKudosTypeAsync(dto));
 
             Assert.That(ex.ErrorCode, Is.EqualTo(ErrorCodes.KudosTypeNameAlreadyExists));
-            _uow.DidNotReceive().SaveChangesAsync(Arg.Any<string>());
+            await _uow.DidNotReceive().SaveChangesAsync(Arg.Any<string>());
         }
 
         [Test]
@@ -1352,7 +1418,7 @@ namespace Shrooms.Tests.DomainService
         }
 
         [Test]
-        public void UpdateKudosType_WhenValueHasCents_ThrowsValidationException()
+        public async Task UpdateKudosType_WhenValueHasCents_ThrowsValidationException()
         {
             var dto = new KudosTypeDto
             {
@@ -1363,10 +1429,10 @@ namespace Shrooms.Tests.DomainService
                 OrganizationId = 2
             };
 
-            var ex = Assert.ThrowsAsync<ValidationException>(async () => await _kudosService.UpdateKudosTypeAsync(dto));
+            var ex = await Assert.ThrowsAsync<ValidationException>(async () => await _kudosService.UpdateKudosTypeAsync(dto));
 
             Assert.That(ex.ErrorCode, Is.EqualTo(ErrorCodes.KudosTypeValueNotWhole));
-            _uow.DidNotReceive().SaveChangesAsync(Arg.Any<string>());
+            await _uow.DidNotReceive().SaveChangesAsync(Arg.Any<string>());
         }
 
         #endregion

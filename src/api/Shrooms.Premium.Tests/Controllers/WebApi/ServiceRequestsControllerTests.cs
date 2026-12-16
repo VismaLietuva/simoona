@@ -5,7 +5,7 @@ using System.Linq.Expressions;
 using System.Reflection;
 using System.Threading;
 using System.Threading.Tasks;
-using AutoMapper;
+using MapsterMapper;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using Newtonsoft.Json;
@@ -394,23 +394,23 @@ namespace Shrooms.Premium.Tests.Controllers.WebApi
 
         // A closed browser tab cancels the request; the query stops with it.
         [Test]
-        public void Get_RequestAborted_StopsTheQuery()
+        public async Task Get_RequestAborted_StopsTheQuery()
         {
-            Assert.ThrowsAsync(
+            await Assert.ThrowsAsync(
                 Is.InstanceOf<OperationCanceledException>(),
                 async () => await _sut.Get(1, cancellationToken: new CancellationToken(true)));
         }
 
         [TestCase(true)]
         [TestCase(false)]
-        public void GetPagedFiltered_RequestAborted_StopsTheQuery(bool isAdmin)
+        public async Task GetPagedFiltered_RequestAborted_StopsTheQuery(bool isAdmin)
         {
             if (!isAdmin)
             {
                 SignInAsRegularUser("Hardware");
             }
 
-            Assert.ThrowsAsync(
+            await Assert.ThrowsAsync(
                 Is.InstanceOf<OperationCanceledException>(),
                 async () => await _sut.GetPagedFiltered(cancellationToken: new CancellationToken(true)));
         }
