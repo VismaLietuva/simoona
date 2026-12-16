@@ -1,0 +1,292 @@
+using System;
+using System.Linq;
+using System.Threading.Tasks;
+using Microsoft.EntityFrameworkCore;
+using NSubstitute;
+using NUnit.Framework;
+using Shrooms.Contracts.DataTransferObjects;
+using Shrooms.Contracts.Enums;
+using Shrooms.Contracts.Infrastructure;
+using Shrooms.DataLayer.DAL;
+using Shrooms.DataLayer.EntityModels.Models;
+using Shrooms.Domain.Services.McpAccess;
+using Shrooms.Domain.Services.McpOAuth;
+using Shrooms.Domain.Services.PersonalAccessTokens;
+
+namespace Shrooms.Tests.DomainService
+{
+    [TestFixture]
+    public class McpOAuthGrantServiceTests
+    {
+        private const string Owner = "owner";
+        private const string Tenant = "test";
+        private const string Client = "smn_client_claude";
+
+        private static readonly UserAndOrganizationDto OwnerOrg = new UserAndOrganizationDto { UserId = Owner, OrganizationId = 1 };
+        private static readonly UserAndOrganizationDto AdminOrg = new UserAndOrganizationDto { UserId = "admin", OrganizationId = 1 };
+
+        private ShroomsDbContext _dbContext;
+        private DateTime _now;
+        private McpAccessService _access;
+        private PersonalAccessTokenService _tokens;
+        private McpOAuthGrantService _service;
+
+        [SetUp]
+        public async Task SetUp()
+        {
+            var options = new DbContextOptionsBuilder<ShroomsDbContext>()
+                .UseInMemoryDatabase(databaseName: Guid.NewGuid().ToString())
+                .Options;
+            _dbContext = new ShroomsDbContext(options);
+
+            _dbContext.Set<Organization>().Add(new Organization { Id = 1, ShortName = "Test", Name = "TestOrg", WelcomeEmail = "Welcome" });
+            _dbContext.Set<ApplicationUser>().Add(new ApplicationUser { Id = Owner, UserName = Owner, OrganizationId = 1, EmailConfirmed = true });
+            _dbContext.SaveChanges(false);
+
+            _now = new DateTime(2026, 12, 9, 12, 0, 0, DateTimeKind.Utc);
+            var clock = Substitute.For<ISystemClock>();
+            clock.UtcNow.Returns(_ => _now);
+
+            var uow = new UnitOfWork2(_dbContext);
+            _access = new McpAccessService(uow, clock);
+            _tokens = new PersonalAccessTokenService(uow, _access, clock);
+            _service = new McpOAuthGrantService(uow, _access, clock);
+
+            await _access.GrantAsync(Owner, AdminOrg);
+        }
+
+        [TearDown]
+        public void TearDown()
+        {
+            _dbContext.Dispose();
+        }
+
+        [Test]
+        public async Task Issue_Returns_An_Access_Token_That_Signs_In_And_Stores_Only_Hashes()
+        {
+            var result = await _service.IssueAsync(Authorization());
+
+            Assert.That(result.Succeeded, Is.True);
+            Assert.That(result.Tokens.AccessToken, Does.StartWith("smn_pat_test_"));
+            Assert.That(result.Tokens.RefreshToken, Does.StartWith("smn_ort_test_"));
+            Assert.That(result.Tokens.ExpiresInSeconds, Is.EqualTo(3600));
+            Assert.That(result.Tokens.Scope, Is.EqualTo(PersonalAccessTokenScope.ReadWrite));
+
+            var row = await _dbContext.Set<PersonalAccessToken>().SingleAsync();
+            Assert.That(row.Kind, Is.EqualTo(PersonalAccessTokenKind.OAuth));
+            Assert.That(row.Name, Is.EqualTo("Claude"));
+            Assert.That(row.TokenHash, Is.EqualTo(PersonalAccessTokenFormat.Hash(result.Tokens.AccessToken)));
+            Assert.That(row.RefreshTokenHash, Is.EqualTo(PersonalAccessTokenFormat.Hash(result.Tokens.RefreshToken)));
+            Assert.That(row.ExpiresAt, Is.EqualTo(_now.AddHours(1)));
+            Assert.That(row.RefreshExpiresAt, Is.EqualTo(_now.AddDays(30)));
+
+            var owner = await _tokens.AuthenticateAsync(result.Tokens.AccessToken);
+            Assert.That(owner?.User.Id, Is.EqualTo(Owner));
+            Assert.That(await _tokens.AuthenticateAsync(result.Tokens.RefreshToken), Is.Null, "a refresh token is not an access token");
+        }
+
+        [Test]
+        public async Task A_Replayed_Code_Fails_And_Revokes_What_The_First_Redemption_Issued()
+        {
+            var first = await _service.IssueAsync(Authorization("code-1"));
+
+            var replay = await _service.IssueAsync(Authorization("code-1"));
+
+            Assert.That(replay.Succeeded, Is.False);
+            Assert.That(replay.Error, Is.EqualTo("invalid_grant"));
+            Assert.That(await _tokens.AuthenticateAsync(first.Tokens.AccessToken), Is.Null);
+            Assert.That((await _service.RefreshAsync(first.Tokens.RefreshToken, Client)).Succeeded, Is.False);
+        }
+
+        [Test]
+        public async Task Connecting_The_Same_App_Again_Replaces_The_Old_Connection()
+        {
+            var first = await _service.IssueAsync(Authorization("code-1"));
+            var second = await _service.IssueAsync(Authorization("code-2"));
+            var otherApp = await _service.IssueAsync(Authorization("code-3", clientId: "https://cursor.example/client.json"));
+
+            Assert.That(await _tokens.AuthenticateAsync(first.Tokens.AccessToken), Is.Null);
+            Assert.That(await _tokens.AuthenticateAsync(second.Tokens.AccessToken), Is.Not.Null);
+            Assert.That(await _tokens.AuthenticateAsync(otherApp.Tokens.AccessToken), Is.Not.Null);
+        }
+
+        [Test]
+        public async Task Issue_Is_Refused_Without_Mcp_Access()
+        {
+            await _access.RemoveAsync(Owner, AdminOrg);
+
+            var result = await _service.IssueAsync(Authorization());
+
+            Assert.That(result.Error, Is.EqualTo("invalid_grant"));
+            Assert.That(await _dbContext.Set<PersonalAccessToken>().CountAsync(), Is.Zero);
+        }
+
+        [Test]
+        public async Task Issue_Is_Refused_For_A_User_Of_Another_Organization()
+        {
+            var authorization = Authorization();
+            authorization.OrganizationId = 2;
+
+            Assert.That((await _service.IssueAsync(authorization)).Error, Is.EqualTo("invalid_grant"));
+        }
+
+        [Test]
+        public async Task Refresh_Rotates_Both_Tokens_And_Slides_The_Connection()
+        {
+            var issued = await _service.IssueAsync(Authorization());
+            _now = _now.AddDays(20);
+
+            var refreshed = await _service.RefreshAsync(issued.Tokens.RefreshToken, Client);
+
+            Assert.That(refreshed.Succeeded, Is.True);
+            Assert.That(refreshed.Tokens.AccessToken, Is.Not.EqualTo(issued.Tokens.AccessToken));
+            Assert.That(refreshed.Tokens.RefreshToken, Is.Not.EqualTo(issued.Tokens.RefreshToken));
+            Assert.That(refreshed.Tokens.Scope, Is.EqualTo(PersonalAccessTokenScope.ReadWrite));
+            Assert.That(await _tokens.AuthenticateAsync(refreshed.Tokens.AccessToken), Is.Not.Null);
+            Assert.That(await _tokens.AuthenticateAsync(issued.Tokens.AccessToken), Is.Null, "the old access token stops");
+            Assert.That((await _service.RefreshAsync(issued.Tokens.RefreshToken, Client)).Succeeded, Is.False, "the old refresh token stops");
+
+            var row = await _dbContext.Set<PersonalAccessToken>().SingleAsync();
+            Assert.That(row.RefreshExpiresAt, Is.EqualTo(_now.AddDays(30)));
+        }
+
+        [Test]
+        public async Task A_Replaced_Refresh_Token_Coming_Back_Ends_The_Connection()
+        {
+            var issued = await _service.IssueAsync(Authorization());
+            var refreshed = await _service.RefreshAsync(issued.Tokens.RefreshToken, Client);
+            _now = _now.AddMinutes(5);
+
+            var reused = await _service.RefreshAsync(issued.Tokens.RefreshToken, Client);
+
+            Assert.That(reused.Error, Is.EqualTo("invalid_grant"));
+            Assert.That((await _dbContext.Set<PersonalAccessToken>().SingleAsync()).RevokedAt, Is.Not.Null, "someone else holds a copy");
+            Assert.That(await _tokens.AuthenticateAsync(refreshed.Tokens.AccessToken), Is.Null);
+            Assert.That((await _service.RefreshAsync(refreshed.Tokens.RefreshToken, Client)).Succeeded, Is.False);
+        }
+
+        [Test]
+        public async Task A_Quick_Retry_With_The_Replaced_Refresh_Token_Is_Only_Refused()
+        {
+            var issued = await _service.IssueAsync(Authorization());
+            var refreshed = await _service.RefreshAsync(issued.Tokens.RefreshToken, Client);
+            _now = _now.AddSeconds(10);
+
+            Assert.That((await _service.RefreshAsync(issued.Tokens.RefreshToken, Client)).Error, Is.EqualTo("invalid_grant"));
+            Assert.That(await _tokens.AuthenticateAsync(refreshed.Tokens.AccessToken), Is.Not.Null, "the app's own retry does not disconnect it");
+            Assert.That((await _service.RefreshAsync(refreshed.Tokens.RefreshToken, Client)).Succeeded, Is.True);
+        }
+
+        [Test]
+        public async Task A_Connection_Ends_A_Year_After_Approval_However_Often_It_Refreshes()
+        {
+            var issued = await _service.IssueAsync(Authorization());
+            var row = await _dbContext.Set<PersonalAccessToken>().SingleAsync();
+            row.Created = _now;
+            await _dbContext.SaveChangesAsync();
+
+            _now = _now.AddDays(350);
+            row.RefreshExpiresAt = _now.AddDays(1);
+            await _dbContext.SaveChangesAsync();
+            var refreshed = await _service.RefreshAsync(issued.Tokens.RefreshToken, Client);
+
+            Assert.That(refreshed.Succeeded, Is.True);
+            Assert.That((await _dbContext.Set<PersonalAccessToken>().SingleAsync()).RefreshExpiresAt, Is.EqualTo(_now.AddDays(15)));
+        }
+
+        [Test]
+        public async Task Refresh_Is_Refused_For_Another_Client()
+        {
+            var issued = await _service.IssueAsync(Authorization());
+
+            var result = await _service.RefreshAsync(issued.Tokens.RefreshToken, "smn_client_other");
+
+            Assert.That(result.Error, Is.EqualTo("invalid_grant"));
+            Assert.That((await _service.RefreshAsync(issued.Tokens.RefreshToken, Client)).Succeeded, Is.True, "the right client still can");
+        }
+
+        [Test]
+        public async Task Refresh_Is_Refused_After_The_User_Disconnects_The_App()
+        {
+            var issued = await _service.IssueAsync(Authorization());
+            var row = await _dbContext.Set<PersonalAccessToken>().SingleAsync();
+
+            await _tokens.RevokeAsync(row.Id, OwnerOrg);
+
+            Assert.That((await _service.RefreshAsync(issued.Tokens.RefreshToken, Client)).Error, Is.EqualTo("invalid_grant"));
+        }
+
+        [Test]
+        public async Task Refresh_Is_Refused_Once_The_Connection_Expires()
+        {
+            var issued = await _service.IssueAsync(Authorization());
+            _now = _now.AddDays(30).AddSeconds(1);
+
+            Assert.That((await _service.RefreshAsync(issued.Tokens.RefreshToken, Client)).Error, Is.EqualTo("invalid_grant"));
+        }
+
+        [Test]
+        public async Task Refresh_Revokes_The_Connection_When_Access_Was_Removed()
+        {
+            var issued = await _service.IssueAsync(Authorization());
+            await _access.RemoveAsync(Owner, AdminOrg);
+            await _access.GrantAsync(Owner, AdminOrg);
+
+            var result = await _service.RefreshAsync(issued.Tokens.RefreshToken, Client);
+
+            Assert.That(result.Error, Is.EqualTo("invalid_grant"), "removing access revoked the connection, granting again does not bring it back");
+        }
+
+        [Test]
+        public async Task Refresh_Revokes_The_Connection_When_The_User_Is_Locked_Out()
+        {
+            var issued = await _service.IssueAsync(Authorization());
+            var user = await _dbContext.Set<ApplicationUser>().SingleAsync(candidate => candidate.Id == Owner);
+            user.LockoutEnd = _now.AddDays(1);
+            await _dbContext.SaveChangesAsync();
+
+            Assert.That((await _service.RefreshAsync(issued.Tokens.RefreshToken, Client)).Error, Is.EqualTo("invalid_grant"));
+            Assert.That((await _dbContext.Set<PersonalAccessToken>().SingleAsync()).RevokedAt, Is.Not.Null);
+        }
+
+        [TestCase(null)]
+        [TestCase("")]
+        [TestCase("smn_pat_test_0123")]
+        [TestCase("smn_ort_test_notarealtoken")]
+        public async Task Refresh_Refuses_Garbage(string refreshToken)
+        {
+            await _service.IssueAsync(Authorization());
+
+            Assert.That((await _service.RefreshAsync(refreshToken, Client)).Error, Is.EqualTo("invalid_grant"));
+        }
+
+        [Test]
+        public async Task The_Token_List_Shows_The_Connection_Until_It_Ends_And_It_Does_Not_Count_Towards_The_Limit()
+        {
+            await _service.IssueAsync(Authorization());
+
+            var listed = (await _tokens.GetAllAsync(OwnerOrg)).Single();
+
+            Assert.That(listed.Kind, Is.EqualTo(PersonalAccessTokenKind.OAuth));
+            Assert.That(listed.ExpiresAt, Is.EqualTo(_now.AddDays(30)));
+            Assert.That(
+                (await _access.GetUsersAsync(AdminOrg)).Single().ActiveTokens,
+                Is.EqualTo(1),
+                "an OAuth connection stays active while its refresh token lives, past the 1-hour access token");
+        }
+
+        private static McpOAuthAuthorization Authorization(string codeId = "code-1", string clientId = Client)
+        {
+            return new McpOAuthAuthorization
+            {
+                UserId = Owner,
+                OrganizationId = 1,
+                TenantKey = Tenant,
+                ClientId = clientId,
+                ClientName = "Claude",
+                Scope = PersonalAccessTokenScope.ReadWrite,
+                CodeId = codeId
+            };
+        }
+    }
+}

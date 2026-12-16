@@ -6,6 +6,7 @@ using Shrooms.Contracts.DataTransferObjects;
 using Shrooms.Contracts.Infrastructure.Email;
 using Shrooms.Domain.Services.Permissions;
 using Shrooms.EmailTemplates.Seeds;
+using Shrooms.Presentation.Common.Filters;
 using Shrooms.Presentation.Common.Helpers;
 
 namespace Shrooms.Presentation.Api.Endpoints
@@ -27,6 +28,7 @@ namespace Shrooms.Presentation.Api.Endpoints
                 return Results.Content(BuildIndex(), "text/html; charset=utf-8");
             })
                 .RequireAuthorization()
+                .WithMetadata(new DisallowPersonalAccessTokenAttribute())
                 .ExcludeFromDescription();
 
             app.MapGet($"{BasePath}/{{**templatePath}}", async (
@@ -60,6 +62,7 @@ namespace Shrooms.Presentation.Api.Endpoints
                 return Results.Text($"Sent {templatePath} to {send}.");
             })
                 .RequireAuthorization()
+                .WithMetadata(new DisallowPersonalAccessTokenAttribute())
                 .ExcludeFromDescription();
         }
 

@@ -15,6 +15,7 @@
 
   <ItemGroup>
     <PackageReference Include="Hangfire.AspNetCore" />
+    <PackageReference Include="ModelContextProtocol.AspNetCore" />
     <PackageReference Include="JetBrains.Annotations" />
     <PackageReference Include="Hangfire.SqlServer" />
     <PackageReference Include="Microsoft.AspNetCore.Mvc.NewtonsoftJson" />
@@ -40,6 +41,7 @@
   <ItemGroup>
     <ProjectReference Include="..\Shrooms.EmailTemplates.Seeds\Shrooms.EmailTemplates.Seeds.csproj" />
     <ProjectReference Include="..\Shrooms.IoC\Shrooms.IoC.csproj" />
+    <ProjectReference Include="..\Simoona.Mcp.Core\Simoona.Mcp.Core.csproj" />
   </ItemGroup>
 
   <Target Name="TakeAppOffline" Condition="'$(Configuration)' == 'Debug'">

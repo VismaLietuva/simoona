@@ -19,6 +19,7 @@ using Shrooms.Domain.Services.Organizations;
 using Shrooms.Domain.Services.Permissions;
 using Shrooms.Domain.Services.RefreshTokens;
 using Shrooms.Presentation.Common.Controllers;
+using Shrooms.Presentation.Common.Filters;
 using Shrooms.Presentation.Common.Helpers;
 using Shrooms.Presentation.WebViewModels.Models;
 using Shrooms.Presentation.WebViewModels.Models.AccountModels;
@@ -32,6 +33,7 @@ using System.Threading.Tasks;
 namespace Shrooms.Presentation.Api.Controllers
 {
     [Authorize]
+    [DisallowPersonalAccessToken]
     [Route("Account")]
     public class AccountController : BaseController
     {
@@ -88,6 +90,8 @@ namespace Shrooms.Presentation.Api.Controllers
             _jwtTokenService = jwtTokenService;
         }
 
+        // Read-only and about the caller only: MCP clients use it to learn who the token signs in as.
+        [AllowPersonalAccessToken]
         [Route("UserInfo")]
         public async Task<IActionResult> GetUserInfo()
         {
@@ -610,7 +614,8 @@ namespace Shrooms.Presentation.Api.Controllers
                 Impersonated = claimsIdentity?.Claims.Any(c => c.Type == WebApiConstants.ClaimUserImpersonation && c.Value == true.ToString()) ?? false,
                 CultureCode = user.Settings?.CultureCode,
                 TimeZone = user.Settings?.TimeZone,
-                PictureId = user.PictureId
+                PictureId = user.PictureId,
+                PersonalAccessTokenScope = User.FindFirstValue(PersonalAccessTokenConstants.ClaimScope)
             };
 
             return userInfo;
