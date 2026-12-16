@@ -2722,7 +2722,9 @@ namespace Shrooms.DataLayer.EFCoreMigrations
 
                     b.HasKey("Id");
 
-                    b.HasIndex("OrganizationId");
+                    b.HasIndex("OrganizationId", "Type");
+
+                    SqlServerIndexBuilderExtensions.IncludeProperties(b.HasIndex("OrganizationId", "Type"), new[] { "IsHiddenFromAllWalls", "IsDeleted" });
 
                     b.ToTable("Walls");
                 });

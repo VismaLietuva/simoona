@@ -13,6 +13,12 @@ namespace Shrooms.DataLayer.DAL.EntityTypeConfigurations
             builder.HasOne(x => x.Organization)
                .WithMany()
                .OnDelete(DeleteBehavior.Restrict);
+
+            // The sidebar list and the feed's wall-id lookup read one organization's Main and
+            // UserCreated walls. Event walls are most of the rows, so the index lets both skip them.
+            // It starts with OrganizationId, so it also serves as the foreign key's index.
+            builder.HasIndex(x => new { x.OrganizationId, x.Type })
+                .IncludeProperties(x => new { x.IsHiddenFromAllWalls, x.IsDeleted });
         }
     }
 }
