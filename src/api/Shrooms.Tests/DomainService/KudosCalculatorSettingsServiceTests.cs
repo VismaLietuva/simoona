@@ -109,22 +109,22 @@ namespace Shrooms.Tests.DomainService
         }
 
         [Test]
-        public void Should_Report_Concurrency_Error_When_Settings_Were_Just_Created_By_Someone_Else()
+        public async Task Should_Report_Concurrency_Error_When_Settings_Were_Just_Created_By_Someone_Else()
         {
             _uow.SaveChangesAsync("user").ThrowsAsync(new DbUpdateException("Duplicate", SqlExceptions.UniqueViolation()));
 
-            var ex = Assert.ThrowsAsync<ValidationException>(() => _service.UpdateAsync(ValidInput(), UserOrg()));
+            var ex = await Assert.ThrowsAsync<ValidationException>(() => _service.UpdateAsync(ValidInput(), UserOrg()));
 
             Assert.That(ex.ErrorCode, Is.EqualTo(ErrorCodes.ConcurrencyError));
         }
 
         [Test]
-        public void Should_Rethrow_Other_Save_Errors()
+        public async Task Should_Rethrow_Other_Save_Errors()
         {
             var error = new DbUpdateException("Failed");
             _uow.SaveChangesAsync("user").ThrowsAsync(error);
 
-            var ex = Assert.ThrowsAsync<DbUpdateException>(() => _service.UpdateAsync(ValidInput(), UserOrg()));
+            var ex = await Assert.ThrowsAsync<DbUpdateException>(() => _service.UpdateAsync(ValidInput(), UserOrg()));
 
             Assert.That(ex, Is.SameAs(error));
         }
@@ -135,7 +135,7 @@ namespace Shrooms.Tests.DomainService
         [TestCase(21, 43, 1.5, 0)]
         [TestCase(21.555, 43, 1.5, 36)]
         [TestCase(21, 43, 1.505, 36)]
-        public void Should_Reject_Rates_Out_Of_Range(decimal vat, decimal tax, decimal team, int techWear)
+        public async Task Should_Reject_Rates_Out_Of_Range(decimal vat, decimal tax, decimal team, int techWear)
         {
             var input = ValidInput();
             input.VatPercent = vat;
@@ -143,7 +143,7 @@ namespace Shrooms.Tests.DomainService
             input.TeamMultiplier = team;
             input.TechWearMonths = techWear;
 
-            var ex = Assert.ThrowsAsync<ValidationException>(() => _service.UpdateAsync(input, UserOrg()));
+            var ex = await Assert.ThrowsAsync<ValidationException>(() => _service.UpdateAsync(input, UserOrg()));
 
             Assert.That(ex.ErrorCode, Is.EqualTo(ErrorCodes.KudosCalculatorSettingsInvalid));
             _settingsDbSet.DidNotReceive().Add(Arg.Any<KudosCalculatorSettings>());
@@ -164,12 +164,12 @@ namespace Shrooms.Tests.DomainService
         [TestCase("not a url")]
         [TestCase("javascript:alert(1)")]
         [TestCase("ftp://example.com/guide")]
-        public void Should_Reject_Links_That_Are_Not_Web_Addresses(string url)
+        public async Task Should_Reject_Links_That_Are_Not_Web_Addresses(string url)
         {
             var input = ValidInput();
             input.WhitelistUrl = url;
 
-            var ex = Assert.ThrowsAsync<ValidationException>(() => _service.UpdateAsync(input, UserOrg()));
+            var ex = await Assert.ThrowsAsync<ValidationException>(() => _service.UpdateAsync(input, UserOrg()));
 
             Assert.That(ex.ErrorCode, Is.EqualTo(ErrorCodes.KudosCalculatorSettingsInvalid));
         }
