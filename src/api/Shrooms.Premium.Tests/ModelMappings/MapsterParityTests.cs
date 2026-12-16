@@ -35,7 +35,7 @@ namespace Shrooms.Premium.Tests.ModelMappings
         // Samples on top of the generated ones: for a source that cannot be generated (abstract types), for values AutoMapper
         // needs in a certain shape (strings it parses as JSON or time zone ids), for the branches of conditional maps, and for
         // self-referencing maps whose cycle the generated sample cannot close. The check says when a map needs one.
-        private static readonly Dictionary<(Type Source, Type Destination), Func<object>[]> HandWrittenSamples = new()
+        internal static readonly Dictionary<(Type Source, Type Destination), Func<object>[]> HandWrittenSamples = new()
         {
             // AutoMapper has no LikeViewModel -> LikesCollection map, so only a comment without likes maps.
             [(typeof(CoreWebViewModels.CommentViewModel), typeof(Comment))] = new Func<object>[]

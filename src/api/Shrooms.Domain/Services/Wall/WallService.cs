@@ -5,7 +5,7 @@ using System.Linq;
 using System.Linq.Expressions;
 using System.Threading;
 using System.Threading.Tasks;
-using AutoMapper;
+using MapsterMapper;
 using LinqKit;
 using Shrooms.Contracts.Constants;
 using Shrooms.Contracts.DAL;

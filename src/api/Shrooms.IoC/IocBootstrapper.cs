@@ -1,4 +1,5 @@
-﻿using AutoMapper;
+﻿using Mapster;
+using MapsterMapper;
 using Microsoft.Extensions.DependencyInjection;
 using Razor.Templating.Core;
 using Shrooms.Contracts.DAL;
@@ -19,7 +20,7 @@ using Shrooms.Infrastructure.Email;
 using Shrooms.Infrastructure.FireAndForget;
 using Shrooms.IoC.Modules;
 using Shrooms.Premium.IoC.Modules;
-using Shrooms.Presentation.ModelMappings;
+using Shrooms.Presentation.ModelMappings.MapsterSetup;
 
 namespace Shrooms.IoC
 {
@@ -90,8 +91,11 @@ namespace Shrooms.IoC
             services.AddPremiumTimeRegistration();
             services.AddPremiumWebHookCallbacks();
 
-            // AutoMapper
-            services.AddAutoMapper(MappingAssemblies.Load());
+            // Mapster. The config compiles each pair on first use and caches it, so one instance serves the whole app.
+            // The global settings are for a stray Adapt() call, so it maps like the injected IMapper.
+            MapsterSettings.ApplyToGlobalSettings();
+            services.AddSingleton<TypeAdapterConfig>(_ => MapsterConfiguration.Create());
+            services.AddSingleton<IMapper>(provider => new ShroomsMapper(provider.GetRequiredService<TypeAdapterConfig>()));
 
             // Must come after every other registration so views can resolve injected services.
             services.AddRazorTemplating();

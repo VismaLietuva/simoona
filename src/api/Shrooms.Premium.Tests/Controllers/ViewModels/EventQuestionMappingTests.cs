@@ -1,7 +1,7 @@
 ﻿using System;
 using System.Collections.Generic;
 using System.Linq;
-using AutoMapper;
+using MapsterMapper;
 using Newtonsoft.Json;
 using Newtonsoft.Json.Serialization;
 using NUnit.Framework;
@@ -9,7 +9,6 @@ using Shrooms.Contracts.Enums;
 using Shrooms.DataLayer.EntityModels.Models.Events;
 using Shrooms.Premium.Constants;
 using Shrooms.Premium.DataTransferObjects.Models.Events;
-using Shrooms.Premium.Presentation.ModelMappings.Profiles;
 using Shrooms.Premium.Presentation.WebViewModels.Events;
 
 namespace Shrooms.Premium.Tests.Controllers.ViewModels
@@ -21,8 +20,7 @@ namespace Shrooms.Premium.Tests.Controllers.ViewModels
         [SetUp]
         public void TestInitializer()
         {
-            var config = new MapperConfiguration(cfg => cfg.AddProfile<EventsProfile>());
-            _mapper = config.CreateMapper();
+            _mapper = ModelMappings.ModelMapper.Create();
         }
 
         [Test]
