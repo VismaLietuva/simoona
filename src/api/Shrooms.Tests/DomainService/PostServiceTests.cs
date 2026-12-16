@@ -172,11 +172,11 @@ namespace Shrooms.Tests.DomainService
         }
 
         [Test]
-        public void Should_Throw_If_There_Is_No_Post_To_Be_Liked()
+        public async Task Should_Throw_If_There_Is_No_Post_To_Be_Liked()
         {
             _postsDbSet.SetDbSetDataForAsync(new List<Post>().AsQueryable());
 
-            var ex = Assert.ThrowsAsync<ValidationException>(async () =>
+            var ex = await Assert.ThrowsAsync<ValidationException>(async () =>
                 await _postService.ToggleLikeAsync(new AddLikeDto { Id = 1, Type = LikeTypeEnum.Like },
                     new UserAndOrganizationDto { UserId = "user1", OrganizationId = 2 }));
 
@@ -226,7 +226,7 @@ namespace Shrooms.Tests.DomainService
         }
 
         [Test]
-        public void Should_Throw_If_There_Is_No_Wall_To_Add_Posts_To()
+        public async Task Should_Throw_If_There_Is_No_Wall_To_Add_Posts_To()
         {
             // Setup
             // ReSharper disable once CollectionNeverUpdated.Local
@@ -255,12 +255,12 @@ namespace Shrooms.Tests.DomainService
 
             // Act
             // Assert
-            var ex = Assert.ThrowsAsync<ValidationException>(async () => await _postService.CreateNewPostAsync(newPostDto));
+            var ex = await Assert.ThrowsAsync<ValidationException>(async () => await _postService.CreateNewPostAsync(newPostDto));
             Assert.That(ex.ErrorCode, Is.EqualTo(ErrorCodes.ContentDoesNotExist));
         }
 
         [Test]
-        public void Should_Throw_If_There_Is_No_Post_To_Be_Hidden()
+        public async Task Should_Throw_If_There_Is_No_Post_To_Be_Hidden()
         {
             var userOrg = new UserAndOrganizationDto
             {
@@ -269,12 +269,12 @@ namespace Shrooms.Tests.DomainService
             };
 
             _postsDbSet.SetDbSetDataForAsync(new List<Post>().AsQueryable());
-            var ex = Assert.ThrowsAsync<ValidationException>(async () => await _postService.HideWallPostAsync(1, userOrg));
+            var ex = await Assert.ThrowsAsync<ValidationException>(async () => await _postService.HideWallPostAsync(1, userOrg));
             Assert.That(ex.ErrorCode, Is.EqualTo(ErrorCodes.ContentDoesNotExist));
         }
 
         [Test]
-        public void Should_Throw_If_Not_Authorized_To_Hide_Wall_Post()
+        public async Task Should_Throw_If_Not_Authorized_To_Hide_Wall_Post()
         {
             var userOrg = new UserAndOrganizationDto
             {
@@ -320,7 +320,7 @@ namespace Shrooms.Tests.DomainService
                 Arg.Any<bool>())
                 .Returns(Task.FromException(new UnauthorizedException()));
 
-            Assert.ThrowsAsync<UnauthorizedException>(async () => await _postService.HideWallPostAsync(1, userOrg));
+            await Assert.ThrowsAsync<UnauthorizedException>(async () => await _postService.HideWallPostAsync(1, userOrg));
         }
 
         [Test]
@@ -366,7 +366,7 @@ namespace Shrooms.Tests.DomainService
         }
 
         [Test]
-        public void Should_Not_Throw_If_Moderator_Edits_Other_User_Post()
+        public async Task Should_Not_Throw_If_Moderator_Edits_Other_User_Post()
         {
             // Setup
             var wall = new Wall { Id = 1, OrganizationId = 2 };
@@ -395,11 +395,11 @@ namespace Shrooms.Tests.DomainService
 
             // Act
             // Assert
-            Assert.DoesNotThrowAsync(async () => await _postService.EditPostAsync(editPostDto));
+            await Assert.DoesNotThrowAsync(async () => await _postService.EditPostAsync(editPostDto));
         }
 
         [Test]
-        public void Should_Not_Throw_If_Administrator_Edits_Other_User_Post()
+        public async Task Should_Not_Throw_If_Administrator_Edits_Other_User_Post()
         {
             // Setup
             var wall = new Wall { Id = 1, OrganizationId = 2 };
@@ -428,11 +428,11 @@ namespace Shrooms.Tests.DomainService
 
             // Act
             // Assert
-            Assert.DoesNotThrowAsync(async () => await _postService.EditPostAsync(editPostDto));
+            await Assert.DoesNotThrowAsync(async () => await _postService.EditPostAsync(editPostDto));
         }
 
         [Test]
-        public void Should_Throw_If_User_Edits_Other_User_Post()
+        public async Task Should_Throw_If_User_Edits_Other_User_Post()
         {
             // Setup
             var wall = new Wall { Id = 1, OrganizationId = 2 };
@@ -468,11 +468,11 @@ namespace Shrooms.Tests.DomainService
 
             // Act
             // Assert
-            Assert.ThrowsAsync<UnauthorizedException>(async () => await _postService.EditPostAsync(editPostDto));
+            await Assert.ThrowsAsync<UnauthorizedException>(async () => await _postService.EditPostAsync(editPostDto));
         }
 
         [Test]
-        public void Should_Throw_If_Post_To_Be_Edited_Does_Not_Exist()
+        public async Task Should_Throw_If_Post_To_Be_Edited_Does_Not_Exist()
         {
             // Setup
             // ReSharper disable once CollectionNeverUpdated.Local
@@ -489,12 +489,12 @@ namespace Shrooms.Tests.DomainService
 
             // Act
             // Assert
-            var ex = Assert.ThrowsAsync<ValidationException>(async () => await _postService.EditPostAsync(editPostDto));
+            var ex = await Assert.ThrowsAsync<ValidationException>(async () => await _postService.EditPostAsync(editPostDto));
             Assert.That(ex.ErrorCode, Is.EqualTo(ErrorCodes.ContentDoesNotExist));
         }
 
         [Test]
-        public void Should_Throw_If_Post_To_Be_Deleted_Does_Not_Exist()
+        public async Task Should_Throw_If_Post_To_Be_Deleted_Does_Not_Exist()
         {
             // Setup
             // ReSharper disable once CollectionNeverUpdated.Local
@@ -509,12 +509,12 @@ namespace Shrooms.Tests.DomainService
 
             // Act
             // Assert
-            var ex = Assert.ThrowsAsync<ValidationException>(async () => await _postService.DeleteWallPostAsync(1, userOrg));
+            var ex = await Assert.ThrowsAsync<ValidationException>(async () => await _postService.DeleteWallPostAsync(1, userOrg));
             Assert.That(ex.ErrorCode, Is.EqualTo(ErrorCodes.ContentDoesNotExist));
         }
 
         [Test]
-        public void Should_Throw_If_User_Deletes_Other_User_Post()
+        public async Task Should_Throw_If_User_Deletes_Other_User_Post()
         {
             // Setup
             var wall = new Wall { Id = 1, OrganizationId = 2 };
@@ -548,11 +548,11 @@ namespace Shrooms.Tests.DomainService
 
             // Act
             // Assert
-            Assert.ThrowsAsync<UnauthorizedException>(async () => await _postService.DeleteWallPostAsync(1, userOrg));
+            await Assert.ThrowsAsync<UnauthorizedException>(async () => await _postService.DeleteWallPostAsync(1, userOrg));
         }
 
         [Test]
-        public void Should_Not_Throw_If_Administrator_Deletes_Other_User_Wall_Post()
+        public async Task Should_Not_Throw_If_Administrator_Deletes_Other_User_Wall_Post()
         {
             // Setup
             var wall = new Wall { Id = 1, OrganizationId = 2 };
@@ -578,11 +578,11 @@ namespace Shrooms.Tests.DomainService
 
             // Act
             // Assert
-            Assert.DoesNotThrowAsync(async () => await _postService.DeleteWallPostAsync(1, userOrg));
+            await Assert.DoesNotThrowAsync(async () => await _postService.DeleteWallPostAsync(1, userOrg));
         }
 
         [Test]
-        public void Should_Not_Throw_If_Moderator_Deletes_Other_User_Post()
+        public async Task Should_Not_Throw_If_Moderator_Deletes_Other_User_Post()
         {
             // Setup
             var wall = new Wall { Id = 1, OrganizationId = 2 };
@@ -608,7 +608,7 @@ namespace Shrooms.Tests.DomainService
 
             // Act
             // Assert
-            Assert.DoesNotThrowAsync(async () => await _postService.DeleteWallPostAsync(1, userOrg));
+            await Assert.DoesNotThrowAsync(async () => await _postService.DeleteWallPostAsync(1, userOrg));
         }
 
         [TestCase(0, LikeTypeEnum.Like)]

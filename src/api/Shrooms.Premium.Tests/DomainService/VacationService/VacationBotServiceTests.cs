@@ -79,11 +79,11 @@ namespace Shrooms.Premium.Tests.DomainService.VacationService
         }
 
         [Test]
-        public void GetVacationHistory_WhenResponseIsNotSuccess_ThrowsValidationException()
+        public async Task GetVacationHistory_WhenResponseIsNotSuccess_ThrowsValidationException()
         {
             _handler.SetResponse(HttpStatusCode.InternalServerError, "error");
 
-            var ex = Assert.ThrowsAsync<ValidationException>(
+            var ex = await Assert.ThrowsAsync<ValidationException>(
                 () => _vacationBotService.GetVacationHistory(TestEmail));
 
             Assert.That(ex.ErrorCode, Is.EqualTo(PremiumErrorCodes.VacationBotError));
@@ -106,11 +106,11 @@ namespace Shrooms.Premium.Tests.DomainService.VacationService
         }
 
         [Test]
-        public void GetVacationHistory_WhenHttpRequestExceptionIsThrown_ThrowsValidationException()
+        public async Task GetVacationHistory_WhenHttpRequestExceptionIsThrown_ThrowsValidationException()
         {
             _handler.SetException(new HttpRequestException("Network failure"));
 
-            var ex = Assert.ThrowsAsync<ValidationException>(
+            var ex = await Assert.ThrowsAsync<ValidationException>(
                 () => _vacationBotService.GetVacationHistory(TestEmail));
 
             Assert.That(ex.ErrorCode, Is.EqualTo(PremiumErrorCodes.VacationBotError));

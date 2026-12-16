@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using System.Threading.Tasks;
 using Microsoft.EntityFrameworkCore;
 using NSubstitute;
 using NUnit.Framework;
@@ -85,7 +86,7 @@ namespace Shrooms.Tests.DomainService
         }
 
         [Test]
-        public void Should_Throw_If_Name_Is_Taken()
+        public async Task Should_Throw_If_Name_Is_Taken()
         {
             var emojis = new List<CustomEmoji>
             {
@@ -94,14 +95,14 @@ namespace Shrooms.Tests.DomainService
             };
             _customEmojisDbSet.SetDbSetDataForAsync(emojis.AsQueryable());
 
-            var ex = Assert.ThrowsAsync<ValidationException>(async () =>
+            var ex = await Assert.ThrowsAsync<ValidationException>(async () =>
                 await _validator.CheckIfNameIsTakenAsync("party-parrot", 2));
 
             Assert.That(ex.ErrorCode, Is.EqualTo(ErrorCodes.DuplicatesIntolerable));
         }
 
         [Test]
-        public void Should_Not_Throw_If_Name_Is_Taken_In_Other_Organization()
+        public async Task Should_Not_Throw_If_Name_Is_Taken_In_Other_Organization()
         {
             var emojis = new List<CustomEmoji>
             {
@@ -110,34 +111,34 @@ namespace Shrooms.Tests.DomainService
             };
             _customEmojisDbSet.SetDbSetDataForAsync(emojis.AsQueryable());
 
-            Assert.DoesNotThrowAsync(async () => await _validator.CheckIfNameIsTakenAsync("party-parrot", 2));
+            await Assert.DoesNotThrowAsync(async () => await _validator.CheckIfNameIsTakenAsync("party-parrot", 2));
         }
 
         [Test]
-        public void Should_Not_Throw_For_Valid_Image()
+        public async Task Should_Not_Throw_For_Valid_Image()
         {
             using var stream = CreatePngStream(128, 128);
 
-            Assert.DoesNotThrowAsync(async () => await _validator.CheckImageAsync(stream));
+            await Assert.DoesNotThrowAsync(async () => await _validator.CheckImageAsync(stream));
             Assert.That(stream.Position, Is.EqualTo(0));
         }
 
         [Test]
-        public void Should_Throw_If_File_Is_Not_A_Valid_Image()
+        public async Task Should_Throw_If_File_Is_Not_A_Valid_Image()
         {
             using var stream = new MemoryStream(new byte[] { 1, 2, 3, 4 });
 
-            var ex = Assert.ThrowsAsync<ValidationException>(async () => await _validator.CheckImageAsync(stream));
+            var ex = await Assert.ThrowsAsync<ValidationException>(async () => await _validator.CheckImageAsync(stream));
 
             Assert.That(ex.ErrorCode, Is.EqualTo(ErrorCodes.InvalidCustomEmojiImage));
         }
 
         [Test]
-        public void Should_Throw_If_Image_Dimensions_Are_Too_Large()
+        public async Task Should_Throw_If_Image_Dimensions_Are_Too_Large()
         {
             using var stream = CreatePngStream(600, 600);
 
-            var ex = Assert.ThrowsAsync<ValidationException>(async () => await _validator.CheckImageAsync(stream));
+            var ex = await Assert.ThrowsAsync<ValidationException>(async () => await _validator.CheckImageAsync(stream));
 
             Assert.That(ex.ErrorCode, Is.EqualTo(ErrorCodes.CustomEmojiImageTooLarge));
         }

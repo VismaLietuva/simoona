@@ -155,7 +155,7 @@ namespace Shrooms.Tests.Infrastructure
         }
 
         [Test]
-        public void GenerateAsync_WithoutTimeZoneKeys_Throws()
+        public async Task GenerateAsync_WithoutTimeZoneKeys_Throws()
         {
             // Arrange
             var viewModel = new EmailViewModelWithTimeZoneableProperties(DateTime.UtcNow);
@@ -163,11 +163,11 @@ namespace Shrooms.Tests.Infrastructure
             var timeZoneKeys = new List<string>();
 
             // Assert
-            Assert.ThrowsAsync<ArgumentException>(() => _sut.GenerateAsync(viewModel, templateKey, timeZoneKeys));
+            await Assert.ThrowsAsync<ArgumentException>(() => _sut.GenerateAsync(viewModel, templateKey, timeZoneKeys));
         }
 
         [Test]
-        public void GenerateAsync_WithTimeZoneKeysAndWithoutMarkedProperties_Throws()
+        public async Task GenerateAsync_WithTimeZoneKeysAndWithoutMarkedProperties_Throws()
         {
             // Arrange
             var viewModel = new EmailViewModelWithoutTimeZoneableProperties(DateTime.UtcNow);
@@ -175,7 +175,7 @@ namespace Shrooms.Tests.Infrastructure
             var timeZoneKeys = new List<string> { GetLastAvailableTimeZoneKey() };
 
             // Assert
-            Assert.ThrowsAsync<ArgumentException>(() => _sut.GenerateAsync(viewModel, templateKey, timeZoneKeys));
+            await Assert.ThrowsAsync<ArgumentException>(() => _sut.GenerateAsync(viewModel, templateKey, timeZoneKeys));
         }
 
         [Test]

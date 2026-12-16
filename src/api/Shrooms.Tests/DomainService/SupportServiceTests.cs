@@ -112,7 +112,7 @@ namespace Shrooms.Tests.DomainService
             var ticket = Ticket(Attachment("one.png"), Attachment("two.png"));
             var sent = CaptureSentEmail(new InvalidOperationException("smtp down"));
 
-            Assert.ThrowsAsync<InvalidOperationException>(() => _sut.SubmitTicketAsync(UserAndOrganization(), ticket));
+            await Assert.ThrowsAsync<InvalidOperationException>(() => _sut.SubmitTicketAsync(UserAndOrganization(), ticket));
 
             Assert.That(sent.Attachments, Has.Count.EqualTo(2));
             foreach (var attachment in sent.Attachments)

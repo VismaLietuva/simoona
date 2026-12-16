@@ -21,6 +21,7 @@
   </ItemGroup>
 
   <ItemGroup>
+    <PackageReference Include="AutoMapper" />
     <PackageReference Include="DocumentFormat.OpenXml" />
     <PackageReference Include="ExcelDataReader" />
     <PackageReference Include="Google.Apis" />

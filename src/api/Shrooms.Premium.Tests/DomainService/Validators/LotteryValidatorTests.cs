@@ -9,6 +9,7 @@ using Microsoft.EntityFrameworkCore;
 using Shrooms.Premium.Domain.DomainServiceValidators.Lotteries;
 using System;
 using System.Collections.Generic;
+using System.Threading.Tasks;
 using Shrooms.Contracts.DataTransferObjects;
 using Shrooms.Premium.Domain.DomainExceptions.Lotteries;
 using Shrooms.Premium.DataTransferObjects.Models.Lotteries;
@@ -40,7 +41,7 @@ namespace Shrooms.Premium.Tests.DomainService.Validators
         }
 
         [Test]
-        public void CheckIfGiftReceiversExistAsync_AllReceiversExist_DoesNotThrow()
+        public async Task CheckIfGiftReceiversExistAsync_AllReceiversExist_DoesNotThrow()
         {
             // Arrange
             var receiverId = Guid.NewGuid().ToString();
@@ -61,11 +62,11 @@ namespace Shrooms.Premium.Tests.DomainService.Validators
             _usersDbSet.SetDbSetDataForAsync(new List<ApplicationUser> { user });
 
             // Assert
-            Assert.DoesNotThrowAsync(async () => await _sut.CheckIfGiftReceiversExistAsync(receivers, userOrg));
+            await Assert.DoesNotThrowAsync(async () => await _sut.CheckIfGiftReceiversExistAsync(receivers, userOrg));
         }
 
         [Test]
-        public void CheckIfGiftReceiversExistAsync_ReceiverIsNotFound_ThrowsLotteryException()
+        public async Task CheckIfGiftReceiversExistAsync_ReceiverIsNotFound_ThrowsLotteryException()
         {
             // Arrange
             var receiverId = "id";
@@ -86,11 +87,11 @@ namespace Shrooms.Premium.Tests.DomainService.Validators
             _usersDbSet.SetDbSetDataForAsync(new List<ApplicationUser> { user });
 
             // Assert
-            Assert.ThrowsAsync<LotteryException>(async () => await _sut.CheckIfGiftReceiversExistAsync(receivers, userOrg));
+            await Assert.ThrowsAsync<LotteryException>(async () => await _sut.CheckIfGiftReceiversExistAsync(receivers, userOrg));
         }
 
         [Test]
-        public void CheckIfGiftReceiversExistAsync_ReceiverIsRequestMaker_ThrowsLotteryException()
+        public async Task CheckIfGiftReceiversExistAsync_ReceiverIsRequestMaker_ThrowsLotteryException()
         {
             // Arrange
             var receiverId = Guid.NewGuid().ToString();
@@ -111,7 +112,7 @@ namespace Shrooms.Premium.Tests.DomainService.Validators
             _usersDbSet.SetDbSetDataForAsync(new List<ApplicationUser> { user });
 
             // Assert
-            Assert.ThrowsAsync<LotteryException>(async () => await _sut.CheckIfGiftReceiversExistAsync(receivers, userOrg));
+            await Assert.ThrowsAsync<LotteryException>(async () => await _sut.CheckIfGiftReceiversExistAsync(receivers, userOrg));
         }
 
         [Test]

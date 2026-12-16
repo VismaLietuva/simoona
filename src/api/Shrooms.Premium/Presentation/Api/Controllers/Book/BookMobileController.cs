@@ -3,7 +3,7 @@ using System.Threading.Tasks;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Authorization;
-using AutoMapper;
+using MapsterMapper;
 using Shrooms.Premium.DataTransferObjects.Models.Books;
 using Shrooms.Premium.Domain.DomainExceptions.Book;
 using Shrooms.Premium.Domain.Services.Books;
