@@ -4,6 +4,7 @@ using System.Threading.Tasks;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
+using Shrooms.Contracts.Constants;
 using Shrooms.Contracts.Infrastructure;
 using Shrooms.DataLayer.EntityModels.Models;
 
@@ -36,6 +37,18 @@ namespace Shrooms.Authentification.Membership
             foreach (var login in logins)
             {
                 await RemoveLoginAsync(user, login.LoginProvider, login.ProviderKey);
+            }
+        }
+
+        // Unlike RemoveLoginAsync this neither validates nor saves the user; the caller's save removes the rows.
+        public async Task RemoveExternalLoginsAsync(ApplicationUser user)
+        {
+            var loginStore = (IUserLoginStore<ApplicationUser>)Store;
+            var logins = await loginStore.GetLoginsAsync(user, CancellationToken);
+
+            foreach (var login in logins.Where(l => l.LoginProvider != AuthenticationConstants.InternalLoginProvider))
+            {
+                await loginStore.RemoveLoginAsync(user, login.LoginProvider, login.ProviderKey, CancellationToken);
             }
         }
 

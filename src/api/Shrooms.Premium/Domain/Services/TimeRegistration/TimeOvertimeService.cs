@@ -147,6 +147,8 @@ namespace Shrooms.Premium.Domain.Services.TimeRegistration
                 {
                     throw new UnauthorizedException();
                 }
+
+                await _support.ThrowIfNotEmployeeAsync(userOrg);
             }
             else
             {

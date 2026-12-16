@@ -15,11 +15,13 @@ namespace Shrooms.Tests.ModelMappings
     [TestFixture]
     public class AutoMapperTests
     {
-        private IMapper _mapper;
+        private IMapper _autoMapper;
+        private MapsterMapper.IMapper _mapper;
 
         [SetUp]
         public void TestInitialize()
         {
+            _autoMapper = ModelMapper.CreateAutoMapper();
             _mapper = ModelMapper.Create();
         }
 
@@ -72,67 +74,67 @@ namespace Shrooms.Tests.ModelMappings
         [Test]
         public void Mapping_User_Models()
         {
-            _mapper.ConfigurationProvider.AssertConfigurationIsValid();
+            _autoMapper.ConfigurationProvider.AssertConfigurationIsValid();
         }
 
         [Test]
         public void Mapping_Wall_Models()
         {
-            _mapper.ConfigurationProvider.AssertConfigurationIsValid();
+            _autoMapper.ConfigurationProvider.AssertConfigurationIsValid();
         }
 
         [Test]
         public void Mapping_External_Link_Models()
         {
-            _mapper.ConfigurationProvider.AssertConfigurationIsValid();
+            _autoMapper.ConfigurationProvider.AssertConfigurationIsValid();
         }
 
         [Test]
         public void Mapping_Monitor_Models()
         {
-            _mapper.ConfigurationProvider.AssertConfigurationIsValid();
+            _autoMapper.ConfigurationProvider.AssertConfigurationIsValid();
         }
 
         [Test]
         public void Mapping_Role_Models()
         {
-            _mapper.ConfigurationProvider.AssertConfigurationIsValid();
+            _autoMapper.ConfigurationProvider.AssertConfigurationIsValid();
         }
 
         [Test]
         public void Mapping_Permission_Models()
         {
-            _mapper.ConfigurationProvider.AssertConfigurationIsValid();
+            _autoMapper.ConfigurationProvider.AssertConfigurationIsValid();
         }
 
         [Test]
         public void Mapping_Like_Models()
         {
-            _mapper.ConfigurationProvider.AssertConfigurationIsValid();
+            _autoMapper.ConfigurationProvider.AssertConfigurationIsValid();
         }
 
         [Test]
         public void Mapping_VacationPage_Models()
         {
-            _mapper.ConfigurationProvider.AssertConfigurationIsValid();
+            _autoMapper.ConfigurationProvider.AssertConfigurationIsValid();
         }
 
         [Test]
         public void Mapping_FilterPreset_Models()
         {
-            _mapper.ConfigurationProvider.AssertConfigurationIsValid();
+            _autoMapper.ConfigurationProvider.AssertConfigurationIsValid();
         }
 
         [Test]
         public void Mapping_Employee_Models()
         {
-            _mapper.ConfigurationProvider.AssertConfigurationIsValid();
+            _autoMapper.ConfigurationProvider.AssertConfigurationIsValid();
         }
 
         [Test]
         public void Mapping_BlacklistUsers_Models()
         {
-            _mapper.ConfigurationProvider.AssertConfigurationIsValid();
+            _autoMapper.ConfigurationProvider.AssertConfigurationIsValid();
         }
 
         private static string[] SwitchNames(Type type)

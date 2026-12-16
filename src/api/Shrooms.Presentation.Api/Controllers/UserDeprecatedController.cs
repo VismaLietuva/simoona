@@ -2,10 +2,11 @@
 using System.Collections.Generic;
 using System.Linq;
 using System.Net;
+using System.Threading;
 using System.Threading.Tasks;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
-using AutoMapper;
+using MapsterMapper;
 using Shrooms.Authentification.Membership;
 using Shrooms.Contracts.Constants;
 using Shrooms.Contracts.DAL;
@@ -300,11 +301,11 @@ namespace Shrooms.Presentation.Api.Controllers
         [Route("GetDetails/{id}")]
         [PermissionAuthorize(Permission = BasicPermissions.ApplicationUser, OwnUserIdParameter = "id")]
         [ProducesResponseType(typeof(ApplicationUserDetailsViewModel), StatusCodes.Status200OK)]
-        public async Task<IActionResult> GetDetails(string id)
+        public async Task<IActionResult> GetDetails(string id, CancellationToken cancellationToken = default)
         {
             var user = await _applicationUserRepository
                 .Get(u => u.Id == id, includeProperties: WebApiConstants.PropertiesForUserDetails)
-                .FirstOrDefaultAsync();
+                .FirstOrDefaultAsync(cancellationToken);
 
             if (user == null)
             {
@@ -316,10 +317,21 @@ namespace Shrooms.Presentation.Api.Controllers
 
             var model = _mapper.Map<ApplicationUserDetailsViewModel>(user);
 
+            // Working hours belong to job info, which only applies to people on the employee list
+            // and to new users who are not confirmed yet.
+            if (!(await _permissionService.GetUserPermissionsAsync(user.Id, user.OrganizationId, cancellationToken)).Contains(BasicPermissions.EmployeeList)
+                && !await _applicationUserRepository
+                    .Get(u => u.Id == user.Id)
+                    .Where(_roleService.OnlyUsersWithRoleName(Roles.NewUser))
+                    .AnyAsync(cancellationToken))
+            {
+                model.WorkingHours = null;
+            }
+
             // One permanent desk per person, enforced by SeatService.
             var permanentSeat = await _seatRepository
                 .Get(s => s.OwnerId == user.Id && s.Type == SeatType.Permanent, includeProperties: "Room,Room.Floor,Room.Floor.Office")
-                .FirstOrDefaultAsync();
+                .FirstOrDefaultAsync(cancellationToken);
             model.PermanentSeat = _mapper.Map<PermanentSeatViewModel>(permanentSeat);
 
             await InfoWithAdditionalPermissionsAsync(user, model);
@@ -597,6 +609,13 @@ namespace Shrooms.Presentation.Api.Controllers
                 return StatusCode(403);
             }
 
+            // Job info (manager, job title, working hours) only applies to people on the employee list,
+            // and to new users filling in their profile before they are confirmed.
+            if (!editorIsAdministrator && !User.IsInRole(Roles.NewUser) && !await _permissionService.UserHasPermissionAsync(userOrg, BasicPermissions.EmployeeList))
+            {
+                return StatusCode(403);
+            }
+
             var validatedModelInfo = await ValidateModelInfoAsync(model);
             if (validatedModelInfo != null)
             {
@@ -633,6 +652,11 @@ namespace Shrooms.Presentation.Api.Controllers
 
             await _unitOfWork.SaveAsync();
             _permissionsCache.TryRemoveEntry(applicationUser.Id);
+
+            if (editorIsAdministrator && model.RoleIds != null)
+            {
+                await _kudosService.RemoveWelcomeKudosWithoutPermissionAsync(new[] { applicationUser.Id }, userOrg.OrganizationId);
+            }
 
             return Ok();
         }
@@ -686,17 +710,42 @@ namespace Shrooms.Presentation.Api.Controllers
                 return StatusCode(404, new[] { string.Format(Resources.Common.DoesNotExist, Resources.Models.ApplicationUser.ApplicationUser.EntityName) });
             }
 
-            if ((user.FirstName != model.FirstName || user.LastName != model.LastName) && !await HasPermissionAsync(userOrg, AdministrationPermissions.ApplicationUser))
+            var isAdmin = await HasPermissionAsync(userOrg, AdministrationPermissions.ApplicationUser);
+            var emailEdited = !string.Equals(user.Email, model.Email, StringComparison.OrdinalIgnoreCase);
+
+            if ((user.FirstName != model.FirstName || user.LastName != model.LastName || emailEdited) && !isAdmin)
             {
                 return StatusCode(403);
             }
 
-            if (await _applicationUserRepository.Get(u => u.Email == model.Email && u.Id != user.Id).AnyAsync())
+            var normalizedEmail = _userManager.NormalizeEmail(model.Email);
+
+            // Sign-in looks users up by UserName and NormalizedEmail. Only an admin's save moves them to Email, because users could
+            // once store any address there. A non-address UserName such as "Admin" stays.
+            var emailChanged = isAdmin && user.NormalizedEmail != normalizedEmail;
+            var syncUserName = isAdmin && user.UserName?.Contains('@') == true;
+            var userNameChanged = syncUserName && user.NormalizedUserName != normalizedEmail;
+
+            // Soft-deleted users count: one restored by email must not share it with an active user.
+            if ((emailEdited || emailChanged || userNameChanged) && await _userManager.Users
+                .IgnoreQueryFilters()
+                .AnyAsync(u => u.Id != user.Id
+                    && (u.Email == model.Email || u.NormalizedEmail == normalizedEmail || (syncUserName && u.NormalizedUserName == normalizedEmail))))
             {
                 return BadRequest(new[] { string.Format(Resources.Models.ApplicationUser.ApplicationUser.EmailAlreadyExsists) });
             }
 
             var previousPictureId = user.PictureId;
+
+            // A picture is required only from people who may upload one; anyone else keeps the current picture.
+            if (!await HasPermissionAsync(userOrg, BasicPermissions.Picture))
+            {
+                model.PictureId = previousPictureId;
+            }
+            else if (string.IsNullOrEmpty(model.PictureId))
+            {
+                return BadRequest(new[] { string.Format(Resources.Common.RequiredError, nameof(model.PictureId)) });
+            }
 
             // Picture keys are public: a profile may only take a fresh upload, never a key another record uses.
             if (!string.IsNullOrEmpty(model.PictureId) && model.PictureId != previousPictureId
@@ -706,6 +755,28 @@ namespace Shrooms.Presentation.Api.Controllers
             }
 
             _mapper.Map(model, user);
+
+            if (syncUserName)
+            {
+                user.UserName = model.Email;
+            }
+
+            if (isAdmin)
+            {
+                await _userManager.UpdateNormalizedEmailAsync(user);
+                await _userManager.UpdateNormalizedUserNameAsync(user);
+            }
+
+            if (emailChanged)
+            {
+                // A Google or Microsoft login linked under the old address would still sign in; the new address links on its first sign-in.
+                await _userManager.RemoveExternalLoginsAsync(user);
+                user.GoogleEmail = null;
+                user.FacebookEmail = null;
+                user.MicrosoftEmail = null;
+                user.SecurityStamp = Guid.NewGuid().ToString("N");
+            }
+
             _applicationUserRepository.Update(user);
             await _unitOfWork.SaveAsync();
 

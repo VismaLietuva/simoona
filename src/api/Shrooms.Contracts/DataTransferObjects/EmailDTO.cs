@@ -23,6 +23,12 @@ namespace Shrooms.Contracts.DataTransferObjects
         /// </summary>
         public IList<Attachment> Attachments { get; } = new List<Attachment>();
 
+        /// <summary>
+        /// Keeps every receiver in "To" even when the configured strategy would hide them in
+        /// "Bcc". For fixed shared mailboxes only, never for lists of employees.
+        /// </summary>
+        public bool KeepReceiversInTo { get; init; }
+
         public EmailDto(string senderFullName, string senderEmail, IEnumerable<string> receivers, string subject, string body)
         {
             Body = body;
