@@ -74,7 +74,7 @@ namespace Shrooms.Premium.Domain.Services.Email.Vacations
         /// </summary>
         private static CalDateTime Day(System.DateTime date)
         {
-            return new CalDateTime(date.Year, date.Month, date.Day) { HasTime = false };
+            return new CalDateTime(System.DateOnly.FromDateTime(date));
         }
 
         private static string Description(VacationRequestDto request, string url)
