@@ -6,7 +6,7 @@ using Shrooms.Presentation.WebViewModels.Models.PostModels;
 
 namespace Shrooms.Presentation.ModelMappings.Profiles
 {
-    /// <summary>Mapster translation of the classifier maps of the <see cref="Other"/> AutoMapper profile.</summary>
+    /// <summary>The classifier maps.</summary>
     public class ClassifiersRegister : IRegister
     {
         public void Register(TypeAdapterConfig config)

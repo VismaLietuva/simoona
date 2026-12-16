@@ -77,7 +77,6 @@ Every version is set in `Directory.Packages.props`; project files name a package
 | --- | --- | --- | --- |
 | PDFsharp | 6.2.4 | 6.5.0 | 6.5.0 is AGPL-3.0-only. 6.2.4 is the last MIT release. |
 | SixLabors.ImageSharp, SixLabors.ImageSharp.Web | 2.x | 4.x | 2.x is Apache-2.0. 4.x ships its own license file instead; read it before upgrading. 2.1.13 still has open security advisories that only a newer major fixes. |
-| AutoMapper | 13.0.1 | 17.0.0 | 13 is MIT, 17 ships its own license file. It is being replaced by Mapster: remove it, do not upgrade it. |
 | EPPlus | 7.x | 8.x | The 8.x license file has not been reviewed. |
 | Microsoft ASP.NET Core and EF Core, LinqKit.Microsoft.EntityFrameworkCore | 10.x | 11.x | 11.x targets `net11.0` only. |
 | Microsoft.Data.SqlClient | 7.1.x | 8.0.0 | EF Core 10's SQL Server provider is built against 6.1. 8.0 also stops bringing in `System.IdentityModel.Tokens.Jwt`, which `JwtTokenService` gets through it. Not tried against a database. |
@@ -101,3 +100,11 @@ public async Task Save_Invalid_Throws()
 - **The same goes for a helper that asserts.** A helper that awaits one of these calls returns `Task`, and every caller awaits it (see `AssertInvalid` in `UiPreferencesServiceTests`).
 - **Await NSubstitute checks on async members** too (`await _uow.DidNotReceive().SaveChangesAsync(...)`), so CS4014 stays at zero and a real missing `await` stands out.
 - `Assert.That(async () => ..., Throws.InstanceOf<T>())` still evaluates in place and needs no `await`.
+
+## Object mapping (Mapster)
+
+Maps are Mapster `IRegister` classes in `Shrooms.Presentation.ModelMappings/Profiles` and `Shrooms.Premium/Presentation/ModelMappings/Profiles`. Controllers and services inject `MapsterMapper.IMapper`, which is `ShroomsMapper` over `MapsterConfiguration.Create()`.
+
+- **Every map has a snapshot** in `Shrooms.Premium.Tests/ModelMappings/Snapshots`: what it gives on generated, empty and hand-written samples, mapped onto a new object and onto an existing one. `MappingSnapshotTests` fails when a result changes.
+- **When the change is meant,** run `dotnet test Shrooms.Premium.Tests --filter "FullyQualifiedName~MappingSnapshotTests.Regenerate"`, then rebuild, and review the snapshot diff as part of the change. A new register needs this too: `EveryRegisteredPair_HasASnapshot` fails until its snapshot exists.
+- **A map that needs a certain input** (a JSON string, a cycle, an abstract source) gets a sample in `HandWrittenSamples`.

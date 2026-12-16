@@ -1,6 +1,5 @@
 using System.Collections.Generic;
 using System.Linq;
-using AutoMapper;
 using Mapster;
 using NUnit.Framework;
 using Shrooms.Presentation.ModelMappings.MapsterSetup;
@@ -8,25 +7,17 @@ using Shrooms.Presentation.ModelMappings.MapsterSetup;
 namespace Shrooms.Tests.ModelMappings
 {
     /// <summary>
-    /// Pins each MapsterSettings default against what AutoMapper does today (phase 0 of the AutoMapper to Mapster migration).
-    /// Every test maps the same source with both libraries and requires the same result.
+    /// Pins each MapsterSettings default. Most keep a behaviour of AutoMapper, which the application used before Mapster and
+    /// was written against; the comments say where Mapster's own default differs and where the settings do not match it.
     /// </summary>
     [TestFixture]
     public class MapsterSettingsTests
     {
-        private AutoMapper.IMapper _autoMapper;
         private MapsterMapper.IMapper _mapster;
 
         [SetUp]
         public void SetUp()
         {
-            _autoMapper = new MapperConfiguration(cfg =>
-            {
-                cfg.CreateMap<Source, Destination>(MemberList.None);
-                cfg.CreateMap<Child, ChildDto>(MemberList.None);
-                cfg.CreateMap<Node, NodeDto>(MemberList.None);
-            }).CreateMapper();
-
             _mapster = new MapsterMapper.Mapper(MapsterSettings.Create());
         }
 
@@ -35,7 +26,6 @@ namespace Shrooms.Tests.ModelMappings
         {
             var source = new Source { UserId = 7 };
 
-            Assert.That(_autoMapper.Map<Destination>(source).UserID, Is.EqualTo(7));
             Assert.That(_mapster.Map<Destination>(source).UserID, Is.EqualTo(7));
         }
 
@@ -65,7 +55,6 @@ namespace Shrooms.Tests.ModelMappings
         {
             var source = new Source { Manager = new Child { FirstName = "Bo" } };
 
-            Assert.That(_autoMapper.Map<Destination>(source).ManagerFirstName, Is.EqualTo("Bo"));
             Assert.That(_mapster.Map<Destination>(source).ManagerFirstName, Is.EqualTo("Bo"));
         }
 
@@ -74,7 +63,6 @@ namespace Shrooms.Tests.ModelMappings
         {
             var source = new Source { Children = null };
 
-            Assert.That(_autoMapper.Map<Destination>(source).Children, Is.Not.Null.And.Empty);
             Assert.That(_mapster.Map<Destination>(source).Children, Is.Not.Null.And.Empty);
         }
 
@@ -83,7 +71,6 @@ namespace Shrooms.Tests.ModelMappings
         {
             var source = new Source { Flag = true };
 
-            Assert.That(_autoMapper.Map<Destination>(source).Flag, Is.True);
             Assert.That(_mapster.Map<Destination>(source).Flag, Is.True);
         }
 
@@ -93,24 +80,18 @@ namespace Shrooms.Tests.ModelMappings
             var shared = new Child { FirstName = "same" };
             var source = new Source { Same = shared };
 
-            Assert.That(_autoMapper.Map<Destination>(source).Same, Is.SameAs(shared));
             Assert.That(_mapster.Map<Destination>(source).Same, Is.SameAs(shared));
         }
 
         [Test]
-        public void SameTypeCollections_AreShared_UnlikeAutoMapper()
+        public void SameTypeCollections_AreShared()
         {
-            // Known difference: ShallowCopyForSameType also shares same-type collections. AutoMapper builds a new
-            // collection holding the same elements. Only a caller that mutates the result can tell; MapsterParitySweep
-            // lists the members concerned for the phase 3 call-site review.
+            // ShallowCopyForSameType also shares same-type collections, where AutoMapper built a new collection holding the
+            // same elements. Only a caller that mutates the result can tell; the call sites were reviewed for it.
             var source = new Source { Tags = new List<string> { "a" }, Shared = new List<Child> { new Child { FirstName = "c" } } };
 
-            var autoMapperResult = _autoMapper.Map<Destination>(source);
             var mapsterResult = _mapster.Map<Destination>(source);
 
-            Assert.That(autoMapperResult.Tags, Is.Not.SameAs(source.Tags).And.EqualTo(source.Tags));
-            Assert.That(autoMapperResult.Shared, Is.Not.SameAs(source.Shared));
-            Assert.That(autoMapperResult.Shared[0], Is.SameAs(source.Shared[0]));
             Assert.That(mapsterResult.Tags, Is.SameAs(source.Tags));
             Assert.That(mapsterResult.Shared, Is.SameAs(source.Shared));
         }
@@ -118,54 +99,42 @@ namespace Shrooms.Tests.ModelMappings
         [Test]
         public void MapIntoExisting_KeepsUnmatchedMembersAndNestedInstances()
         {
-            var autoMapperTarget = ExistingDestination();
-            var mapsterTarget = ExistingDestination();
-            var autoMapperNested = autoMapperTarget.Manager2;
-            var mapsterNested = mapsterTarget.Manager2;
+            var target = ExistingDestination();
+            var nested = target.Manager2;
 
-            _autoMapper.Map(NewValues(), autoMapperTarget);
-            _mapster.Map(NewValues(), mapsterTarget);
+            _mapster.Map(NewValues(), target);
 
-            foreach (var (target, nested) in new[] { (autoMapperTarget, autoMapperNested), (mapsterTarget, mapsterNested) })
-            {
-                Assert.That(target.Untouched, Is.EqualTo("keep"));
-                Assert.That(target.Manager2, Is.SameAs(nested));
-                Assert.That(target.Manager2.FirstName, Is.EqualTo("new manager"));
-                Assert.That(target.List, Has.Count.EqualTo(1));
-                Assert.That(target.List[0].FirstName, Is.EqualTo("new item"));
-            }
+            Assert.That(target.Untouched, Is.EqualTo("keep"));
+            Assert.That(target.Manager2, Is.SameAs(nested));
+            Assert.That(target.Manager2.FirstName, Is.EqualTo("new manager"));
+            Assert.That(target.List, Has.Count.EqualTo(1));
+            Assert.That(target.List[0].FirstName, Is.EqualTo("new item"));
         }
 
         [Test]
-        public void MapIntoExisting_ReplacesTheCollectionInstance_UnlikeAutoMapper()
+        public void MapIntoExisting_ReplacesTheCollectionInstance()
         {
-            // Known difference, reviewed per call site in phase 3: AutoMapper refills the existing list, Mapster assigns a
-            // new one. It matters only when the target is a tracked EF entity whose collection EF watches.
-            var autoMapperTarget = ExistingDestination();
-            var mapsterTarget = ExistingDestination();
-            var autoMapperList = autoMapperTarget.List;
-            var mapsterList = mapsterTarget.List;
+            // Mapster assigns a new list where AutoMapper refilled the existing one. It matters only when the target is a
+            // tracked EF entity whose collection EF watches; InPlaceMappingTests lists the maps production runs that way.
+            var target = ExistingDestination();
+            var list = target.List;
 
-            _autoMapper.Map(NewValues(), autoMapperTarget);
-            _mapster.Map(NewValues(), mapsterTarget);
+            _mapster.Map(NewValues(), target);
 
-            Assert.That(autoMapperTarget.List, Is.SameAs(autoMapperList));
-            Assert.That(mapsterTarget.List, Is.Not.SameAs(mapsterList));
+            Assert.That(target.List, Is.Not.SameAs(list));
         }
 
         [Test]
         public void SelfReferencingGraph_KeepsTheCycle_WhenPreserveReferenceIsSetForTheType()
         {
-            // AutoMapper enables reference tracking on its own for self-referencing types; Mapster needs it per type.
+            // Mapster tracks references only where a map asks for it (AutoMapper did it on its own for self-referencing types).
             var config = MapsterSettings.Create();
             config.NewConfig<Node, NodeDto>().PreserveReference(true);
             var node = new Node { Name = "root" };
             node.Next = node;
 
-            var autoMapperResult = _autoMapper.Map<NodeDto>(node);
             var mapsterResult = new MapsterMapper.Mapper(config).Map<NodeDto>(node);
 
-            Assert.That(autoMapperResult.Next, Is.SameAs(autoMapperResult));
             Assert.That(mapsterResult.Next, Is.SameAs(mapsterResult));
         }
 
@@ -188,8 +157,8 @@ namespace Shrooms.Tests.ModelMappings
         [Test]
         public void DeepGraphs_AreMappedInFull_SoNoGlobalMaxDepth()
         {
-            // MaxDepth would cut the chain off silently (and is unrolled at compile time, see MapsterSettings), where
-            // AutoMapper maps all of it.
+            // MaxDepth would cut the chain off silently (and is unrolled at compile time, see MapsterSettings); the
+            // application expects all of it, as AutoMapper mapped it.
             var chain = new Node { Name = "0" };
             var last = chain;
             for (var i = 1; i < 30; i++)
@@ -201,7 +170,6 @@ namespace Shrooms.Tests.ModelMappings
             withMaxDepth.Default.MaxDepth(10);
 
             Assert.That(MapsterSettings.Create().Default.Settings.MaxDepth, Is.Null);
-            Assert.That(Length(_autoMapper.Map<NodeDto>(chain)), Is.EqualTo(30));
             Assert.That(Length(_mapster.Map<NodeDto>(chain)), Is.EqualTo(30));
             Assert.That(Length(new MapsterMapper.Mapper(withMaxDepth).Map<NodeDto>(chain)), Is.EqualTo(10));
         }

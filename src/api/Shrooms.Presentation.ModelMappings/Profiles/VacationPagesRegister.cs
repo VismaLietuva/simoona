@@ -5,7 +5,7 @@ using Shrooms.Presentation.WebViewModels.Models.VacationPage;
 
 namespace Shrooms.Presentation.ModelMappings.Profiles
 {
-    /// <summary>Mapster translation of the <see cref="VacationPages"/> AutoMapper profile.</summary>
+    /// <summary>The vacation page maps.</summary>
     public class VacationPagesRegister : IRegister
     {
         public void Register(TypeAdapterConfig config)

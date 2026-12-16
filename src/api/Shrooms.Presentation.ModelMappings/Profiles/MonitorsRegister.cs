@@ -4,7 +4,7 @@ using Shrooms.Presentation.WebViewModels.Models.Monitors;
 
 namespace Shrooms.Presentation.ModelMappings.Profiles
 {
-    /// <summary>Mapster translation of the <see cref="Monitors"/> AutoMapper profile.</summary>
+    /// <summary>The monitor maps.</summary>
     public class MonitorsRegister : IRegister
     {
         public void Register(TypeAdapterConfig config)

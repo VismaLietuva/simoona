@@ -4,12 +4,12 @@ using Shrooms.Premium.Presentation.WebViewModels.OrganizationalStructure;
 
 namespace Shrooms.Premium.Presentation.ModelMappings.Profiles
 {
-    /// <summary>Mapster translation of the <see cref="OrganizationalStructureProfile"/> AutoMapper profile.</summary>
+    /// <summary>The organizational structure maps.</summary>
     public class OrganizationalStructureRegister : IRegister
     {
         public void Register(TypeAdapterConfig config)
         {
-            // Children holds the same type: AutoMapper tracks references on it by itself.
+            // Children holds the same type, so the map tracks references.
             config.NewConfig<OrganizationalStructureDto, OrganizationalStructureViewModel>()
                 .PreserveReference(true);
         }
