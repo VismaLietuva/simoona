@@ -158,7 +158,7 @@ namespace Shrooms.Tests.DomainService
         }
 
         [Test]
-        public void Should_Throw_When_Deleting_Emoji_Without_Creator_And_Without_Admin_Permission()
+        public async Task Should_Throw_When_Deleting_Emoji_Without_Creator_And_Without_Admin_Permission()
         {
             var emoji = new CustomEmoji
             {
@@ -171,7 +171,7 @@ namespace Shrooms.Tests.DomainService
             _customEmojisDbSet.SetDbSetDataForAsync(new List<CustomEmoji> { emoji }.AsQueryable());
             _permissionService.UserHasPermissionAsync(_userOrg, AdministrationPermissions.CustomEmoji).Returns(false);
 
-            Assert.ThrowsAsync<UnauthorizedException>(async () => await _customEmojiService.DeleteAsync(1, _userOrg));
+            await Assert.ThrowsAsync<UnauthorizedException>(async () => await _customEmojiService.DeleteAsync(1, _userOrg));
         }
 
         [Test]
@@ -194,7 +194,7 @@ namespace Shrooms.Tests.DomainService
         }
 
         [Test]
-        public void Should_Throw_When_Deleting_Own_Emoji_Without_Admin_Permission()
+        public async Task Should_Throw_When_Deleting_Own_Emoji_Without_Admin_Permission()
         {
             var emoji = new CustomEmoji
             {
@@ -207,7 +207,7 @@ namespace Shrooms.Tests.DomainService
             _customEmojisDbSet.SetDbSetDataForAsync(new List<CustomEmoji> { emoji }.AsQueryable());
             _permissionService.UserHasPermissionAsync(_userOrg, AdministrationPermissions.CustomEmoji).Returns(false);
 
-            Assert.ThrowsAsync<UnauthorizedException>(async () => await _customEmojiService.DeleteAsync(1, _userOrg));
+            await Assert.ThrowsAsync<UnauthorizedException>(async () => await _customEmojiService.DeleteAsync(1, _userOrg));
 
             _customEmojisDbSet.DidNotReceive().Remove(Arg.Any<CustomEmoji>());
         }
@@ -232,7 +232,7 @@ namespace Shrooms.Tests.DomainService
         }
 
         [Test]
-        public void Should_Not_Remove_Image_From_Storage_When_Delete_Is_Not_Authorized()
+        public async Task Should_Not_Remove_Image_From_Storage_When_Delete_Is_Not_Authorized()
         {
             var emoji = new CustomEmoji
             {
@@ -245,9 +245,9 @@ namespace Shrooms.Tests.DomainService
             _customEmojisDbSet.SetDbSetDataForAsync(new List<CustomEmoji> { emoji }.AsQueryable());
             _permissionService.UserHasPermissionAsync(_userOrg, AdministrationPermissions.CustomEmoji).Returns(false);
 
-            Assert.ThrowsAsync<UnauthorizedException>(async () => await _customEmojiService.DeleteAsync(1, _userOrg));
+            await Assert.ThrowsAsync<UnauthorizedException>(async () => await _customEmojiService.DeleteAsync(1, _userOrg));
 
-            _pictureService.DidNotReceive().RemoveImageAsync(Arg.Any<string>(), Arg.Any<int>());
+            await _pictureService.DidNotReceive().RemoveImageAsync(Arg.Any<string>(), Arg.Any<int>());
         }
 
         [Test]
@@ -270,7 +270,7 @@ namespace Shrooms.Tests.DomainService
         }
 
         [Test]
-        public void Should_Throw_When_Deleting_Other_User_Emoji_Without_Admin_Permission()
+        public async Task Should_Throw_When_Deleting_Other_User_Emoji_Without_Admin_Permission()
         {
             var emoji = new CustomEmoji
             {
@@ -283,15 +283,15 @@ namespace Shrooms.Tests.DomainService
             _customEmojisDbSet.SetDbSetDataForAsync(new List<CustomEmoji> { emoji }.AsQueryable());
             _permissionService.UserHasPermissionAsync(_userOrg, AdministrationPermissions.CustomEmoji).Returns(false);
 
-            Assert.ThrowsAsync<UnauthorizedException>(async () => await _customEmojiService.DeleteAsync(1, _userOrg));
+            await Assert.ThrowsAsync<UnauthorizedException>(async () => await _customEmojiService.DeleteAsync(1, _userOrg));
         }
 
         [Test]
-        public void Should_Throw_When_Emoji_To_Delete_Does_Not_Exist()
+        public async Task Should_Throw_When_Emoji_To_Delete_Does_Not_Exist()
         {
             _customEmojisDbSet.SetDbSetDataForAsync(new List<CustomEmoji>().AsQueryable());
 
-            var ex = Assert.ThrowsAsync<ValidationException>(async () => await _customEmojiService.DeleteAsync(1, _userOrg));
+            var ex = await Assert.ThrowsAsync<ValidationException>(async () => await _customEmojiService.DeleteAsync(1, _userOrg));
 
             Assert.That(ex.ErrorCode, Is.EqualTo(ErrorCodes.ContentDoesNotExist));
         }
