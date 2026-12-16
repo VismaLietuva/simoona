@@ -64,9 +64,9 @@ namespace Shrooms.Premium.Tests.DomainService.TimeRegistration
         }
 
         [Test]
-        public void SubmitAsync_RejectsAFutureMonth()
+        public async Task SubmitAsync_RejectsAFutureMonth()
         {
-            var error = Assert.ThrowsAsync<ValidationException>(() => _service.SubmitAsync(FutureMonth, AsOna));
+            var error = await Assert.ThrowsAsync<ValidationException>(() => _service.SubmitAsync(FutureMonth, AsOna));
 
             Assert.That(error.ErrorMessage, Is.EqualTo("A future month cannot be submitted"));
         }
@@ -76,23 +76,23 @@ namespace Shrooms.Premium.Tests.DomainService.TimeRegistration
         {
             await _service.SubmitAsync(PastMonth, AsOna);
 
-            var error = Assert.ThrowsAsync<ValidationException>(() => _service.WithdrawAsync(PastMonth, AsOna));
+            var error = await Assert.ThrowsAsync<ValidationException>(() => _service.WithdrawAsync(PastMonth, AsOna));
 
             Assert.That(error.ErrorMessage, Is.EqualTo("A past month cannot be withdrawn"));
         }
 
         [Test]
-        public void ApproveAsync_RefusesTheApproversOwnMonth()
+        public async Task ApproveAsync_RefusesTheApproversOwnMonth()
         {
-            var error = Assert.ThrowsAsync<ValidationException>(() => _service.ApproveAsync(Boss, CurrentMonth, AsBoss));
+            var error = await Assert.ThrowsAsync<ValidationException>(() => _service.ApproveAsync(Boss, CurrentMonth, AsBoss));
 
             Assert.That(error.ErrorMessage, Is.EqualTo("You cannot approve your own month"));
         }
 
         [Test]
-        public void ApproveAsync_RefusesSomeoneWhoIsNotYourReport()
+        public async Task ApproveAsync_RefusesSomeoneWhoIsNotYourReport()
         {
-            Assert.ThrowsAsync<UnauthorizedException>(() => _service.ApproveAsync(Ona, CurrentMonth, AsJonas));
+            await Assert.ThrowsAsync<UnauthorizedException>(() => _service.ApproveAsync(Ona, CurrentMonth, AsJonas));
         }
 
         [Test]
@@ -111,7 +111,7 @@ namespace Shrooms.Premium.Tests.DomainService.TimeRegistration
         {
             await _service.ApproveAsync(Ona, PastMonth, AsBoss);
 
-            var error = Assert.ThrowsAsync<ValidationException>(() => _service.UnapproveAsync(Ona, PastMonth, AsBoss));
+            var error = await Assert.ThrowsAsync<ValidationException>(() => _service.UnapproveAsync(Ona, PastMonth, AsBoss));
             Assert.That(error.ErrorMessage, Is.EqualTo("Only an administrator can unapprove a past month"));
 
             MakeAccountant(AsBoss);
@@ -127,7 +127,7 @@ namespace Shrooms.Premium.Tests.DomainService.TimeRegistration
             await _service.LockAsync(PastMonth, AsBoss);
 
             Assert.That(EntriesOf(Ona).Sum(entry => entry.Minutes), Is.EqualTo(22 * 480));
-            Assert.ThrowsAsync<ValidationException>(() => _service.ApproveAsync(Ona, PastMonth, AsBoss));
+            await Assert.ThrowsAsync<ValidationException>(() => _service.ApproveAsync(Ona, PastMonth, AsBoss));
 
             await _service.UnlockAsync(PastMonth, AsBoss);
             Assert.That(await Db.Set<TimeMonthLock>().AnyAsync(), Is.False);
@@ -151,9 +151,9 @@ namespace Shrooms.Premium.Tests.DomainService.TimeRegistration
         }
 
         [Test]
-        public void LockAsync_IsForAdministratorsOnly()
+        public async Task LockAsync_IsForAdministratorsOnly()
         {
-            Assert.ThrowsAsync<UnauthorizedException>(() => _service.LockAsync(PastMonth, AsBoss));
+            await Assert.ThrowsAsync<UnauthorizedException>(() => _service.LockAsync(PastMonth, AsBoss));
         }
 
         [Test]

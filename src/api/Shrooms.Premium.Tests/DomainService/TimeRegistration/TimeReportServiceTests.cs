@@ -129,9 +129,63 @@ namespace Shrooms.Premium.Tests.DomainService.TimeRegistration
         }
 
         [Test]
-        public void GetReportAsync_ForbidsSomeoneWhoIsNotAnAdministrator()
+        public async Task GetReportAsync_ListsApprovedAndWaitingOvertimeThatTouchesTheMonth()
         {
-            Assert.ThrowsAsync<UnauthorizedException>(() => _service.GetReportAsync(CurrentMonth, AsOna));
+            AddOvertime(Ona, new DateTime(2026, 10, 20), new DateTime(2026, 10, 20), TimeOvertimeRequestStatus.Approved);
+            AddOvertime(Jonas, new DateTime(2026, 10, 31), new DateTime(2026, 11, 3), TimeOvertimeRequestStatus.Approved);
+            AddOvertime(Jonas, new DateTime(2026, 9, 25), new DateTime(2026, 10, 1), TimeOvertimeRequestStatus.Pending);
+            AddOvertime(Ona, new DateTime(2026, 10, 10), new DateTime(2026, 10, 10), TimeOvertimeRequestStatus.Rejected);
+            AddOvertime(Ona, new DateTime(2026, 10, 11), new DateTime(2026, 10, 11), TimeOvertimeRequestStatus.Cancelled);
+            AddOvertime(Ona, new DateTime(2026, 9, 28), new DateTime(2026, 9, 30), TimeOvertimeRequestStatus.Approved);
+            AddOvertime(Ona, new DateTime(2026, 11, 1), new DateTime(2026, 11, 2), TimeOvertimeRequestStatus.Approved);
+
+            var report = await _service.GetReportAsync(CurrentMonth, AsBoss);
+
+            Assert.That(
+                report.Overtimes.Select(overtime => $"{overtime.EmployeeId} {overtime.DateFrom} {overtime.DateTo} {overtime.Status}"),
+                Is.EqualTo(new[]
+                {
+                    "jonas 2026-09-25 2026-10-01 pending",
+                    "jonas 2026-10-31 2026-11-03 approved",
+                    "ona 2026-10-20 2026-10-20 approved"
+                }));
+        }
+
+        [Test]
+        public async Task GetReportAsync_LeavesOutOvertimeOfPeopleNotInTheReport()
+        {
+            var gone = User("gone", "Gina", "Gone", Boss);
+            gone.IsDeleted = true;
+            gone.Modified = new DateTime(2026, 9, 20);
+            Db.Set<ApplicationUser>().Add(gone);
+            Db.SaveChanges(false);
+            AddOvertime("gone", new DateTime(2026, 10, 5), new DateTime(2026, 10, 5), TimeOvertimeRequestStatus.Approved);
+
+            var report = await _service.GetReportAsync(CurrentMonth, AsBoss);
+
+            Assert.That(report.Overtimes, Is.Empty);
+        }
+
+        [Test]
+        public async Task GetReportAsync_ForbidsSomeoneWhoIsNotAnAdministrator()
+        {
+            await Assert.ThrowsAsync<UnauthorizedException>(() => _service.GetReportAsync(CurrentMonth, AsOna));
+        }
+
+        private void AddOvertime(string userId, DateTime from, DateTime to, TimeOvertimeRequestStatus status)
+        {
+            Db.Set<TimeOvertimeRequest>().Add(new TimeOvertimeRequest
+            {
+                OrganizationId = 1,
+                UserId = userId,
+                RequestedById = userId,
+                DateFrom = from,
+                DateTo = to,
+                MinutesPerDay = 60,
+                Reason = "Release",
+                Status = status
+            });
+            Db.SaveChanges(false);
         }
     }
 }
