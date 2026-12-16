@@ -82,7 +82,7 @@ namespace Shrooms.Tests.DomainService
         }
 
         [Test]
-        public void Should_Throw_If_Trying_To_Add_Duplicate_Link()
+        public async Task Should_Throw_If_Trying_To_Add_Duplicate_Link()
         {
             MockExternalLinks();
             var updateDto = new ManageExternalLinkDto
@@ -101,12 +101,12 @@ namespace Shrooms.Tests.DomainService
                 UserId = "testUser"
             };
 
-            var ex = Assert.ThrowsAsync<ValidationException>(async () => await _externalLinkService.UpdateLinksAsync(updateDto));
+            var ex = await Assert.ThrowsAsync<ValidationException>(async () => await _externalLinkService.UpdateLinksAsync(updateDto));
             Assert.That(ex.ErrorCode, Is.EqualTo(ErrorCodes.DuplicatesIntolerable));
         }
 
         [Test]
-        public void Should_Throw_If_Trying_To_Update_To_Duplicate_Link()
+        public async Task Should_Throw_If_Trying_To_Update_To_Duplicate_Link()
         {
             MockExternalLinks();
             var updateDto = new ManageExternalLinkDto
@@ -126,7 +126,7 @@ namespace Shrooms.Tests.DomainService
                 UserId = "testUser"
             };
 
-            var ex = Assert.ThrowsAsync<ValidationException>(async () => await _externalLinkService.UpdateLinksAsync(updateDto));
+            var ex = await Assert.ThrowsAsync<ValidationException>(async () => await _externalLinkService.UpdateLinksAsync(updateDto));
             Assert.That(ex.ErrorCode, Is.EqualTo(ErrorCodes.DuplicatesIntolerable));
         }
 

@@ -97,17 +97,17 @@ namespace Shrooms.Tests.DomainService
         }
 
         [Test]
-        public void Should_Reject_A_Time_In_The_Past()
+        public async Task Should_Reject_A_Time_In_The_Past()
         {
-            var exception = Assert.ThrowsAsync<ValidationException>(() => _service.CreateAsync(NewPost("Hello", _now.AddMinutes(-1))));
+            var exception = await Assert.ThrowsAsync<ValidationException>(() => _service.CreateAsync(NewPost("Hello", _now.AddMinutes(-1))));
 
             Assert.That(exception.ErrorCode, Is.EqualTo(ErrorCodes.ScheduledPostTimeInPast));
         }
 
         [Test]
-        public void Should_Reject_A_Post_Without_Message_Or_Image()
+        public async Task Should_Reject_A_Post_Without_Message_Or_Image()
         {
-            var exception = Assert.ThrowsAsync<ValidationException>(() => _service.CreateAsync(NewPost("  ", _now.AddDays(1))));
+            var exception = await Assert.ThrowsAsync<ValidationException>(() => _service.CreateAsync(NewPost("  ", _now.AddDays(1))));
 
             Assert.That(exception.ErrorCode, Is.EqualTo(ErrorCodes.ScheduledPostContentInvalid));
         }
@@ -163,7 +163,7 @@ namespace Shrooms.Tests.DomainService
             var edit = EditPost(created.Id, "Hijacked", created.ScheduledFor);
             edit.UserId = "other";
 
-            var exception = Assert.ThrowsAsync<ValidationException>(() => _service.EditAsync(edit));
+            var exception = await Assert.ThrowsAsync<ValidationException>(() => _service.EditAsync(edit));
 
             Assert.That(exception.ErrorCode, Is.EqualTo(ErrorCodes.ContentDoesNotExist));
         }
@@ -234,7 +234,7 @@ namespace Shrooms.Tests.DomainService
                 return new NewlyCreatedPostDto { Id = 42 };
             });
 
-            Assert.ThrowsAsync<DbUpdateConcurrencyException>(() => _service.PublishDueAsync(id));
+            await Assert.ThrowsAsync<DbUpdateConcurrencyException>(() => _service.PublishDueAsync(id));
         }
 
         [Test]
@@ -256,12 +256,12 @@ namespace Shrooms.Tests.DomainService
         }
 
         [Test]
-        public void Should_Not_Keep_A_Post_Whose_Job_Could_Not_Be_Scheduled()
+        public async Task Should_Not_Keep_A_Post_Whose_Job_Could_Not_Be_Scheduled()
         {
             _jobScheduler.Schedule(Arg.Any<Expression<Func<IScheduledPostPublisher, Task>>>(), Arg.Any<DateTimeOffset>())
                 .Throws(new InvalidOperationException("Hangfire is down"));
 
-            Assert.ThrowsAsync<InvalidOperationException>(() => _service.CreateAsync(NewPost("Hello", _now.AddDays(1))));
+            await Assert.ThrowsAsync<InvalidOperationException>(() => _service.CreateAsync(NewPost("Hello", _now.AddDays(1))));
 
             Assert.That(_dbContext.Set<ScheduledPost>().Any(), Is.False);
         }
@@ -273,7 +273,7 @@ namespace Shrooms.Tests.DomainService
             _jobScheduler.Schedule(Arg.Any<Expression<Func<IScheduledPostPublisher, Task>>>(), Arg.Any<DateTimeOffset>())
                 .Throws(new InvalidOperationException("Hangfire is down"));
 
-            Assert.ThrowsAsync<InvalidOperationException>(() => _service.EditAsync(EditPost(created.Id, "Hello", _now.AddDays(3))));
+            await Assert.ThrowsAsync<InvalidOperationException>(() => _service.EditAsync(EditPost(created.Id, "Hello", _now.AddDays(3))));
 
             _jobScheduler.DidNotReceive().Delete(Arg.Any<string>());
         }

@@ -141,11 +141,11 @@ namespace Shrooms.Tests.DomainService
         }
 
         [Test]
-        public void Should_Not_Create_Video_Type_With_A_Title_That_Is_Already_Taken()
+        public async Task Should_Not_Create_Video_Type_With_A_Title_That_Is_Already_Taken()
         {
             var dto = NewVideoTypeDto("AI Hubs");
 
-            var exception = Assert.ThrowsAsync<ValidationException>(async () =>
+            var exception = await Assert.ThrowsAsync<ValidationException>(async () =>
                 await _videoTypeService.CreateVideoTypeAsync(dto));
 
             Assert.That(exception.ErrorCode, Is.EqualTo(ErrorCodes.DuplicatesIntolerable));
@@ -186,12 +186,12 @@ namespace Shrooms.Tests.DomainService
         }
 
         [Test]
-        public void Should_Not_Rename_A_Video_Type_To_A_Title_Another_Type_Already_Uses()
+        public async Task Should_Not_Rename_A_Video_Type_To_A_Title_Another_Type_Already_Uses()
         {
             var dto = NewVideoTypeDto("All-Hands meetings");
             dto.Id = 1;
 
-            var exception = Assert.ThrowsAsync<ValidationException>(async () =>
+            var exception = await Assert.ThrowsAsync<ValidationException>(async () =>
                 await _videoTypeService.UpdateVideoTypeAsync(dto));
 
             Assert.That(exception.ErrorCode, Is.EqualTo(ErrorCodes.DuplicatesIntolerable));
@@ -199,12 +199,12 @@ namespace Shrooms.Tests.DomainService
         }
 
         [Test]
-        public void Should_Not_Update_Video_Type_Belonging_To_Another_Organization()
+        public async Task Should_Not_Update_Video_Type_Belonging_To_Another_Organization()
         {
             var dto = NewVideoTypeDto("Renamed foreign type");
             dto.Id = 4;
 
-            var exception = Assert.ThrowsAsync<ValidationException>(async () =>
+            var exception = await Assert.ThrowsAsync<ValidationException>(async () =>
                 await _videoTypeService.UpdateVideoTypeAsync(dto));
 
             Assert.That(exception.ErrorCode, Is.EqualTo(ErrorCodes.ContentDoesNotExist));
@@ -222,9 +222,9 @@ namespace Shrooms.Tests.DomainService
         }
 
         [Test]
-        public void Should_Not_Delete_Video_Type_That_Is_Still_Assigned_To_A_Video()
+        public async Task Should_Not_Delete_Video_Type_That_Is_Still_Assigned_To_A_Video()
         {
-            var exception = Assert.ThrowsAsync<ValidationException>(async () =>
+            var exception = await Assert.ThrowsAsync<ValidationException>(async () =>
                 await _videoTypeService.RemoveVideoTypeAsync(1, UserOrg()));
 
             Assert.That(exception.ErrorCode, Is.EqualTo(ErrorCodes.DuplicatesIntolerable));
@@ -248,9 +248,9 @@ namespace Shrooms.Tests.DomainService
         }
 
         [Test]
-        public void Should_Not_Delete_Video_Type_Belonging_To_Another_Organization()
+        public async Task Should_Not_Delete_Video_Type_Belonging_To_Another_Organization()
         {
-            var exception = Assert.ThrowsAsync<ValidationException>(async () =>
+            var exception = await Assert.ThrowsAsync<ValidationException>(async () =>
                 await _videoTypeService.RemoveVideoTypeAsync(4, UserOrg()));
 
             Assert.That(exception.ErrorCode, Is.EqualTo(ErrorCodes.ContentDoesNotExist));
@@ -258,9 +258,9 @@ namespace Shrooms.Tests.DomainService
         }
 
         [Test]
-        public void Should_Not_Delete_Video_Type_That_Does_Not_Exist()
+        public async Task Should_Not_Delete_Video_Type_That_Does_Not_Exist()
         {
-            var exception = Assert.ThrowsAsync<ValidationException>(async () =>
+            var exception = await Assert.ThrowsAsync<ValidationException>(async () =>
                 await _videoTypeService.RemoveVideoTypeAsync(999, UserOrg()));
 
             Assert.That(exception.ErrorCode, Is.EqualTo(ErrorCodes.ContentDoesNotExist));
