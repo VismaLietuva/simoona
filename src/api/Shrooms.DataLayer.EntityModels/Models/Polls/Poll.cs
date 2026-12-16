@@ -24,6 +24,8 @@ namespace Shrooms.DataLayer.EntityModels.Models.Polls
 
         public bool IsOfficial { get; set; }
 
+        public bool AllowVoteChange { get; set; }
+
         public DateTime Deadline { get; set; }
 
         public DateTime? ClosedAt { get; set; }
