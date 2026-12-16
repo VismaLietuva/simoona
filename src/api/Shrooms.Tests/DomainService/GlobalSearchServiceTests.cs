@@ -480,6 +480,21 @@ namespace Shrooms.Tests.DomainService
         }
 
         [Test]
+        public async Task Should_Not_Cut_An_Emoji_In_Half_When_Shortening_A_Description()
+        {
+            // 199 letters, then an emoji (two UTF-16 units) across the 200-unit limit.
+            var description = new string('a', 199) + "\U0001F600 and more";
+            _projectsDbSet.SetDbSetDataForAsync(new List<Project>
+            {
+                new Project { Id = 1, Name = "kudos portal", Desc = description, OrganizationId = OrganizationId }
+            });
+
+            var found = (await SearchAsync("kudos")).Projects.Single();
+
+            Assert.That(found.Description, Is.EqualTo(new string('a', 199) + "…"));
+        }
+
+        [Test]
         public async Task Should_Find_A_Book_Copy_An_Office_Still_Holds()
         {
             var book = new Book { Id = 1, Title = "Clean Code", Author = "Robert Martin", Code = "9780132350884" };
