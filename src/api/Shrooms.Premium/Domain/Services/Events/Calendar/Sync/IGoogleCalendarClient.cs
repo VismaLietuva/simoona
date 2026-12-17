@@ -17,7 +17,8 @@ namespace Shrooms.Premium.Domain.Services.Events.Calendar.Sync
         /// <exception cref="GoogleCalendarConflictException">The entry changed since its ETag was read.</exception>
         Task PatchAsync(string calendarId, string eventId, Event body, bool notifyAttendees);
 
-        /// <summary>Does nothing when the entry is already gone.</summary>
-        Task DeleteAsync(string calendarId, string eventId, bool notifyAttendees);
+        /// <summary>Applies only if the entry still has <paramref name="etag"/>, when one is given. Does nothing when the entry is already gone.</summary>
+        /// <exception cref="GoogleCalendarConflictException">The entry changed since its ETag was read.</exception>
+        Task DeleteAsync(string calendarId, string eventId, string etag, bool notifyAttendees);
     }
 }

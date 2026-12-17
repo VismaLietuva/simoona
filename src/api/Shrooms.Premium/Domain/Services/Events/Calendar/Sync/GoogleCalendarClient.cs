@@ -84,16 +84,26 @@ namespace Shrooms.Premium.Domain.Services.Events.Calendar.Sync
             }
         }
 
-        public async Task DeleteAsync(string calendarId, string eventId, bool notifyAttendees)
+        public async Task DeleteAsync(string calendarId, string eventId, string etag, bool notifyAttendees)
         {
             var request = _service.Events.Delete(calendarId, eventId);
             request.SendUpdates = notifyAttendees
                 ? EventsResource.DeleteRequest.SendUpdatesEnum.All
                 : EventsResource.DeleteRequest.SendUpdatesEnum.None;
 
+            if (etag != null)
+            {
+                // A delete has no body to carry the ETag, so the header is set by hand.
+                request.ModifyRequest = message => message.Headers.TryAddWithoutValidation("If-Match", etag);
+            }
+
             try
             {
                 await request.ExecuteAsync();
+            }
+            catch (GoogleApiException ex) when (ex.HttpStatusCode == HttpStatusCode.PreconditionFailed)
+            {
+                throw new GoogleCalendarConflictException($"Calendar entry {eventId} changed since it was read.", ex);
             }
             catch (GoogleApiException ex) when (ex.HttpStatusCode is HttpStatusCode.NotFound or HttpStatusCode.Gone)
             {

@@ -149,9 +149,11 @@ To use these plugins in production environment you will have to put [ImageResize
 
 ### 4. Google Calendar for events
 
-By default, joining an event emails the person an `.ics` invitation. An organization with a Google Workspace account that Simoona may manage gets one shared calendar entry per event instead. The entry is created when the first person joins, and its guest list follows Simoona: people who join (in person or virtually) are added, and people who leave or are removed are taken off. Adding or removing guests sends no email, so the entry just appears in or disappears from the person's calendar. Changing the time, place or name emails every guest, and so does deleting the event. Changes made in Google are overwritten by the next sync.
+By default, joining an event emails the person an `.ics` invitation. An organization with a Google Workspace account that Simoona may manage gets one shared calendar entry per event instead. The entry is created when the first person joins, and its guest list follows Simoona: people who join (in person or virtually) are added, and people who leave or are removed are taken off. Only people with the event permission are added. A person who joins gets Google's invitation email, which also covers guests whose settings add an entry only once they answer. A person who leaves gets no email; the entry just disappears from their calendar. Changing the time, place or name emails every guest, and so does deleting the event. Changes made in Google are overwritten by the next sync.
 
-The sync runs as a Hangfire job, so it is retried while Google is unreachable. Settings are read per organization, keyed by the organization's short name:
+To confirm on STAGE before going live: that adding a guest emails only that guest, not everyone already on the entry.
+
+The sync runs as a Hangfire job, so it is retried while Google is unreachable. Jobs for the same event take turns, under a Hangfire lock. Settings are read per organization, keyed by the organization's short name:
 
 ```json
 "GoogleCalendarSync": {

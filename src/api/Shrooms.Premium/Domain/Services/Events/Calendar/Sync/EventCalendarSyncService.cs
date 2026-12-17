@@ -5,8 +5,10 @@ using System.Threading.Tasks;
 using Google.Apis.Calendar.v3.Data;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
+using Shrooms.Contracts.Constants;
 using Shrooms.Contracts.DAL;
 using Shrooms.Contracts.Infrastructure;
+using Shrooms.Domain.Services.Permissions;
 using Shrooms.Premium.Constants;
 using SimoonaEvent = Shrooms.DataLayer.EntityModels.Models.Events.Event;
 
@@ -16,6 +18,8 @@ namespace Shrooms.Premium.Domain.Services.Events.Calendar.Sync
     /// Copies an event's current state to its Google Calendar entry instead of replaying single
     /// changes, so runs that overlap, repeat or arrive out of order all end the same way.
     /// Simoona stays the source of truth: attendance changed in Google is overwritten.
+    /// Runs for one event must not overlap (the job holds a lock per event): a run that finds
+    /// nothing to write leaves the ETag as it was, so an older run could still write after it.
     /// </summary>
     public class EventCalendarSyncService : IEventCalendarSyncService
     {
@@ -29,6 +33,7 @@ namespace Shrooms.Premium.Domain.Services.Events.Calendar.Sync
         private readonly IGoogleCalendarSettingsProvider _settingsProvider;
         private readonly IGoogleCalendarClientFactory _clientFactory;
         private readonly IApplicationSettings _appSettings;
+        private readonly IPermissionService _permissionService;
         private readonly ILogger<EventCalendarSyncService> _logger;
 
         public EventCalendarSyncService(
@@ -36,12 +41,14 @@ namespace Shrooms.Premium.Domain.Services.Events.Calendar.Sync
             IGoogleCalendarSettingsProvider settingsProvider,
             IGoogleCalendarClientFactory clientFactory,
             IApplicationSettings appSettings,
+            IPermissionService permissionService,
             ILogger<EventCalendarSyncService> logger)
         {
             _eventsDbSet = uow.GetDbSet<SimoonaEvent>();
             _settingsProvider = settingsProvider;
             _clientFactory = clientFactory;
             _appSettings = appSettings;
+            _permissionService = permissionService;
             _logger = logger;
         }
 
@@ -93,8 +100,9 @@ namespace Shrooms.Premium.Domain.Services.Events.Calendar.Sync
                 if (existingIsLive)
                 {
                     // A deleted event tells its attendees; the last person leaving does not need to
-                    // hear about it.
-                    await client.DeleteAsync(calendarId, googleEventId, notifyAttendees: desired == null);
+                    // hear about it. The ETag keeps a run that read no attendees from deleting an
+                    // entry someone joined in the meantime.
+                    await client.DeleteAsync(calendarId, googleEventId, existing.ETag, notifyAttendees: desired == null);
                 }
 
                 return;
@@ -103,7 +111,7 @@ namespace Shrooms.Premium.Domain.Services.Events.Calendar.Sync
             if (existing == null)
             {
                 desired.Id = googleEventId;
-                await client.InsertAsync(calendarId, desired, notifyAttendees: false);
+                await client.InsertAsync(calendarId, desired, notifyAttendees: true);
                 return;
             }
 
@@ -112,25 +120,29 @@ namespace Shrooms.Premium.Domain.Services.Events.Calendar.Sync
             if (!existingIsLive)
             {
                 // Deleted when the last attendee left; the id cannot be inserted again, so the
-                // entry is restored instead.
+                // entry is restored instead, and its attendees are invited again.
                 desired.ETag = existing.ETag;
-                await client.PatchAsync(calendarId, googleEventId, desired, notifyAttendees: false);
+                await client.PatchAsync(calendarId, googleEventId, desired, notifyAttendees: true);
                 return;
             }
 
             var detailsChanged = DetailsDiffer(existing, desired);
-            var attendeesChanged = !SameAttendees(existing, desired);
+            var existingEmails = AttendeeEmails(existing);
+            var desiredEmails = AttendeeEmails(desired);
+            var someoneJoined = !desiredEmails.IsSubsetOf(existingEmails);
+            var someoneLeft = !existingEmails.IsSubsetOf(desiredEmails);
 
-            if (!detailsChanged && !attendeesChanged)
+            if (!detailsChanged && !someoneJoined && !someoneLeft)
             {
                 return;
             }
 
-            // People joining or leaving is already visible in Simoona, and Google can only notify
-            // every guest at once, so an attendee change alone sends no email: the entry just
-            // appears in or disappears from the person's calendar. A new time or place does.
+            // Someone joining gets Google's invitation email: a guest whose settings add an
+            // entry only once they answer would otherwise not see it, and their Simoona .ics
+            // email is no longer sent. When nothing else changed, Google is expected to email
+            // only the added guests (to confirm on STAGE). Someone leaving gets no email.
             desired.ETag = existing.ETag;
-            await client.PatchAsync(calendarId, googleEventId, desired, notifyAttendees: detailsChanged);
+            await client.PatchAsync(calendarId, googleEventId, desired, notifyAttendees: detailsChanged || someoneJoined);
         }
 
         private async Task<Event> ReadDesiredEntryAsync(Guid eventId, int organizationId, string organizationShortName)
@@ -156,6 +168,12 @@ namespace Shrooms.Premium.Domain.Services.Events.Calendar.Sync
                 return null;
             }
 
+            // Only people who can open events get the entry and its updates; someone who lost the
+            // permission keeps an attendance row but would only be emailed a link they cannot open.
+            var permittedEmails = await _permissionService.FilterEmailsByPermissionAsync(
+                @event.AttendeeEmails.Where(email => !string.IsNullOrWhiteSpace(email)).Select(email => email.Trim()),
+                BasicPermissions.Event);
+
             var eventUrl = _appSettings.EventUrl(organizationShortName, eventId.ToString());
             var link = $"Manage your attendance in Simoona: {eventUrl}";
 
@@ -166,9 +184,7 @@ namespace Shrooms.Premium.Domain.Services.Events.Calendar.Sync
                 Location = @event.Place,
                 Start = ToGoogleTime(@event.StartDate),
                 End = ToGoogleTime(@event.EndDate),
-                Attendees = @event.AttendeeEmails
-                    .Where(email => !string.IsNullOrWhiteSpace(email))
-                    .Select(email => email.Trim())
+                Attendees = permittedEmails
                     .Distinct(StringComparer.OrdinalIgnoreCase)
                     .OrderBy(email => email, StringComparer.OrdinalIgnoreCase)
                     .Select(email => new EventAttendee { Email = email, ResponseStatus = ResponseAccepted })
@@ -201,11 +217,6 @@ namespace Shrooms.Premium.Domain.Services.Events.Calendar.Sync
             var rooms = existingAttendees.Where(attendee => attendee.Resource == true);
 
             return people.Concat(rooms).ToList();
-        }
-
-        private static bool SameAttendees(Event existing, Event desired)
-        {
-            return AttendeeEmails(existing).SetEquals(AttendeeEmails(desired));
         }
 
         private static HashSet<string> AttendeeEmails(Event entry)

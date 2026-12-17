@@ -7,10 +7,12 @@ using Microsoft.Extensions.Logging.Abstractions;
 using NSubstitute;
 using NSubstitute.ExceptionExtensions;
 using NUnit.Framework;
+using Shrooms.Contracts.Constants;
 using Shrooms.Contracts.DAL;
 using Shrooms.Contracts.Infrastructure;
 using Shrooms.DataLayer.EntityModels.Models;
 using Shrooms.DataLayer.EntityModels.Models.Events;
+using Shrooms.Domain.Services.Permissions;
 using Shrooms.Premium.Constants;
 using Shrooms.Premium.Domain.Services.Events.Calendar.Sync;
 using Shrooms.Tests.Extensions;
@@ -36,6 +38,7 @@ namespace Shrooms.Premium.Tests.DomainService.EventServices
         private IGoogleCalendarSettingsProvider _settingsProvider;
         private IGoogleCalendarClientFactory _clientFactory;
         private IGoogleCalendarClient _client;
+        private IPermissionService _permissionService;
         private List<SimoonaEvent> _events;
 
         private EventCalendarSyncService _sut;
@@ -68,7 +71,11 @@ namespace Shrooms.Premium.Tests.DomainService.EventServices
             var appSettings = Substitute.For<IApplicationSettings>();
             appSettings.EventUrl("visma", _eventId.ToString()).Returns(EventUrl);
 
-            _sut = new EventCalendarSyncService(_uow, _settingsProvider, _clientFactory, appSettings, NullLogger<EventCalendarSyncService>.Instance);
+            _permissionService = Substitute.For<IPermissionService>();
+            _permissionService.FilterEmailsByPermissionAsync(Arg.Any<IEnumerable<string>>(), BasicPermissions.Event)
+                .Returns(call => (IList<string>)call.Arg<IEnumerable<string>>().ToList());
+
+            _sut = new EventCalendarSyncService(_uow, _settingsProvider, _clientFactory, appSettings, _permissionService, NullLogger<EventCalendarSyncService>.Instance);
         }
 
         [Test]
@@ -83,7 +90,7 @@ namespace Shrooms.Premium.Tests.DomainService.EventServices
         }
 
         [Test]
-        public async Task SyncAsync_FirstPeopleJoined_CreatesEntryWithEveryoneGoingAndSendsNoEmail()
+        public async Task SyncAsync_FirstPeopleJoined_CreatesEntryWithEveryoneGoingAndInvitesThem()
         {
             ArrangeEvent(
                 Participant("a@visma.com", AttendingStatus.Attending),
@@ -92,11 +99,11 @@ namespace Shrooms.Premium.Tests.DomainService.EventServices
                 Participant("d@visma.com", AttendingStatus.NotAttending));
 
             GoogleEvent inserted = null;
-            _client.When(c => c.InsertAsync(CalendarId, Arg.Any<GoogleEvent>(), false)).Do(call => inserted = call.ArgAt<GoogleEvent>(1));
+            _client.When(c => c.InsertAsync(CalendarId, Arg.Any<GoogleEvent>(), true)).Do(call => inserted = call.ArgAt<GoogleEvent>(1));
 
             await _sut.SyncAsync(_eventId, OrganizationId);
 
-            await _client.Received(1).InsertAsync(CalendarId, Arg.Any<GoogleEvent>(), false);
+            await _client.Received(1).InsertAsync(CalendarId, Arg.Any<GoogleEvent>(), true);
             Assert.That(inserted.Id, Is.EqualTo(GoogleId));
             Assert.That(inserted.Attendees.Select(a => a.Email), Is.EqualTo(new[] { "a@visma.com", "b@visma.com" }));
             Assert.That(inserted.Attendees.Select(a => a.ResponseStatus), Is.All.EqualTo("accepted"));
@@ -107,7 +114,7 @@ namespace Shrooms.Premium.Tests.DomainService.EventServices
         }
 
         [Test]
-        public async Task SyncAsync_SomeoneLeftAndSomeoneJoined_PatchesAttendeesSilentlyKeepingAnswersAndRooms()
+        public async Task SyncAsync_SomeoneLeftAndSomeoneJoined_PatchesAttendeesKeepingAnswersAndRoomsAndInvitesNewcomer()
         {
             ArrangeEvent(
                 Participant("a@visma.com", AttendingStatus.Attending),
@@ -121,15 +128,45 @@ namespace Shrooms.Premium.Tests.DomainService.EventServices
             ArrangeExisting(existing);
 
             GoogleEvent patched = null;
-            _client.When(c => c.PatchAsync(CalendarId, GoogleId, Arg.Any<GoogleEvent>(), false)).Do(call => patched = call.ArgAt<GoogleEvent>(2));
+            _client.When(c => c.PatchAsync(CalendarId, GoogleId, Arg.Any<GoogleEvent>(), true)).Do(call => patched = call.ArgAt<GoogleEvent>(2));
 
             await _sut.SyncAsync(_eventId, OrganizationId);
 
-            await _client.Received(1).PatchAsync(CalendarId, GoogleId, Arg.Any<GoogleEvent>(), false);
+            await _client.Received(1).PatchAsync(CalendarId, GoogleId, Arg.Any<GoogleEvent>(), true);
             Assert.That(patched.ETag, Is.EqualTo(existing.ETag));
             Assert.That(
                 patched.Attendees.Select(a => $"{a.Email}:{a.ResponseStatus}"),
                 Is.EqualTo(new[] { "a@visma.com:tentative", "b@visma.com:accepted", "room-6@resource.calendar.google.com:accepted" }));
+        }
+
+        [Test]
+        public async Task SyncAsync_SomeoneLeftOnly_PatchesWithoutEmail()
+        {
+            ArrangeEvent(
+                Participant("a@visma.com", AttendingStatus.Attending),
+                Participant("left@visma.com", AttendingStatus.NotAttending));
+            ArrangeExisting(ExistingEntry(Attendee("a@visma.com", "accepted"), Attendee("left@visma.com", "accepted")));
+
+            await _sut.SyncAsync(_eventId, OrganizationId);
+
+            await _client.Received(1).PatchAsync(CalendarId, GoogleId, Arg.Is<GoogleEvent>(e => e.Attendees.Count == 1), false);
+        }
+
+        [Test]
+        public async Task SyncAsync_AttendeeLostEventPermission_LeavesThemOut()
+        {
+            ArrangeEvent(
+                Participant("a@visma.com", AttendingStatus.Attending),
+                Participant("external@visma.com", AttendingStatus.Attending));
+            _permissionService.FilterEmailsByPermissionAsync(Arg.Any<IEnumerable<string>>(), BasicPermissions.Event)
+                .Returns(new List<string> { "a@visma.com" });
+
+            GoogleEvent inserted = null;
+            _client.When(c => c.InsertAsync(CalendarId, Arg.Any<GoogleEvent>(), true)).Do(call => inserted = call.ArgAt<GoogleEvent>(1));
+
+            await _sut.SyncAsync(_eventId, OrganizationId);
+
+            Assert.That(inserted.Attendees.Select(a => a.Email), Is.EqualTo(new[] { "a@visma.com" }));
         }
 
         [Test]
@@ -169,7 +206,7 @@ namespace Shrooms.Premium.Tests.DomainService.EventServices
 
             await _sut.SyncAsync(_eventId, OrganizationId);
 
-            await _client.Received(1).DeleteAsync(CalendarId, GoogleId, false);
+            await _client.Received(1).DeleteAsync(CalendarId, GoogleId, "\"etag-1\"", false);
         }
 
         [Test]
@@ -179,7 +216,31 @@ namespace Shrooms.Premium.Tests.DomainService.EventServices
 
             await _sut.SyncAsync(_eventId, OrganizationId);
 
-            await _client.Received(1).DeleteAsync(CalendarId, GoogleId, true);
+            await _client.Received(1).DeleteAsync(CalendarId, GoogleId, "\"etag-1\"", true);
+        }
+
+        [Test]
+        public async Task SyncAsync_SomeoneJoinedWhileLastPersonLeftWasDeleting_ReadsAgainAndKeepsEntry()
+        {
+            ArrangeEvent(Participant("a@visma.com", AttendingStatus.NotAttending));
+            var existing = ExistingEntry(Attendee("a@visma.com", "accepted"));
+            ArrangeExisting(existing);
+
+            // Another run added b@ after this one read the participants: the delete is refused.
+            _client.DeleteAsync(CalendarId, GoogleId, Arg.Any<string>(), Arg.Any<bool>())
+                .Returns(_ =>
+                {
+                    _events.Single().EventParticipants.Add(Participant("b@visma.com", AttendingStatus.Attending));
+                    existing = ExistingEntry(Attendee("b@visma.com", "accepted"));
+                    existing.ETag = "\"etag-2\"";
+                    ArrangeExisting(existing);
+                    return Task.FromException(new GoogleCalendarConflictException("changed", null));
+                });
+
+            await _sut.SyncAsync(_eventId, OrganizationId);
+
+            await _client.Received(1).DeleteAsync(CalendarId, GoogleId, Arg.Any<string>(), Arg.Any<bool>());
+            await AssertNoInsertOrPatchAsync();
         }
 
         [Test]
@@ -195,7 +256,7 @@ namespace Shrooms.Premium.Tests.DomainService.EventServices
         }
 
         [Test]
-        public async Task SyncAsync_SomeoneJoinsAfterEntryWasCancelled_RestoresEntry()
+        public async Task SyncAsync_SomeoneJoinsAfterEntryWasCancelled_RestoresEntryAndInvites()
         {
             ArrangeEvent(Participant("a@visma.com", AttendingStatus.Attending));
 
@@ -204,7 +265,7 @@ namespace Shrooms.Premium.Tests.DomainService.EventServices
             ArrangeExisting(existing);
 
             GoogleEvent patched = null;
-            _client.When(c => c.PatchAsync(CalendarId, GoogleId, Arg.Any<GoogleEvent>(), false)).Do(call => patched = call.ArgAt<GoogleEvent>(2));
+            _client.When(c => c.PatchAsync(CalendarId, GoogleId, Arg.Any<GoogleEvent>(), true)).Do(call => patched = call.ArgAt<GoogleEvent>(2));
 
             await _sut.SyncAsync(_eventId, OrganizationId);
 
@@ -225,7 +286,7 @@ namespace Shrooms.Premium.Tests.DomainService.EventServices
             await _sut.SyncAsync(_eventId, OrganizationId);
 
             await _client.Received(2).GetAsync(CalendarId, GoogleId);
-            await _client.Received(2).PatchAsync(CalendarId, GoogleId, Arg.Any<GoogleEvent>(), false);
+            await _client.Received(2).PatchAsync(CalendarId, GoogleId, Arg.Any<GoogleEvent>(), true);
         }
 
         [Test]
@@ -238,7 +299,7 @@ namespace Shrooms.Premium.Tests.DomainService.EventServices
                 .ThrowsAsync(new GoogleCalendarConflictException("changed", null));
 
             await Assert.ThrowsAsync<GoogleCalendarConflictException>(async () => await _sut.SyncAsync(_eventId, OrganizationId));
-            await _client.Received(3).PatchAsync(CalendarId, GoogleId, Arg.Any<GoogleEvent>(), false);
+            await _client.Received(3).PatchAsync(CalendarId, GoogleId, Arg.Any<GoogleEvent>(), true);
         }
 
         private void ArrangeEvent(params EventParticipant[] participants)
@@ -263,9 +324,14 @@ namespace Shrooms.Premium.Tests.DomainService.EventServices
 
         private async Task AssertNothingWrittenAsync()
         {
+            await AssertNoInsertOrPatchAsync();
+            await _client.DidNotReceive().DeleteAsync(Arg.Any<string>(), Arg.Any<string>(), Arg.Any<string>(), Arg.Any<bool>());
+        }
+
+        private async Task AssertNoInsertOrPatchAsync()
+        {
             await _client.DidNotReceive().InsertAsync(Arg.Any<string>(), Arg.Any<GoogleEvent>(), Arg.Any<bool>());
             await _client.DidNotReceive().PatchAsync(Arg.Any<string>(), Arg.Any<string>(), Arg.Any<GoogleEvent>(), Arg.Any<bool>());
-            await _client.DidNotReceive().DeleteAsync(Arg.Any<string>(), Arg.Any<string>(), Arg.Any<bool>());
         }
 
         private static EventParticipant Participant(string email, AttendingStatus status)
