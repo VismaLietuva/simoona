@@ -99,14 +99,18 @@ namespace Shrooms.Premium.Presentation.Api.Controllers.Vacations
         [HttpGet]
         [Route("TeamSummary")]
         [ProducesResponseType(typeof(VacationTeamSummaryViewModel), StatusCodes.Status200OK)]
-        public async Task<IActionResult> TeamSummary()
+        public async Task<IActionResult> TeamSummary(CancellationToken cancellationToken = default)
         {
             var userOrg = GetUserAndOrganization();
+            var isManager = await _listService.HasDirectReportsAsync(userOrg, cancellationToken);
 
             return Ok(new VacationTeamSummaryViewModel
             {
-                IsManager = await _listService.HasDirectReportsAsync(userOrg),
-                PendingCount = await _listService.GetPendingTeamCountAsync(userOrg)
+                IsManager = isManager,
+
+                // The sidebar asks on every page render, and most people manage nobody. Requests
+                // reach a manager through their direct reports, so without any the count is zero.
+                PendingCount = isManager ? await _listService.GetPendingTeamCountAsync(userOrg, cancellationToken) : 0
             });
         }
 
