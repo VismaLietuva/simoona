@@ -43,6 +43,8 @@ namespace Shrooms.Premium.Presentation.WebViewModels.ServiceRequests
 
         public bool CanDecideAsCoach { get; set; }
 
+        public bool AwaitingCoachDecision { get; set; }
+
         public string PictureId { get; set; }
 
         public bool IsKudosCommentHidden { get; set; }

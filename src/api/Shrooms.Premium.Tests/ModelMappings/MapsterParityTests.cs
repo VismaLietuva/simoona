@@ -4,6 +4,7 @@ using System.Linq;
 using AutoMapper;
 using Mapster;
 using NUnit.Framework;
+using Shrooms.Contracts.Constants;
 using Shrooms.Contracts.DataTransferObjects.Models.Kudos;
 using Shrooms.Contracts.DataTransferObjects.Wall.Posts;
 using Shrooms.Contracts.ViewModels;
@@ -16,6 +17,7 @@ using Shrooms.Premium.DataTransferObjects.Models.LazyPaged;
 using Shrooms.Premium.Presentation.WebViewModels.Book.BooksByOffice;
 using Shrooms.Premium.Presentation.WebViewModels.Committees;
 using Shrooms.Premium.Presentation.WebViewModels.Events;
+using Shrooms.Premium.Presentation.WebViewModels.ServiceRequests;
 using Shrooms.Premium.Presentation.WebViewModels.Wall.Posts;
 using Shrooms.Presentation.ModelMappings;
 using Shrooms.Presentation.ModelMappings.MapsterSetup;
@@ -153,6 +155,11 @@ namespace Shrooms.Premium.Tests.ModelMappings
             [(typeof(UserKudosInformationDto), typeof(CoreWebViewModels.Users.Kudos.UserKudosInformationViewModel))] = new Func<object>[]
             {
                 () => Filled<UserKudosInformationDto>(k => k.Sender = null)
+            },
+            [(typeof(CoreEntities.ServiceRequest), typeof(ServiceRequestViewModel))] = new Func<object>[]
+            {
+                () => Filled<CoreEntities.ServiceRequest>(r => (r.CategoryName, r.Status.Title, r.CoachDecision) = (BusinessLayerConstants.AdditionalHardwareServiceCategory, "Open", null)),
+                () => Filled<CoreEntities.ServiceRequest>(r => (r.CategoryName, r.Status, r.Employee, r.CoachDecision) = (BusinessLayerConstants.AdditionalHardwareServiceCategory, null, null, null))
             }
         };
 

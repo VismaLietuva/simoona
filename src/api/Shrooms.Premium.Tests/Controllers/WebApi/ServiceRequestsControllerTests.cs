@@ -356,6 +356,40 @@ namespace Shrooms.Premium.Tests.Controllers.WebApi
             ClassicAssert.AreEqual(canDecide, (bool)json["canDecideAsCoach"]);
         }
 
+        [TestCase(BusinessLayerConstants.AdditionalHardwareServiceCategory, "Open", null, "coach", true)]
+        [TestCase(BusinessLayerConstants.AdditionalHardwareServiceCategory, "In Progress", null, "coach", true)]
+        [TestCase(BusinessLayerConstants.AdditionalHardwareServiceCategory, "Open", ServiceRequestCoachDecision.Approved, "coach", false)]
+        [TestCase(BusinessLayerConstants.AdditionalHardwareServiceCategory, "Open", ServiceRequestCoachDecision.Rejected, "coach", false)]
+        [TestCase(BusinessLayerConstants.AdditionalHardwareServiceCategory, "Done", null, "coach", false)]
+        [TestCase(BusinessLayerConstants.AdditionalHardwareServiceCategory, "Cancelled", null, "coach", false)]
+        [TestCase(BusinessLayerConstants.AdditionalHardwareServiceCategory, "Open", null, null, false)]
+        [TestCase("Other", "Open", null, "coach", false)]
+        public async Task GetPagedFiltered_AwaitingCoachDecision_FollowsCategoryStatusDecisionAndCoach(string category, string status, ServiceRequestCoachDecision? decision, string managerId, bool awaiting)
+        {
+            _requests[0].CategoryName = category;
+            _requests[0].Status.Title = status;
+            _requests[0].CoachDecision = decision;
+            _requests[0].Employee.ManagerId = managerId;
+
+            var rows = ToApiJson(await _sut.GetPagedFiltered())["pagedList"];
+
+            ClassicAssert.AreEqual(new[] { awaiting, false }, rows.OrderBy(row => (int)row["id"]).Select(row => (bool)row["awaitingCoachDecision"]).ToArray());
+        }
+
+        [TestCase(Caller.Admin)]
+        [TestCase(Caller.Owner)]
+        [TestCase(Caller.Coach)]
+        public async Task Get_PendingUndecidedAdditionalHardware_EveryViewerSeesItAwaitingTheCoach(Caller caller)
+        {
+            _requests[0].CategoryName = BusinessLayerConstants.AdditionalHardwareServiceCategory;
+            _requests[0].Employee.ManagerId = "coach";
+            SignInAs(caller);
+
+            var json = ToApiJson(((OkObjectResult)await _sut.Get(1)).Value);
+
+            ClassicAssert.IsTrue((bool)json["awaitingCoachDecision"]);
+        }
+
         [Test]
         public async Task CoachDecision_CallerMaySeeTheRequest_HandsTheDecisionToTheService()
         {
@@ -500,9 +534,9 @@ namespace Shrooms.Premium.Tests.Controllers.WebApi
         // the entity. Only what the response shows may be loaded; a nested user
         // graph would pull a manager's whole team or everyone in a room.
         [TestCase("Priority, Status, Employee, KudosShopItem", "Priority, Status, Employee, KudosShopItem, CoachDecisionBy")]
-        [TestCase("Employee.Manager.ManagedUsers, Employee.JobPosition.Users, Employee.Room.ApplicationUsers", "CoachDecisionBy")]
-        [TestCase("Employee, Employee.Organization, KudosShopItem.Organization", "Employee, CoachDecisionBy")]
-        [TestCase(null, "CoachDecisionBy")]
+        [TestCase("Employee.Manager.ManagedUsers, Employee.JobPosition.Users, Employee.Room.ApplicationUsers", "Status, Employee, CoachDecisionBy")]
+        [TestCase("Employee, Employee.Organization, KudosShopItem.Organization", "Employee, Status, CoachDecisionBy")]
+        [TestCase(null, "Status, Employee, CoachDecisionBy")]
         public async Task GetPagedFiltered_ClientChoosesIncludes_LoadsOnlyWhatTheResponseShows(string requested, string loaded)
         {
             await _sut.GetPagedFiltered(requested);

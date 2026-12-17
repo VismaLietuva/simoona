@@ -28,7 +28,7 @@ namespace Shrooms.Premium.Domain.Services.ServiceRequests
         // A category can only be deleted once nothing is still being worked on under it.
         // Requests in any other status (Done, Cancelled, Purchased) are historical and keep
         // the deleted category name for display only.
-        private static readonly string[] PendingServiceRequestStatuses = { "Open", "In Progress" };
+        private static readonly string[] PendingServiceRequestStatuses = ServiceRequestConstants.PendingStatuses;
 
         private readonly IUnitOfWork2 _uow;
         private readonly DbSet<ServiceRequest> _serviceRequestsDbSet;
