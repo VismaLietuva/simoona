@@ -1,10 +1,12 @@
 using System.Collections.Generic;
+using System.Linq;
 using System.Threading.Tasks;
 using Microsoft.AspNetCore.Identity;
 using NSubstitute;
 using NUnit.Framework;
 using Shrooms.Contracts.Constants;
 using Shrooms.Contracts.DAL;
+using Shrooms.Contracts.DataTransferObjects;
 using Shrooms.Contracts.Infrastructure;
 using Shrooms.Contracts.Infrastructure.Email;
 using Shrooms.DataLayer.EntityModels.Models;
@@ -59,6 +61,40 @@ namespace Shrooms.Premium.Tests.DomainService
             await mailTemplate.Received(1).GenerateAsync(
                 Arg.Is<ServiceRequestCommentEmailTemplateViewModel>(model => model.Comment == Html),
                 EmailPremiumTemplateCacheKeys.ServiceRequestComment);
+        }
+
+        [TestCase(BusinessLayerConstants.AdditionalHardwareServiceCategory, true)]
+        [TestCase("Office Supplies", false)]
+        public async Task NotifyAboutNewServiceRequestAsync_EmailsTheRequestersCoachOnlyForAdditionalHardware(string categoryName, bool coachIsEmailed)
+        {
+            var category = new List<ServiceRequestCategory> { new ServiceRequestCategory { Name = categoryName } };
+            var uow = Substitute.For<IUnitOfWork2>();
+            uow.MockDbSetForAsync(new List<Organization> { new Organization { Id = OrganizationId, ShortName = OrganizationShortName, Name = "Org" } });
+            uow.MockDbSetForAsync(new List<ApplicationUser>
+            {
+                new ApplicationUser { Id = "requester", Email = "requester@example.com", ManagerId = "coach", ServiceRequestCategoriesAssigned = new List<ServiceRequestCategory>() },
+                new ApplicationUser { Id = "coach", Email = "coach@example.com", ServiceRequestCategoriesAssigned = new List<ServiceRequestCategory>() },
+                new ApplicationUser { Id = "assignee", Email = "assignee@example.com", ServiceRequestCategoriesAssigned = category },
+                new ApplicationUser { Id = "colleague", Email = "colleague@example.com", ServiceRequestCategoriesAssigned = new List<ServiceRequestCategory>() }
+            });
+            uow.MockDbSetForAsync(new List<ApplicationRole>());
+            uow.MockDbSetForAsync(new List<IdentityUserRole<string>>());
+            uow.MockDbSetForAsync(new List<ServiceRequestStatus>());
+            uow.MockDbSetForAsync(new List<ServiceRequest> { new ServiceRequest { Id = 7, OrganizationId = OrganizationId, EmployeeId = "requester", Title = "Docking station", CategoryName = categoryName } });
+            var mailingService = Substitute.For<IMailingService>();
+            var sut = new ServiceRequestNotificationService(
+                uow,
+                mailingService,
+                Substitute.For<IMailTemplate>(),
+                Substitute.For<IApplicationSettings>(),
+                Substitute.For<IEmailMarkdownRenderer>());
+
+            await sut.NotifyAboutNewServiceRequestAsync(new CreatedServiceRequestDto { ServiceRequestId = 7 });
+
+            var expected = coachIsEmailed
+                ? new[] { "coach@example.com", "assignee@example.com" }
+                : new[] { "assignee@example.com" };
+            await mailingService.Received(1).SendEmailAsync(Arg.Is<EmailDto>(email => email.Receivers.SequenceEqual(expected)));
         }
     }
 }

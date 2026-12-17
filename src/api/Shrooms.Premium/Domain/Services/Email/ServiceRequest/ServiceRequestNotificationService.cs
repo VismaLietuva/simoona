@@ -50,8 +50,10 @@ namespace Shrooms.Premium.Domain.Services.Email.ServiceRequest
         {
             var newServiceRequest = await _serviceRequestDbSet.SingleAsync(s => s.Id == createdServiceRequest.ServiceRequestId);
             var organizationName = await GetOrganizationNameAsync(newServiceRequest.OrganizationId);
+            var coachApproves = newServiceRequest.CategoryName == BusinessLayerConstants.AdditionalHardwareServiceCategory;
             var emails = await _usersDbSet
-                .Where(x => x.ServiceRequestCategoriesAssigned.Any(y => y.Name == newServiceRequest.CategoryName))
+                .Where(x => x.ServiceRequestCategoriesAssigned.Any(y => y.Name == newServiceRequest.CategoryName) ||
+                            (coachApproves && _usersDbSet.Any(employee => employee.Id == newServiceRequest.EmployeeId && employee.ManagerId == x.Id)))
                 .Where(x => x.Id != newServiceRequest.EmployeeId)
                 .Select(x => x.Email)
                 .ToListAsync();
