@@ -431,6 +431,10 @@ using (var scope = app.Services.CreateScope())
             .ConfigureWarnings(w => w.Ignore(RelationalEventId.PendingModelChangesWarning))
             .Options;
         using var db = new ShroomsDbContext(options);
+
+        // A migration that builds an index on a large table can take longer than the 30 s default,
+        // and a timeout here stops the API from starting.
+        db.Database.SetCommandTimeout(TimeSpan.FromMinutes(10));
         db.Database.Migrate();
     }
 }

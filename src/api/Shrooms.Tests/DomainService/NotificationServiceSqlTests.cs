@@ -241,6 +241,25 @@ namespace Shrooms.Tests.DomainService
         }
 
         [Test]
+        public void Model_IndexesNotificationUsersByUserAndSeenFlag()
+        {
+            // The bell read filters one user's rows by IsAlreadySeen. Without the flag in the index
+            // SQL Server scans the table. The composite index also stands in for the foreign key's.
+            var keyColumns = _dbContext.Database
+                .SqlQueryRaw<string>(
+                    @"SELECT STRING_AGG(c.name, N', ') WITHIN GROUP (ORDER BY ic.key_ordinal) AS [Value]
+                      FROM sys.indexes i
+                      JOIN sys.index_columns ic ON ic.object_id = i.object_id AND ic.index_id = i.index_id AND ic.is_included_column = 0
+                      JOIN sys.columns c ON c.object_id = ic.object_id AND c.column_id = ic.column_id
+                      WHERE i.object_id = OBJECT_ID(N'dbo.NotificationUsers') AND i.type = 2
+                      GROUP BY i.name")
+                .ToList();
+
+            Assert.That(keyColumns, Does.Contain("UserId, IsAlreadySeen"));
+            Assert.That(keyColumns, Does.Not.Contain("UserId"));
+        }
+
+        [Test]
         public async Task MarkAsReadAsync_MarksOnlyTheGivenIdsOfTheCaller()
         {
             var first = AddNotification(_now.AddDays(-1), readers: new[] { (Reader, false), (Colleague, false) });
