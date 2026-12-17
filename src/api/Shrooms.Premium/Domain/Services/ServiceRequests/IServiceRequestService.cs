@@ -25,5 +25,12 @@ namespace Shrooms.Premium.Domain.Services.ServiceRequests
         Task DeleteCategoryAsync(int categoryId, string userId);
 
         Task MoveRequestToDoneAsync(int requestId, UserAndOrganizationDto userAndOrganizationDto);
+
+        /// <summary>
+        /// How many of the requests the caller can see are still open or in progress:
+        /// every request for an administrator, and for everyone else their own requests
+        /// and the ones in categories they are assigned to.
+        /// </summary>
+        Task<int> GetPendingCountAsync(UserAndOrganizationDto userAndOrganizationDto, CancellationToken cancellationToken = default);
     }
 }
