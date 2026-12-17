@@ -17,7 +17,7 @@ namespace Shrooms.DataLayer.EFCoreMigrations
         {
 #pragma warning disable 612, 618
             modelBuilder
-                .HasAnnotation("ProductVersion", "10.0.11")
+                .HasAnnotation("ProductVersion", "10.0.16")
                 .HasAnnotation("Relational:MaxIdentifierLength", 128);
 
             SqlServerModelBuilderExtensions.UseIdentityColumns(modelBuilder);
@@ -2875,7 +2875,7 @@ namespace Shrooms.DataLayer.EFCoreMigrations
                     b.HasIndex("IsAlreadySeen")
                         .HasDatabaseName("ix_notification_IsAlreadySeen");
 
-                    b.HasIndex("UserId");
+                    b.HasIndex("UserId", "IsAlreadySeen");
 
                     b.ToTable("NotificationUsers");
                 });
