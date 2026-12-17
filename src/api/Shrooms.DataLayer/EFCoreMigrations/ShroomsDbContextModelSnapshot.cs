@@ -2722,7 +2722,9 @@ namespace Shrooms.DataLayer.EFCoreMigrations
 
                     b.HasKey("Id");
 
-                    b.HasIndex("OrganizationId");
+                    b.HasIndex("OrganizationId", "Type");
+
+                    SqlServerIndexBuilderExtensions.IncludeProperties(b.HasIndex("OrganizationId", "Type"), new[] { "IsHiddenFromAllWalls", "IsDeleted" });
 
                     b.ToTable("Walls");
                 });
@@ -3246,6 +3248,9 @@ namespace Shrooms.DataLayer.EFCoreMigrations
                         .HasColumnType("int");
 
                     SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<bool>("AllowVoteChange")
+                        .HasColumnType("bit");
 
                     b.Property<DateTime?>("ClosedAt")
                         .HasColumnType("datetime2");

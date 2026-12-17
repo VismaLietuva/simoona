@@ -1,5 +1,7 @@
 using System.Collections.Generic;
+using System.IO;
 using System.Linq;
+using System.Text;
 using System.Threading.Tasks;
 using Microsoft.EntityFrameworkCore;
 using NSubstitute;
@@ -11,6 +13,7 @@ using Shrooms.Contracts.Infrastructure;
 using Shrooms.Contracts.Infrastructure.Email;
 using Shrooms.DataLayer.EntityModels.Models;
 using Shrooms.DataLayer.EntityModels.Models.Notifications;
+using Shrooms.DataLayer.EntityModels.Models.Vacations;
 using Shrooms.Premium.DataTransferObjects.Models.Vacations;
 using Shrooms.Premium.DataTransferObjects.EmailTemplateViewModels;
 using Shrooms.Premium.Domain.Services.Email.Vacations;
@@ -30,6 +33,7 @@ namespace Shrooms.Premium.Tests.DomainService.VacationService
         private DbSet<ApplicationUser> _userDbSet;
         private IMailTemplate _mailTemplate;
         private DbSet<Notification> _notificationDbSet;
+        private DbSet<VacationRequestEvent> _eventDbSet;
 
         private VacationNotificationService _sut;
 
@@ -48,6 +52,7 @@ namespace Shrooms.Premium.Tests.DomainService.VacationService
 
             _userDbSet = _uow.MockDbSetForAsync<ApplicationUser>();
             _notificationDbSet = _uow.MockDbSetForAsync<Notification>();
+            _eventDbSet = _uow.MockDbSetForAsync<VacationRequestEvent>();
             _uow.MockDbSetForAsync(new List<Organization>
             {
                 new Organization { Id = 1, ShortName = "visma" }
@@ -261,6 +266,193 @@ namespace Shrooms.Premium.Tests.DomainService.VacationService
                 Assert.That(row.Description, Is.EqualTo("2026-09-01 – 2026-09-05 — rejected"));
                 Assert.That(row.PictureId, Is.Null);
             });
+        }
+
+        [Test]
+        public async Task NotifyDecidedAsync_Approved_AttachesTheLeaveAsAnAllDayCalendarEntry()
+        {
+            GivenPeople(WithSettings(Employee, appNotifications: true), WithSettings(Manager, appNotifications: true));
+            var sent = CaptureAttachments();
+
+            await _sut.NotifyDecidedAsync(Request(status: "approved"), Actor(Manager));
+
+            var file = sent[Email(Employee)].Single();
+            Assert.Multiple(() =>
+            {
+                Assert.That(file.Name, Is.EqualTo("vacation-2026-09-01.ics"));
+                Assert.That(file.MediaType, Is.EqualTo("text/calendar"));
+                Assert.That(file.Content, Does.Contain("DTSTART;VALUE=DATE:20260901"));
+                // The last day is the 5th; an all-day DTEND is the day after it.
+                Assert.That(file.Content, Does.Contain("DTEND;VALUE=DATE:20260906"));
+                Assert.That(file.Content, Does.Contain("SUMMARY:Annual leave"));
+                Assert.That(file.Content, Does.Contain("UID:vacation-visma-7@simoona"));
+                Assert.That(file.Content, Does.Contain("X-MICROSOFT-CDO-BUSYSTATUS:OOF"));
+            });
+        }
+
+        [Test]
+        public async Task NotifyDecidedAsync_SingleDay_EndsTheEntryTheNextDay()
+        {
+            GivenPeople(WithSettings(Employee, appNotifications: true), WithSettings(Manager, appNotifications: true));
+            var sent = CaptureAttachments();
+            var request = Request(status: "approved");
+            request.DateTo = request.DateFrom;
+
+            await _sut.NotifyDecidedAsync(request, Actor(Manager));
+
+            var content = sent[Email(Employee)].Single().Content;
+            Assert.Multiple(() =>
+            {
+                Assert.That(content, Does.Contain("DTSTART;VALUE=DATE:20260901"));
+                Assert.That(content, Does.Contain("DTEND;VALUE=DATE:20260902"));
+            });
+        }
+
+        [Test]
+        public async Task NotifyDecidedAsync_Rejected_AttachesNothing()
+        {
+            GivenPeople(WithSettings(Employee, appNotifications: true), WithSettings(Manager, appNotifications: true));
+            var sent = CaptureAttachments();
+
+            await _sut.NotifyDecidedAsync(Request(status: "rejected"), Actor(Manager));
+
+            Assert.That(sent[Email(Employee)], Is.Empty);
+        }
+
+        [Test]
+        public async Task NotifyDecidedAsync_AdminApproves_AttachesTheFileToTheEmployeeCopyOnly()
+        {
+            GivenPeople(
+                WithSettings(Employee, appNotifications: true),
+                WithSettings(Manager, appNotifications: true),
+                WithSettings(Admin, appNotifications: true));
+            var sent = CaptureAttachments();
+
+            await _sut.NotifyDecidedAsync(Request(status: "approved"), Actor(Admin));
+
+            Assert.Multiple(() =>
+            {
+                Assert.That(sent[Email(Employee)], Has.Count.EqualTo(1));
+                Assert.That(sent[Email(Manager)], Is.Empty);
+            });
+        }
+
+        [Test]
+        public async Task NotifyChangedAsync_AdminMovedApprovedLeave_AttachesTheNewDaysUnderTheSameUid()
+        {
+            GivenPeople(
+                WithSettings(Employee, appNotifications: true),
+                WithSettings(Manager, appNotifications: true),
+                WithSettings(Admin, appNotifications: true));
+            var sent = CaptureAttachments();
+            var request = Request(status: "approved");
+            request.DateFrom = "2026-09-08";
+            request.DateTo = "2026-09-10";
+
+            await _sut.NotifyChangedAsync(request, Actor(Admin));
+
+            var content = sent[Email(Employee)].Single().Content;
+            Assert.Multiple(() =>
+            {
+                Assert.That(content, Does.Contain("DTSTART;VALUE=DATE:20260908"));
+                Assert.That(content, Does.Contain("DTEND;VALUE=DATE:20260911"));
+                Assert.That(content, Does.Contain("UID:vacation-visma-7@simoona"));
+            });
+        }
+
+        [Test]
+        public async Task NotifyChangedAsync_RequestIsPending_AttachesNothing()
+        {
+            GivenPeople(
+                WithSettings(Employee, appNotifications: true),
+                WithSettings(Manager, appNotifications: true),
+                WithSettings(Admin, appNotifications: true));
+            var sent = CaptureAttachments();
+
+            await _sut.NotifyChangedAsync(Request(), Actor(Admin));
+
+            Assert.That(sent[Email(Employee)], Is.Empty);
+        }
+
+        [Test]
+        public async Task NotifyChangedAsync_EmployeeEditedTheirOwn_SendsTheManagerNoFile()
+        {
+            GivenPeople(WithSettings(Employee, appNotifications: true), WithSettings(Manager, appNotifications: true));
+            var sent = CaptureAttachments();
+
+            // The service moves an employee's own edit back to pending, but even a
+            // stale "approved" must not put the employee's leave in the manager's calendar.
+            await _sut.NotifyChangedAsync(Request(status: "approved"), Actor(Employee));
+
+            Assert.That(sent[Email(Manager)], Is.Empty);
+        }
+
+        [Test]
+        public async Task NotifyChangedAsync_AdminMovesLeaveRightAfterApproval_SendsAHigherSequence()
+        {
+            GivenPeople(
+                WithSettings(Employee, appNotifications: true),
+                WithSettings(Manager, appNotifications: true),
+                WithSettings(Admin, appNotifications: true));
+            var sent = CaptureAttachments();
+
+            // Submitted and approved: two events, saved before the mail goes out.
+            GivenEvents(Event(7), Event(7), Event(8));
+            await _sut.NotifyDecidedAsync(Request(status: "approved"), Actor(Manager));
+            var approval = sent[Email(Employee)].Single().Content;
+
+            // Re-dated within the same second: one more event.
+            GivenEvents(Event(7), Event(7), Event(7), Event(8));
+            var moved = Request(status: "approved");
+            moved.DateFrom = "2026-09-08";
+            moved.DateTo = "2026-09-10";
+            await _sut.NotifyChangedAsync(moved, Actor(Admin));
+            var change = sent[Email(Employee)].Single().Content;
+
+            Assert.Multiple(() =>
+            {
+                Assert.That(approval, Does.Contain("SEQUENCE:2"));
+                Assert.That(change, Does.Contain("SEQUENCE:3"));
+            });
+        }
+
+        private void GivenEvents(params VacationRequestEvent[] events)
+        {
+            _eventDbSet.SetDbSetDataForAsync(events);
+        }
+
+        private static VacationRequestEvent Event(int requestId)
+        {
+            return new VacationRequestEvent { VacationRequestId = requestId };
+        }
+
+        private record SentFile(string Name, string MediaType, string Content);
+
+        /// <summary>
+        /// Reads each attachment while the mail is being sent: the service
+        /// disposes the stream behind it straight afterwards.
+        /// </summary>
+        private Dictionary<string, List<SentFile>> CaptureAttachments()
+        {
+            var sent = new Dictionary<string, List<SentFile>>();
+
+            _mailingService
+                .SendEmailAsync(Arg.Do<EmailDto>(email =>
+                {
+                    var files = email.Attachments.Select(attachment =>
+                    {
+                        attachment.ContentStream.Position = 0;
+                        using var reader = new StreamReader(attachment.ContentStream, Encoding.UTF8, true, 1024, leaveOpen: true);
+                        return new SentFile(attachment.Name, attachment.ContentType.MediaType, reader.ReadToEnd());
+                    }).ToList();
+
+                    foreach (var receiver in email.Receivers)
+                    {
+                        sent[receiver] = files;
+                    }
+                }), Arg.Any<bool>());
+
+            return sent;
         }
 
         private Notification[] Rows()
