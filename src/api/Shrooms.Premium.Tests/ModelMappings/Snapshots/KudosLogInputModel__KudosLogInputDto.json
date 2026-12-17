@@ -1,0 +1,66 @@
+{
+  "source": "Shrooms.Presentation.WebViewModels.Models.Users.Kudos.KudosLogInputModel, Shrooms.Presentation.WebViewModels",
+  "destination": "Shrooms.Contracts.DataTransferObjects.Models.Kudos.KudosLogInputDto, Shrooms.Contracts.DataTransferObjects",
+  "cases": {
+    "generated": {
+      "result": {
+        "Id": "s-Id",
+        "PointsType": {
+          "Id": 1,
+          "Name": "s-Name",
+          "Value": 17.0,
+          "Hidden": false,
+          "IsNecessary": false,
+          "Type": 2,
+          "Description": "s-Description",
+          "IsActive": true,
+          "OrganizationId": 0,
+          "UserId": null
+        },
+        "MultipleBy": 85,
+        "Comment": "s-Comment"
+      }
+    },
+    "generated onto an existing one": {
+      "result": {
+        "Id": "s-Id",
+        "PointsType": {
+          "Id": 1,
+          "Name": "s-Name",
+          "Value": 17.0,
+          "Hidden": true,
+          "IsNecessary": true,
+          "Type": 2,
+          "Description": "s-Description",
+          "IsActive": true,
+          "OrganizationId": 75,
+          "UserId": "s-existing-UserId"
+        },
+        "MultipleBy": 85,
+        "Comment": "s-Comment"
+      },
+      "navigations": {
+        "PointsType": "kept"
+      }
+    },
+    "empty": {
+      "result": {
+        "Id": null,
+        "PointsType": null,
+        "MultipleBy": 0,
+        "Comment": null
+      }
+    },
+    "empty onto an existing one": {
+      "result": {
+        "Id": null,
+        "PointsType": null,
+        "MultipleBy": 0,
+        "Comment": null
+      },
+      "navigations": {
+        "PointsType": "cleared"
+      }
+    }
+  }
+}

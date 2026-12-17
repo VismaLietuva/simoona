@@ -263,10 +263,10 @@ namespace Shrooms.Premium.Tests.Controllers.ViewModels
             Assert.That(json, Does.Contain("\"showIfOptionId\":null"));
         }
 
-        // The controller assigns both id collections after mapping, because AutoMapper maps a null
+        // The controller assigns both id collections after mapping, because the mapper maps a null
         // source collection to an empty destination one, and this endpoint needs "omitted" (keep
         // what is stored) to stay distinguishable from an empty array (clear it). Mapping them here
-        // would quietly reintroduce that coercion, and MemberList.None would not complain.
+        // would quietly reintroduce that coercion, and nothing in the map config would complain.
         [Test]
         public void Should_Leave_The_Status_Change_Id_Collections_For_The_Controller_To_Assign()
         {
@@ -284,7 +284,7 @@ namespace Shrooms.Premium.Tests.Controllers.ViewModels
             Assert.That(dto.Answers, Is.Null);
         }
 
-        // MemberList.None would not complain if the nesting stopped mapping.
+        // Nothing in the map config would complain if the nesting stopped mapping.
         [Test]
         public void Should_Carry_The_Answers_Behind_Each_Question_Option_To_The_Client()
         {

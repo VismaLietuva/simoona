@@ -1,0 +1,62 @@
+{
+  "source": "Shrooms.DataLayer.EntityModels.Models.Committee.CommitteeSuggestion, Shrooms.DataLayer.EntityModels",
+  "destination": "Shrooms.Premium.DataTransferObjects.Models.Committees.CommitteeSuggestionDto, Shrooms.Premium",
+  "cases": {
+    "generated": {
+      "result": {
+        "Id": 1,
+        "Title": "s-Title",
+        "Description": "s-Description",
+        "Date": "2026-01-24T08:00:00Z",
+        "User": {
+          "Id": "s-Id",
+          "FirstName": "s-FirstName",
+          "LastName": "s-LastName",
+          "FullName": "s-FirstName s-LastName",
+          "PictureId": "s-PictureId",
+          "JobPosition": "Shrooms.DataLayer.EntityModels.Models.JobPosition"
+        }
+      }
+    },
+    "generated onto an existing one": {
+      "result": {
+        "Id": 1,
+        "Title": "s-Title",
+        "Description": "s-Description",
+        "Date": "2026-01-24T08:00:00Z",
+        "User": {
+          "Id": "s-Id",
+          "FirstName": "s-FirstName",
+          "LastName": "s-LastName",
+          "FullName": "s-FirstName s-LastName",
+          "PictureId": "s-PictureId",
+          "JobPosition": "Shrooms.DataLayer.EntityModels.Models.JobPosition"
+        }
+      },
+      "navigations": {
+        "User": "kept"
+      }
+    },
+    "empty": {
+      "result": {
+        "Id": 0,
+        "Title": null,
+        "Description": null,
+        "Date": "0001-01-01T00:00:00Z",
+        "User": null
+      }
+    },
+    "empty onto an existing one": {
+      "result": {
+        "Id": 0,
+        "Title": null,
+        "Description": null,
+        "Date": "0001-01-01T00:00:00Z",
+        "User": null
+      },
+      "navigations": {
+        "User": "cleared"
+      }
+    }
+  }
+}

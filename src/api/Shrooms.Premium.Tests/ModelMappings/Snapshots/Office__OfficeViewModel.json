@@ -1,0 +1,133 @@
+{
+  "source": "Shrooms.DataLayer.EntityModels.Models.Office, Shrooms.DataLayer.EntityModels",
+  "destination": "Shrooms.Presentation.WebViewModels.Models.OfficeViewModel, Shrooms.Presentation.WebViewModels",
+  "cases": {
+    "generated": {
+      "result": {
+        "IsDefault": true,
+        "Name": "s-Name",
+        "Address": {
+          "Country": "s-Country",
+          "City": "s-City",
+          "Street": "s-Street",
+          "Building": "s-Building",
+          "StreetBuilding": "s-Street s-Building"
+        },
+        "Floors": [
+          {
+            "Name": "s-Name",
+            "Map": null,
+            "PostedMapPicture": null,
+            "OfficeId": 17,
+            "Office": null,
+            "Rooms": [],
+            "PictureId": "s-PictureId",
+            "RoomsCount": 0,
+            "OrganizationName": null,
+            "ApplicationUsersCount": 0,
+            "Id": 1
+          }
+        ],
+        "FloorsCount": 1,
+        "RoomsCount": 0,
+        "ApplicationUsersCount": 0,
+        "Id": 1
+      }
+    },
+    "generated onto an existing one": {
+      "result": {
+        "IsDefault": true,
+        "Name": "s-Name",
+        "Address": {
+          "Country": "s-Country",
+          "City": "s-City",
+          "Street": "s-Street",
+          "Building": "s-Building",
+          "StreetBuilding": "s-Street s-Building"
+        },
+        "Floors": [
+          {
+            "Name": "s-Name",
+            "Map": null,
+            "PostedMapPicture": null,
+            "OfficeId": 17,
+            "Office": null,
+            "Rooms": [],
+            "PictureId": "s-PictureId",
+            "RoomsCount": 0,
+            "OrganizationName": null,
+            "ApplicationUsersCount": 0,
+            "Id": 1
+          }
+        ],
+        "FloorsCount": 1,
+        "RoomsCount": 50,
+        "ApplicationUsersCount": 16,
+        "Id": 1
+      },
+      "navigations": {
+        "Address": "kept",
+        "Floors": "replaced"
+      }
+    },
+    "empty": {
+      "result": {
+        "IsDefault": false,
+        "Name": null,
+        "Address": null,
+        "Floors": [],
+        "FloorsCount": 0,
+        "RoomsCount": 0,
+        "ApplicationUsersCount": 0,
+        "Id": 0
+      }
+    },
+    "empty onto an existing one": {
+      "result": {
+        "IsDefault": false,
+        "Name": null,
+        "Address": null,
+        "Floors": [],
+        "FloorsCount": 0,
+        "RoomsCount": 50,
+        "ApplicationUsersCount": 16,
+        "Id": 0
+      },
+      "navigations": {
+        "Address": "cleared",
+        "Floors": "replaced"
+      }
+    },
+    "cyclic": {
+      "result": {
+        "IsDefault": true,
+        "Name": "s-Name",
+        "Address": {
+          "Country": "s-Country",
+          "City": "s-City",
+          "Street": "s-Street",
+          "Building": "s-Building",
+          "StreetBuilding": "s-Street s-Building"
+        },
+        "Floors": [
+          {
+            "Name": "s-Name",
+            "Map": null,
+            "PostedMapPicture": null,
+            "OfficeId": 17,
+            "Rooms": [],
+            "PictureId": "s-PictureId",
+            "RoomsCount": 0,
+            "OrganizationName": null,
+            "ApplicationUsersCount": 0,
+            "Id": 1
+          }
+        ],
+        "FloorsCount": 1,
+        "RoomsCount": 0,
+        "ApplicationUsersCount": 0,
+        "Id": 1
+      }
+    }
+  }
+}

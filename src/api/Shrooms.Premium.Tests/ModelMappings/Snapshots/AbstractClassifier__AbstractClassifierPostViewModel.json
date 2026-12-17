@@ -1,0 +1,92 @@
+{
+  "source": "Shrooms.DataLayer.EntityModels.Models.AbstractClassifier, Shrooms.DataLayer.EntityModels",
+  "destination": "Shrooms.Presentation.WebViewModels.Models.PostModels.AbstractClassifierPostViewModel, Shrooms.Presentation.WebViewModels",
+  "cases": {
+    "hand-written": {
+      "result": {
+        "Name": "s-Name",
+        "Value": "s-Value",
+        "SortOrder": "s-SortOrder",
+        "AbstractClassifierType": null,
+        "OrganizationName": "s-Name",
+        "ParentName": null,
+        "ParentId": 55,
+        "OrganizationId": 38,
+        "Parent": null,
+        "Children": [
+          {
+            "Name": "s-childName",
+            "Value": "s-childValue",
+            "SortOrder": "s-childSortOrder",
+            "AbstractClassifierType": "Language",
+            "OrganizationName": "s-childName",
+            "ParentName": "s-Name",
+            "ParentId": 1,
+            "OrganizationId": 75,
+            "Parent": {
+              "Name": "s-Name",
+              "Value": "s-Value",
+              "SortOrder": "s-SortOrder",
+              "AbstractClassifierType": "Language",
+              "OrganizationName": "s-Name",
+              "ParentName": null,
+              "ParentId": 55,
+              "OrganizationId": 38,
+              "Parent": null,
+              "Children": [],
+              "Id": 1
+            },
+            "Children": [],
+            "Id": 38
+          }
+        ],
+        "Id": 1
+      }
+    },
+    "hand-written onto an existing one": {
+      "result": {
+        "Name": "s-Name",
+        "Value": "s-Value",
+        "SortOrder": "s-SortOrder",
+        "AbstractClassifierType": "s-existing-AbstractClassifierType",
+        "OrganizationName": "s-Name",
+        "ParentName": null,
+        "ParentId": 55,
+        "OrganizationId": 38,
+        "Parent": null,
+        "Children": [
+          {
+            "Name": "s-childName",
+            "Value": "s-childValue",
+            "SortOrder": "s-childSortOrder",
+            "AbstractClassifierType": "Language",
+            "OrganizationName": "s-childName",
+            "ParentName": "s-Name",
+            "ParentId": 1,
+            "OrganizationId": 75,
+            "Parent": {
+              "Name": "s-Name",
+              "Value": "s-Value",
+              "SortOrder": "s-SortOrder",
+              "AbstractClassifierType": "Language",
+              "OrganizationName": "s-Name",
+              "ParentName": null,
+              "ParentId": 55,
+              "OrganizationId": 38,
+              "Parent": null,
+              "Children": [],
+              "Id": 1
+            },
+            "Children": [],
+            "Id": 38
+          }
+        ],
+        "Id": 1
+      },
+      "navigations": {
+        "Children": "replaced",
+        "Parent": "cleared"
+      }
+    }
+  }
+}

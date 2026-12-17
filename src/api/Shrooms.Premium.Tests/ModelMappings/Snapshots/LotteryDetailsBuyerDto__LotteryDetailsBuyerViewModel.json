@@ -1,0 +1,30 @@
+{
+  "source": "Shrooms.Premium.DataTransferObjects.Models.Lotteries.LotteryDetailsBuyerDto, Shrooms.Premium",
+  "destination": "Shrooms.Premium.Presentation.WebViewModels.Lotteries.LotteryDetailsBuyerViewModel, Shrooms.Premium",
+  "cases": {
+    "generated": {
+      "result": {
+        "RemainingKudos": 74.0,
+        "RemainingGiftedTicketCount": 26
+      }
+    },
+    "generated onto an existing one": {
+      "result": {
+        "RemainingKudos": 74.0,
+        "RemainingGiftedTicketCount": 26
+      }
+    },
+    "empty": {
+      "result": {
+        "RemainingKudos": 0.0,
+        "RemainingGiftedTicketCount": 0
+      }
+    },
+    "empty onto an existing one": {
+      "result": {
+        "RemainingKudos": 0.0,
+        "RemainingGiftedTicketCount": 0
+      }
+    }
+  }
+}

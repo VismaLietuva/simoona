@@ -4,7 +4,7 @@ using Shrooms.Presentation.WebViewModels.Models.VideoLibrary;
 
 namespace Shrooms.Presentation.ModelMappings.Profiles
 {
-    /// <summary>Mapster translation of the <see cref="VideoLibrary"/> AutoMapper profile.</summary>
+    /// <summary>The video library maps.</summary>
     public class VideoLibraryRegister : IRegister
     {
         public void Register(TypeAdapterConfig config)

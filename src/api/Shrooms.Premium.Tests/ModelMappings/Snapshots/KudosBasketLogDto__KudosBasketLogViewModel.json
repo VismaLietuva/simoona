@@ -1,0 +1,48 @@
+{
+  "source": "Shrooms.Contracts.DataTransferObjects.Models.KudosBasket.KudosBasketLogDto, Shrooms.Contracts.DataTransferObjects",
+  "destination": "Shrooms.Presentation.WebViewModels.Models.KudosBaskets.KudosBasketLogViewModel, Shrooms.Presentation.WebViewModels",
+  "cases": {
+    "generated": {
+      "result": {
+        "DonationAmount": 2.0,
+        "Donator": {
+          "Id": "s-Id",
+          "FullName": "s-FullName",
+          "PictureId": "s-PictureId"
+        },
+        "DonationDate": "2026-01-05T18:00:00Z"
+      }
+    },
+    "generated onto an existing one": {
+      "result": {
+        "DonationAmount": 2.0,
+        "Donator": {
+          "Id": "s-Id",
+          "FullName": "s-FullName",
+          "PictureId": "s-PictureId"
+        },
+        "DonationDate": "2026-01-05T18:00:00Z"
+      },
+      "navigations": {
+        "Donator": "kept"
+      }
+    },
+    "empty": {
+      "result": {
+        "DonationAmount": 0.0,
+        "Donator": null,
+        "DonationDate": "0001-01-01T00:00:00Z"
+      }
+    },
+    "empty onto an existing one": {
+      "result": {
+        "DonationAmount": 0.0,
+        "Donator": null,
+        "DonationDate": "0001-01-01T00:00:00Z"
+      },
+      "navigations": {
+        "Donator": "cleared"
+      }
+    }
+  }
+}

@@ -1,0 +1,42 @@
+{
+  "source": "Shrooms.Contracts.DataTransferObjects.Models.KudosBasket.KudosBasketDto, Shrooms.Contracts.DataTransferObjects",
+  "destination": "Shrooms.Presentation.WebViewModels.Models.KudosBaskets.KudosBasketViewModel, Shrooms.Presentation.WebViewModels",
+  "cases": {
+    "generated": {
+      "result": {
+        "Id": 1,
+        "Title": "s-Title",
+        "Description": "s-Description",
+        "IsActive": true,
+        "KudosDonated": 97.0
+      }
+    },
+    "generated onto an existing one": {
+      "result": {
+        "Id": 1,
+        "Title": "s-Title",
+        "Description": "s-Description",
+        "IsActive": true,
+        "KudosDonated": 97.0
+      }
+    },
+    "empty": {
+      "result": {
+        "Id": 0,
+        "Title": null,
+        "Description": null,
+        "IsActive": false,
+        "KudosDonated": 0.0
+      }
+    },
+    "empty onto an existing one": {
+      "result": {
+        "Id": 0,
+        "Title": null,
+        "Description": null,
+        "IsActive": false,
+        "KudosDonated": 0.0
+      }
+    }
+  }
+}

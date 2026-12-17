@@ -20,7 +20,7 @@ namespace Shrooms.Premium.DataTransferObjects.Models.Events
 
         /// <summary>
         /// Question-owned option ids, or null to keep the stored answers and skip the answer rules.
-        /// Both collections are assigned by the controller: AutoMapper turns a null collection into
+        /// Both collections are assigned by the controller: the mapper turns a null collection into
         /// an empty one, and "omitted" has to stay distinguishable from "clear these".
         /// </summary>
         public IEnumerable<int> Answers { get; set; }

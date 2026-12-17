@@ -1,0 +1,186 @@
+{
+  "source": "Shrooms.Premium.Presentation.WebViewModels.Committees.CommitteePostViewModel, Shrooms.Premium",
+  "destination": "Shrooms.DataLayer.EntityModels.Models.Committee.Committee, Shrooms.DataLayer.EntityModels",
+  "cases": {
+    "generated": {
+      "throws": "InvalidCastException: Invalid cast from 'System.String' to 'Shrooms.DataLayer.EntityModels.Models.JobPosition'."
+    },
+    "generated onto an existing one": {
+      "throws": "InvalidCastException: Invalid cast from 'System.String' to 'Shrooms.DataLayer.EntityModels.Models.JobPosition'."
+    },
+    "empty": {
+      "result": {
+        "Name": null,
+        "Description": null,
+        "PictureId": null,
+        "Website": null,
+        "IsKudosCommittee": false,
+        "Members": [],
+        "Suggestions": null,
+        "Leads": [],
+        "Delegates": [],
+        "OrganizationId": 0,
+        "Organization": null,
+        "IsDeleted": false,
+        "Id": 0,
+        "Created": "0001-01-01T00:00:00Z",
+        "CreatedBy": null,
+        "Modified": "0001-01-01T00:00:00Z",
+        "ModifiedBy": null
+      }
+    },
+    "empty onto an existing one": {
+      "result": {
+        "Name": null,
+        "Description": null,
+        "PictureId": null,
+        "Website": null,
+        "IsKudosCommittee": false,
+        "Members": [],
+        "Suggestions": [
+          {
+            "Title": "s-existing-Title",
+            "Date": "2026-01-25T21:00:00Z",
+            "Description": "s-existing-Description",
+            "User": null,
+            "IsDeleted": true,
+            "Id": 38,
+            "Created": "2026-02-09T23:00:00Z",
+            "CreatedBy": "s-existing-CreatedBy",
+            "Modified": "2026-01-01T08:00:00Z",
+            "ModifiedBy": "s-existing-ModifiedBy"
+          }
+        ],
+        "Leads": [],
+        "Delegates": [],
+        "OrganizationId": 75,
+        "Organization": {
+          "Name": "s-existing-Name",
+          "ShortName": "s-existing-ShortName",
+          "HostName": "s-existing-HostName",
+          "HasRestrictedAccess": true,
+          "ShroomsModules": [],
+          "WelcomeEmail": "s-existing-WelcomeEmail",
+          "RequiresUserConfirmation": true,
+          "CalendarId": "s-existing-CalendarId",
+          "TimeZone": "s-existing-TimeZone",
+          "CultureCode": "s-existing-CultureCode",
+          "BookAppAuthorizationGuid": "s-existing-BookAppAuthorizationGuid",
+          "AuthenticationProviders": "s-existing-AuthenticationProviders",
+          "KudosYearlyMultipliers": "s-existing-KudosYearlyMultipliers",
+          "VacationOrderPrefix": "s-existing-VacationOrderPrefix",
+          "VacationOrderStartNumber": 75,
+          "VacationOrderLetterhead": "s-existing-VacationOrderLetterhead",
+          "VacationOrderCity": "s-existing-VacationOrderCity",
+          "VacationOrderSignature": "s-existing-VacationOrderSignature",
+          "IsDeleted": true,
+          "Id": 38,
+          "Created": "2026-02-09T23:00:00Z",
+          "CreatedBy": "s-existing-CreatedBy",
+          "Modified": "2026-01-01T08:00:00Z",
+          "ModifiedBy": "s-existing-ModifiedBy"
+        },
+        "IsDeleted": true,
+        "Id": 0,
+        "Created": "2026-02-09T23:00:00Z",
+        "CreatedBy": "s-existing-CreatedBy",
+        "Modified": "2026-01-01T08:00:00Z",
+        "ModifiedBy": "s-existing-ModifiedBy"
+      },
+      "navigations": {
+        "Delegates": "replaced",
+        "Leads": "replaced",
+        "Members": "replaced",
+        "Organization": "kept",
+        "Suggestions": "kept with its items"
+      }
+    },
+    "hand-written": {
+      "result": {
+        "Name": "s-Name",
+        "Description": "s-Description",
+        "PictureId": "s-PictureId",
+        "Website": "s-Website",
+        "IsKudosCommittee": true,
+        "Members": [],
+        "Suggestions": null,
+        "Leads": [],
+        "Delegates": [],
+        "OrganizationId": 0,
+        "Organization": null,
+        "IsDeleted": false,
+        "Id": 1,
+        "Created": "0001-01-01T00:00:00Z",
+        "CreatedBy": null,
+        "Modified": "0001-01-01T00:00:00Z",
+        "ModifiedBy": null
+      }
+    },
+    "hand-written onto an existing one": {
+      "result": {
+        "Name": "s-Name",
+        "Description": "s-Description",
+        "PictureId": "s-PictureId",
+        "Website": "s-Website",
+        "IsKudosCommittee": true,
+        "Members": [],
+        "Suggestions": [
+          {
+            "Title": "s-existing-Title",
+            "Date": "2026-01-25T21:00:00Z",
+            "Description": "s-existing-Description",
+            "User": null,
+            "IsDeleted": true,
+            "Id": 38,
+            "Created": "2026-02-09T23:00:00Z",
+            "CreatedBy": "s-existing-CreatedBy",
+            "Modified": "2026-01-01T08:00:00Z",
+            "ModifiedBy": "s-existing-ModifiedBy"
+          }
+        ],
+        "Leads": [],
+        "Delegates": [],
+        "OrganizationId": 75,
+        "Organization": {
+          "Name": "s-existing-Name",
+          "ShortName": "s-existing-ShortName",
+          "HostName": "s-existing-HostName",
+          "HasRestrictedAccess": true,
+          "ShroomsModules": [],
+          "WelcomeEmail": "s-existing-WelcomeEmail",
+          "RequiresUserConfirmation": true,
+          "CalendarId": "s-existing-CalendarId",
+          "TimeZone": "s-existing-TimeZone",
+          "CultureCode": "s-existing-CultureCode",
+          "BookAppAuthorizationGuid": "s-existing-BookAppAuthorizationGuid",
+          "AuthenticationProviders": "s-existing-AuthenticationProviders",
+          "KudosYearlyMultipliers": "s-existing-KudosYearlyMultipliers",
+          "VacationOrderPrefix": "s-existing-VacationOrderPrefix",
+          "VacationOrderStartNumber": 75,
+          "VacationOrderLetterhead": "s-existing-VacationOrderLetterhead",
+          "VacationOrderCity": "s-existing-VacationOrderCity",
+          "VacationOrderSignature": "s-existing-VacationOrderSignature",
+          "IsDeleted": true,
+          "Id": 38,
+          "Created": "2026-02-09T23:00:00Z",
+          "CreatedBy": "s-existing-CreatedBy",
+          "Modified": "2026-01-01T08:00:00Z",
+          "ModifiedBy": "s-existing-ModifiedBy"
+        },
+        "IsDeleted": true,
+        "Id": 1,
+        "Created": "2026-02-09T23:00:00Z",
+        "CreatedBy": "s-existing-CreatedBy",
+        "Modified": "2026-01-01T08:00:00Z",
+        "ModifiedBy": "s-existing-ModifiedBy"
+      },
+      "navigations": {
+        "Delegates": "replaced",
+        "Leads": "replaced",
+        "Members": "replaced",
+        "Organization": "kept",
+        "Suggestions": "kept with its items"
+      }
+    }
+  }
+}

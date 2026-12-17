@@ -1,0 +1,82 @@
+{
+  "source": "Shrooms.DataLayer.EntityModels.Models.ApplicationUser, Shrooms.DataLayer.EntityModels",
+  "destination": "Shrooms.Premium.DataTransferObjects.Models.OfficeMap.OfficeUserDto, Shrooms.Premium",
+  "cases": {
+    "generated": {
+      "result": {
+        "Id": "s-Id",
+        "FirstName": "s-FirstName",
+        "LastName": "s-LastName",
+        "UserName": "s-UserName",
+        "JobTitle": "s-Title",
+        "EmploymentDate": "2026-01-01T20:00:00Z",
+        "IsAbsent": true,
+        "PictureId": "s-PictureId",
+        "RoomId": 20,
+        "Room": {
+          "Name": "s-Name",
+          "Number": "s-Number",
+          "Coordinates": "s-Coordinates"
+        }
+      }
+    },
+    "generated onto an existing one": {
+      "result": {
+        "Id": "s-Id",
+        "FirstName": "s-FirstName",
+        "LastName": "s-LastName",
+        "UserName": "s-UserName",
+        "JobTitle": "s-Title",
+        "EmploymentDate": "2026-01-01T20:00:00Z",
+        "IsAbsent": true,
+        "PictureId": "s-PictureId",
+        "RoomId": 20,
+        "Room": {
+          "Name": "s-Name",
+          "Number": "s-Number",
+          "Coordinates": "s-Coordinates"
+        }
+      },
+      "navigations": {
+        "Room": "kept"
+      }
+    },
+    "empty": {
+      "result": {
+        "Id": null,
+        "FirstName": null,
+        "LastName": null,
+        "UserName": null,
+        "JobTitle": null,
+        "EmploymentDate": null,
+        "IsAbsent": false,
+        "PictureId": null,
+        "RoomId": null,
+        "Room": null
+      },
+      "noise": [
+        "Id"
+      ]
+    },
+    "empty onto an existing one": {
+      "result": {
+        "Id": null,
+        "FirstName": null,
+        "LastName": null,
+        "UserName": null,
+        "JobTitle": null,
+        "EmploymentDate": null,
+        "IsAbsent": false,
+        "PictureId": null,
+        "RoomId": null,
+        "Room": null
+      },
+      "noise": [
+        "Id"
+      ],
+      "navigations": {
+        "Room": "cleared"
+      }
+    }
+  }
+}

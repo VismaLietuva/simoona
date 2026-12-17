@@ -1,0 +1,128 @@
+{
+  "source": "Shrooms.DataLayer.EntityModels.Models.ApplicationRole, Shrooms.DataLayer.EntityModels",
+  "destination": "Shrooms.Presentation.WebViewModels.Models.Roles.RoleMiniViewModel, Shrooms.Presentation.WebViewModels",
+  "cases": {
+    "generated": {
+      "result": {
+        "Id": "s-Id",
+        "Name": "s-Name",
+        "OrganizationId": 38,
+        "Permissions": null,
+        "Users": null
+      }
+    },
+    "generated onto an existing one": {
+      "result": {
+        "Id": "s-Id",
+        "Name": "s-Name",
+        "OrganizationId": 38,
+        "Permissions": [
+          {
+            "Name": "s-existing-Name",
+            "ActiveScope": "s-existing-ActiveScope"
+          }
+        ],
+        "Users": [
+          {
+            "Id": "s-existing-Id",
+            "FirstName": "s-existing-FirstName",
+            "LastName": "s-existing-LastName",
+            "UserName": "s-existing-UserName",
+            "Email": "s-existing-Email",
+            "JobTitle": "s-existing-JobTitle",
+            "Skills": null,
+            "Bio": "s-existing-Bio",
+            "EmploymentDate": "2026-01-03T09:00:00Z",
+            "IsAbsent": true,
+            "AbsentComment": "s-existing-AbsentComment",
+            "RoomId": 57,
+            "Room": null,
+            "PictureId": "s-existing-PictureId",
+            "Organization": null,
+            "OrganizationId": 75,
+            "TotalKudos": 65.0,
+            "SecurityStamp": "s-existing-SecurityStamp",
+            "PostedUserPhoto": null,
+            "Map": "s-existing-Map",
+            "QualificationLevelId": 41,
+            "QualificationLevel": null,
+            "QualificationLevelName": null,
+            "Roles": null,
+            "FullName": "s-existing-FirstName s-existing-LastName",
+            "IsAdmin": true,
+            "IsNewUser": true,
+            "HasRoom": true
+          }
+        ]
+      },
+      "navigations": {
+        "Permissions": "kept with its items",
+        "Users": "kept with its items"
+      }
+    },
+    "empty": {
+      "result": {
+        "Id": null,
+        "Name": null,
+        "OrganizationId": 0,
+        "Permissions": null,
+        "Users": null
+      },
+      "noise": [
+        "Id"
+      ]
+    },
+    "empty onto an existing one": {
+      "result": {
+        "Id": null,
+        "Name": null,
+        "OrganizationId": 0,
+        "Permissions": [
+          {
+            "Name": "s-existing-Name",
+            "ActiveScope": "s-existing-ActiveScope"
+          }
+        ],
+        "Users": [
+          {
+            "Id": "s-existing-Id",
+            "FirstName": "s-existing-FirstName",
+            "LastName": "s-existing-LastName",
+            "UserName": "s-existing-UserName",
+            "Email": "s-existing-Email",
+            "JobTitle": "s-existing-JobTitle",
+            "Skills": null,
+            "Bio": "s-existing-Bio",
+            "EmploymentDate": "2026-01-03T09:00:00Z",
+            "IsAbsent": true,
+            "AbsentComment": "s-existing-AbsentComment",
+            "RoomId": 57,
+            "Room": null,
+            "PictureId": "s-existing-PictureId",
+            "Organization": null,
+            "OrganizationId": 75,
+            "TotalKudos": 65.0,
+            "SecurityStamp": "s-existing-SecurityStamp",
+            "PostedUserPhoto": null,
+            "Map": "s-existing-Map",
+            "QualificationLevelId": 41,
+            "QualificationLevel": null,
+            "QualificationLevelName": null,
+            "Roles": null,
+            "FullName": "s-existing-FirstName s-existing-LastName",
+            "IsAdmin": true,
+            "IsNewUser": true,
+            "HasRoom": true
+          }
+        ]
+      },
+      "noise": [
+        "Id"
+      ],
+      "navigations": {
+        "Permissions": "kept with its items",
+        "Users": "kept with its items"
+      }
+    }
+  }
+}

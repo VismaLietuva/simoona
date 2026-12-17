@@ -8,7 +8,7 @@ using Shrooms.Premium.Presentation.WebViewModels.Events;
 
 namespace Shrooms.Premium.Presentation.ModelMappings.Profiles
 {
-    /// <summary>Mapster translation of the <see cref="EventsProfile"/> AutoMapper profile.</summary>
+    /// <summary>The event maps.</summary>
     public class EventsRegister : IRegister
     {
         public void Register(TypeAdapterConfig config)

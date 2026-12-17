@@ -1,0 +1,66 @@
+{
+  "source": "Shrooms.Contracts.DataTransferObjects.Models.Roles.RoleDetailsDto, Shrooms.Contracts.DataTransferObjects",
+  "destination": "Shrooms.Presentation.WebViewModels.Models.Roles.RoleDetailsViewModel, Shrooms.Presentation.WebViewModels",
+  "cases": {
+    "generated": {
+      "result": {
+        "Id": "s-Id",
+        "Name": "s-Name",
+        "Permissions": [
+          {
+            "Name": "s-Name",
+            "ActiveScope": "s-ActiveScope"
+          }
+        ],
+        "Users": [
+          {
+            "Id": "s-Id",
+            "FullName": "s-FullName"
+          }
+        ]
+      }
+    },
+    "generated onto an existing one": {
+      "result": {
+        "Id": "s-Id",
+        "Name": "s-Name",
+        "Permissions": [
+          {
+            "Name": "s-Name",
+            "ActiveScope": "s-ActiveScope"
+          }
+        ],
+        "Users": [
+          {
+            "Id": "s-Id",
+            "FullName": "s-FullName"
+          }
+        ]
+      },
+      "navigations": {
+        "Permissions": "replaced",
+        "Users": "replaced"
+      }
+    },
+    "empty": {
+      "result": {
+        "Id": null,
+        "Name": null,
+        "Permissions": [],
+        "Users": []
+      }
+    },
+    "empty onto an existing one": {
+      "result": {
+        "Id": null,
+        "Name": null,
+        "Permissions": [],
+        "Users": []
+      },
+      "navigations": {
+        "Permissions": "replaced",
+        "Users": "replaced"
+      }
+    }
+  }
+}

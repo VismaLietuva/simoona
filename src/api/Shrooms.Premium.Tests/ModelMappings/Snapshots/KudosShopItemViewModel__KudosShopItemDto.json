@@ -1,0 +1,50 @@
+{
+  "source": "Shrooms.Premium.Presentation.WebViewModels.KudosShop.KudosShopItemViewModel, Shrooms.Premium",
+  "destination": "Shrooms.Premium.DataTransferObjects.Models.Kudos.KudosShopItemDto, Shrooms.Premium",
+  "cases": {
+    "generated": {
+      "result": {
+        "Id": 1,
+        "Name": "s-Name",
+        "Price": 97,
+        "Description": "s-Description",
+        "PictureId": "s-PictureId",
+        "OrganizationId": 0,
+        "UserId": null
+      }
+    },
+    "generated onto an existing one": {
+      "result": {
+        "Id": 1,
+        "Name": "s-Name",
+        "Price": 97,
+        "Description": "s-Description",
+        "PictureId": "s-PictureId",
+        "OrganizationId": 75,
+        "UserId": "s-existing-UserId"
+      }
+    },
+    "empty": {
+      "result": {
+        "Id": 0,
+        "Name": null,
+        "Price": 0,
+        "Description": null,
+        "PictureId": null,
+        "OrganizationId": 0,
+        "UserId": null
+      }
+    },
+    "empty onto an existing one": {
+      "result": {
+        "Id": 0,
+        "Name": null,
+        "Price": 0,
+        "Description": null,
+        "PictureId": null,
+        "OrganizationId": 75,
+        "UserId": "s-existing-UserId"
+      }
+    }
+  }
+}

@@ -1,0 +1,62 @@
+{
+  "source": "Shrooms.Premium.Presentation.WebViewModels.Events.ShareEventViewModel, Shrooms.Premium",
+  "destination": "Shrooms.Contracts.DataTransferObjects.Wall.Posts.NewPostDto, Shrooms.Contracts",
+  "cases": {
+    "generated": {
+      "result": {
+        "MessageBody": "s-MessageBody",
+        "SharedEventId": "s-Id",
+        "WallId": 47,
+        "Images": null,
+        "MentionedUserIds": [],
+        "OrganizationId": 0,
+        "UserId": null
+      }
+    },
+    "generated onto an existing one": {
+      "result": {
+        "MessageBody": "s-MessageBody",
+        "SharedEventId": "s-Id",
+        "WallId": 47,
+        "Images": [
+          "s-existing-Images-item"
+        ],
+        "MentionedUserIds": [],
+        "OrganizationId": 75,
+        "UserId": "s-existing-UserId"
+      },
+      "navigations": {
+        "Images": "kept with its items",
+        "MentionedUserIds": "replaced"
+      }
+    },
+    "empty": {
+      "result": {
+        "MessageBody": null,
+        "SharedEventId": null,
+        "WallId": 0,
+        "Images": null,
+        "MentionedUserIds": [],
+        "OrganizationId": 0,
+        "UserId": null
+      }
+    },
+    "empty onto an existing one": {
+      "result": {
+        "MessageBody": null,
+        "SharedEventId": null,
+        "WallId": 0,
+        "Images": [
+          "s-existing-Images-item"
+        ],
+        "MentionedUserIds": [],
+        "OrganizationId": 75,
+        "UserId": "s-existing-UserId"
+      },
+      "navigations": {
+        "Images": "kept with its items",
+        "MentionedUserIds": "replaced"
+      }
+    }
+  }
+}

@@ -3,8 +3,9 @@ using Mapster;
 namespace Shrooms.Presentation.ModelMappings.MapsterSetup
 {
     /// <summary>
-    /// Global Mapster defaults chosen to reproduce what AutoMapper does today, so swapping the mapper changes no API response.
-    /// Each setting, and each known difference that remains, is pinned by MapsterSettingsTests.
+    /// Global Mapster defaults. They reproduce what AutoMapper did, which the application used until Mapster replaced it, so
+    /// the switch changed no API response. Each setting, and each difference from AutoMapper that remains, is pinned by
+    /// MapsterSettingsTests.
     /// </summary>
     public static class MapsterSettings
     {
@@ -41,25 +42,25 @@ namespace Shrooms.Presentation.ModelMappings.MapsterSetup
         public static void Apply(TypeAdapterConfig config)
         {
             config.Default
-                // AutoMapper matches member names case-insensitively ("UserId" fills "UserID"); Mapster's default is exact.
+                // Member names match case-insensitively ("UserId" fills "UserID"); Mapster's default is exact.
                 .NameMatchingStrategy(NameMatchingStrategy.IgnoreCase)
-                // AutoMapper maps a null source collection to an empty one; Mapster would return null, turning [] into null in JSON.
+                // A null source collection maps to an empty one; Mapster would return null, turning [] into null in JSON.
                 .AddDestinationTransform(DestinationTransform.EmptyCollectionIfNull)
-                // AutoMapper assigns same-type objects by reference; Mapster would deep-copy them, walking EF navigation graphs.
-                // Known difference: this also shares same-type collections, where AutoMapper builds a new collection holding the
-                // same elements. Harmless unless a caller mutates the result; MapsterParitySweep lists the members concerned.
+                // Same-type objects are assigned by reference; Mapster would deep-copy them, walking EF navigation graphs.
+                // This also shares same-type collections, where AutoMapper built a new collection holding the same elements:
+                // harmless unless a caller mutates the result, and the call sites were reviewed for that.
                 .ShallowCopyForSameType(true)
                 // Inlined nested mappings bypass PreserveReference: without this, Room -> Floor -> Rooms -> Room is not
                 // recognised as a cycle and Mapster copies it until MaxDepth (or the stack) runs out.
                 .AvoidInlineMapping(true);
 
-            // Not global: PreserveReference. AutoMapper turns it on by itself for self-referencing types, so the
-            // translated maps for those types set it explicitly. A global switch would cost every other mapping.
+            // Not global: PreserveReference. The maps of self-referencing types set it (AutoMapper turned it on for them by
+            // itself). A global switch would cost every other mapping.
 
             // Not global: MaxDepth. Mapster applies it at compile time by unrolling nested mappings to that depth, so the
             // generated code grows exponentially with the number of recursive members: on a type with three, depth 8 takes
             // seconds to compile and depth 10 fails with InvalidProgramException. It also cuts deeper data off silently,
-            // where AutoMapper maps all of it. Cycles are handled by PreserveReference on the maps that need it instead.
+            // where the application expects all of it. Cycles are handled by PreserveReference on the maps that need it instead.
         }
     }
 }

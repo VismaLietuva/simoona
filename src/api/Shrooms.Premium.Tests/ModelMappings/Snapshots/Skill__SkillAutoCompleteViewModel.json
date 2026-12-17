@@ -1,0 +1,34 @@
+{
+  "source": "Shrooms.DataLayer.EntityModels.Models.Skill, Shrooms.DataLayer.EntityModels",
+  "destination": "Shrooms.Presentation.WebViewModels.Models.Skill.SkillAutoCompleteViewModel, Shrooms.Presentation.WebViewModels",
+  "cases": {
+    "generated": {
+      "result": {
+        "Title": "s-Title",
+        "Name": "s-Title",
+        "Id": 1
+      }
+    },
+    "generated onto an existing one": {
+      "result": {
+        "Title": "s-Title",
+        "Name": "s-Title",
+        "Id": 1
+      }
+    },
+    "empty": {
+      "result": {
+        "Title": null,
+        "Name": null,
+        "Id": 0
+      }
+    },
+    "empty onto an existing one": {
+      "result": {
+        "Title": null,
+        "Name": null,
+        "Id": 0
+      }
+    }
+  }
+}

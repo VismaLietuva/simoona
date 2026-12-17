@@ -4,7 +4,7 @@ using Shrooms.Presentation.WebViewModels.Models.Emoji;
 
 namespace Shrooms.Presentation.ModelMappings.Profiles
 {
-    /// <summary>Mapster translation of the <see cref="Emojis"/> AutoMapper profile.</summary>
+    /// <summary>The emoji maps.</summary>
     public class EmojisRegister : IRegister
     {
         public void Register(TypeAdapterConfig config)

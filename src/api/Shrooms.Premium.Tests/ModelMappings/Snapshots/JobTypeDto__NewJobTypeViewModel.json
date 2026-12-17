@@ -1,0 +1,26 @@
+{
+  "source": "Shrooms.Contracts.DataTransferObjects.Models.Jobs.JobTypeDto, Shrooms.Contracts.DataTransferObjects",
+  "destination": "Shrooms.Presentation.WebViewModels.Models.Jobs.NewJobTypeViewModel, Shrooms.Presentation.WebViewModels",
+  "cases": {
+    "generated": {
+      "result": {
+        "Title": "s-Title"
+      }
+    },
+    "generated onto an existing one": {
+      "result": {
+        "Title": "s-Title"
+      }
+    },
+    "empty": {
+      "result": {
+        "Title": null
+      }
+    },
+    "empty onto an existing one": {
+      "result": {
+        "Title": null
+      }
+    }
+  }
+}

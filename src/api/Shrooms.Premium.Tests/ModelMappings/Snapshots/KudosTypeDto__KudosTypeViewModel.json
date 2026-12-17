@@ -1,0 +1,54 @@
+{
+  "source": "Shrooms.Contracts.DataTransferObjects.Models.Kudos.KudosTypeDto, Shrooms.Contracts.DataTransferObjects",
+  "destination": "Shrooms.Presentation.WebViewModels.Models.Users.Kudos.KudosTypeViewModel, Shrooms.Presentation.WebViewModels",
+  "cases": {
+    "generated": {
+      "result": {
+        "Id": 1,
+        "Name": "s-Name",
+        "Value": 17.0,
+        "Type": 2,
+        "Hidden": true,
+        "IsNecessary": true,
+        "Description": "s-Description",
+        "IsActive": true
+      }
+    },
+    "generated onto an existing one": {
+      "result": {
+        "Id": 1,
+        "Name": "s-Name",
+        "Value": 17.0,
+        "Type": 2,
+        "Hidden": true,
+        "IsNecessary": true,
+        "Description": "s-Description",
+        "IsActive": true
+      }
+    },
+    "empty": {
+      "result": {
+        "Id": 0,
+        "Name": null,
+        "Value": 0.0,
+        "Type": 0,
+        "Hidden": false,
+        "IsNecessary": false,
+        "Description": null,
+        "IsActive": false
+      }
+    },
+    "empty onto an existing one": {
+      "result": {
+        "Id": 0,
+        "Name": null,
+        "Value": 0.0,
+        "Type": 0,
+        "Hidden": false,
+        "IsNecessary": false,
+        "Description": null,
+        "IsActive": false
+      }
+    }
+  }
+}

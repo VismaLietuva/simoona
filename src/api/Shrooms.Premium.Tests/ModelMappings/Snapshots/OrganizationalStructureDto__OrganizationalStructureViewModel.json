@@ -1,0 +1,81 @@
+{
+  "source": "Shrooms.Premium.DataTransferObjects.Models.OrganizationalStructure.OrganizationalStructureDto, Shrooms.Premium",
+  "destination": "Shrooms.Premium.Presentation.WebViewModels.OrganizationalStructure.OrganizationalStructureViewModel, Shrooms.Premium",
+  "cases": {
+    "generated": {
+      "result": {
+        "Id": "s-Id",
+        "FullName": "s-FullName",
+        "JobTitle": "s-JobTitle",
+        "PictureId": "s-PictureId",
+        "Children": [
+          {
+            "Id": "s-Id",
+            "FullName": "s-FullName",
+            "JobTitle": "s-JobTitle",
+            "PictureId": "s-PictureId",
+            "Children": []
+          }
+        ]
+      }
+    },
+    "generated onto an existing one": {
+      "result": {
+        "Id": "s-Id",
+        "FullName": "s-FullName",
+        "JobTitle": "s-JobTitle",
+        "PictureId": "s-PictureId",
+        "Children": [
+          {
+            "Id": "s-Id",
+            "FullName": "s-FullName",
+            "JobTitle": "s-JobTitle",
+            "PictureId": "s-PictureId",
+            "Children": []
+          }
+        ]
+      },
+      "navigations": {
+        "Children": "replaced"
+      }
+    },
+    "empty": {
+      "result": {
+        "Id": null,
+        "FullName": null,
+        "JobTitle": null,
+        "PictureId": null,
+        "Children": []
+      }
+    },
+    "empty onto an existing one": {
+      "result": {
+        "Id": null,
+        "FullName": null,
+        "JobTitle": null,
+        "PictureId": null,
+        "Children": []
+      },
+      "navigations": {
+        "Children": "replaced"
+      }
+    },
+    "cyclic": {
+      "result": {
+        "Id": "s-Id",
+        "FullName": "s-FullName",
+        "JobTitle": "s-JobTitle",
+        "PictureId": "s-PictureId",
+        "Children": [
+          {
+            "Id": "s-Id",
+            "FullName": "s-FullName",
+            "JobTitle": "s-JobTitle",
+            "PictureId": "s-PictureId",
+            "Children": []
+          }
+        ]
+      }
+    }
+  }
+}

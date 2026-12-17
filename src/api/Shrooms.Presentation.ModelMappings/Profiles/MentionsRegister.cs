@@ -4,7 +4,7 @@ using Shrooms.Presentation.WebViewModels.Models.Wall.Mentions;
 
 namespace Shrooms.Presentation.ModelMappings.Profiles
 {
-    /// <summary>Mapster translation of the <see cref="Mentions"/> AutoMapper profile.</summary>
+    /// <summary>The mention maps.</summary>
     public class MentionsRegister : IRegister
     {
         public void Register(TypeAdapterConfig config)

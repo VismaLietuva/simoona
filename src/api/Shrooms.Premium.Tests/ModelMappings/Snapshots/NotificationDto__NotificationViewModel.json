@@ -1,0 +1,82 @@
+{
+  "source": "Shrooms.Contracts.DataTransferObjects.Notification.NotificationDto, Shrooms.Contracts",
+  "destination": "Shrooms.Contracts.ViewModels.Notifications.NotificationViewModel, Shrooms.Contracts",
+  "cases": {
+    "generated": {
+      "result": {
+        "Id": 1,
+        "Title": "s-Title",
+        "Description": "s-Description",
+        "PictureId": "s-PictureId",
+        "SourceIds": {
+          "PostId": 9,
+          "EventId": "s-EventId",
+          "ProjectId": "s-ProjectId",
+          "WallId": 47,
+          "VacationRequestId": 73
+        },
+        "Type": 1,
+        "StackedIds": [],
+        "Others": 0,
+        "Created": "2026-02-08T10:00:00Z",
+        "IsRead": true
+      }
+    },
+    "generated onto an existing one": {
+      "result": {
+        "Id": 1,
+        "Title": "s-Title",
+        "Description": "s-Description",
+        "PictureId": "s-PictureId",
+        "SourceIds": {
+          "PostId": 9,
+          "EventId": "s-EventId",
+          "ProjectId": "s-ProjectId",
+          "WallId": 47,
+          "VacationRequestId": 73
+        },
+        "Type": 1,
+        "StackedIds": [],
+        "Others": 0,
+        "Created": "2026-02-08T10:00:00Z",
+        "IsRead": true
+      },
+      "navigations": {
+        "SourceIds": "kept",
+        "StackedIds": "replaced"
+      }
+    },
+    "empty": {
+      "result": {
+        "Id": 0,
+        "Title": null,
+        "Description": null,
+        "PictureId": null,
+        "SourceIds": null,
+        "Type": 0,
+        "StackedIds": [],
+        "Others": 0,
+        "Created": "0001-01-01T00:00:00Z",
+        "IsRead": false
+      }
+    },
+    "empty onto an existing one": {
+      "result": {
+        "Id": 0,
+        "Title": null,
+        "Description": null,
+        "PictureId": null,
+        "SourceIds": null,
+        "Type": 0,
+        "StackedIds": [],
+        "Others": 0,
+        "Created": "0001-01-01T00:00:00Z",
+        "IsRead": false
+      },
+      "navigations": {
+        "SourceIds": "cleared",
+        "StackedIds": "replaced"
+      }
+    }
+  }
+}

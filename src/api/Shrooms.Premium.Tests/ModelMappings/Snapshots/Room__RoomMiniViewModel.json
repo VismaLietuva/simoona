@@ -1,0 +1,94 @@
+{
+  "source": "Shrooms.DataLayer.EntityModels.Models.Room, Shrooms.DataLayer.EntityModels",
+  "destination": "Shrooms.Presentation.WebViewModels.Models.RoomMiniViewModel, Shrooms.Presentation.WebViewModels",
+  "cases": {
+    "generated": {
+      "result": {
+        "Name": "s-Name",
+        "Number": "s-Number",
+        "Coordinates": "s-Coordinates",
+        "FloorId": 11,
+        "Floor": {
+          "Name": "s-Name",
+          "Map": null,
+          "OfficeId": 17,
+          "Office": {
+            "IsDefault": true,
+            "Name": "s-Name",
+            "Address": null,
+            "Id": 1
+          },
+          "PictureId": "s-PictureId",
+          "Id": 1
+        },
+        "RoomTypeId": 8,
+        "RoomType": {
+          "Name": "s-Name",
+          "IsWorkingRoom": true,
+          "Id": 1
+        },
+        "Id": 1
+      }
+    },
+    "generated onto an existing one": {
+      "result": {
+        "Name": "s-Name",
+        "Number": "s-Number",
+        "Coordinates": "s-Coordinates",
+        "FloorId": 11,
+        "Floor": {
+          "Name": "s-Name",
+          "Map": "s-existing-Map",
+          "OfficeId": 17,
+          "Office": {
+            "IsDefault": true,
+            "Name": "s-Name",
+            "Address": null,
+            "Id": 1
+          },
+          "PictureId": "s-PictureId",
+          "Id": 1
+        },
+        "RoomTypeId": 8,
+        "RoomType": {
+          "Name": "s-Name",
+          "IsWorkingRoom": true,
+          "Id": 1
+        },
+        "Id": 1
+      },
+      "navigations": {
+        "Floor": "kept",
+        "RoomType": "kept"
+      }
+    },
+    "empty": {
+      "result": {
+        "Name": null,
+        "Number": null,
+        "Coordinates": null,
+        "FloorId": 0,
+        "Floor": null,
+        "RoomTypeId": null,
+        "RoomType": null,
+        "Id": 0
+      }
+    },
+    "empty onto an existing one": {
+      "result": {
+        "Name": null,
+        "Number": null,
+        "Coordinates": null,
+        "FloorId": 0,
+        "Floor": null,
+        "RoomTypeId": null,
+        "RoomType": null,
+        "Id": 0
+      },
+      "navigations": {
+        "Floor": "cleared",
+        "RoomType": "cleared"
+      }
+    }
+  }
+}

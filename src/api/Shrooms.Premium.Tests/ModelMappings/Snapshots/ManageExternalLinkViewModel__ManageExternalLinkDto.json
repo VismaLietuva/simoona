@@ -1,0 +1,86 @@
+{
+  "source": "Shrooms.Presentation.WebViewModels.Models.ExternalLink.ManageExternalLinkViewModel, Shrooms.Presentation.WebViewModels",
+  "destination": "Shrooms.Contracts.DataTransferObjects.Models.ExternalLinks.ManageExternalLinkDto, Shrooms.Contracts.DataTransferObjects",
+  "cases": {
+    "generated": {
+      "result": {
+        "LinksToUpdate": [
+          {
+            "Id": 1,
+            "Name": "s-Name",
+            "Url": "s-Url",
+            "Type": 2,
+            "Priority": 56
+          }
+        ],
+        "LinksToCreate": [
+          {
+            "Name": "s-Name",
+            "Url": "s-Url",
+            "Type": 2,
+            "Priority": 56
+          }
+        ],
+        "LinksToDelete": [
+          3
+        ],
+        "OrganizationId": 0,
+        "UserId": null
+      }
+    },
+    "generated onto an existing one": {
+      "result": {
+        "LinksToUpdate": [
+          {
+            "Id": 1,
+            "Name": "s-Name",
+            "Url": "s-Url",
+            "Type": 2,
+            "Priority": 56
+          }
+        ],
+        "LinksToCreate": [
+          {
+            "Name": "s-Name",
+            "Url": "s-Url",
+            "Type": 2,
+            "Priority": 56
+          }
+        ],
+        "LinksToDelete": [
+          3
+        ],
+        "OrganizationId": 75,
+        "UserId": "s-existing-UserId"
+      },
+      "navigations": {
+        "LinksToCreate": "replaced",
+        "LinksToDelete": "replaced",
+        "LinksToUpdate": "replaced"
+      }
+    },
+    "empty": {
+      "result": {
+        "LinksToUpdate": [],
+        "LinksToCreate": [],
+        "LinksToDelete": [],
+        "OrganizationId": 0,
+        "UserId": null
+      }
+    },
+    "empty onto an existing one": {
+      "result": {
+        "LinksToUpdate": [],
+        "LinksToCreate": [],
+        "LinksToDelete": [],
+        "OrganizationId": 75,
+        "UserId": "s-existing-UserId"
+      },
+      "navigations": {
+        "LinksToCreate": "replaced",
+        "LinksToDelete": "replaced",
+        "LinksToUpdate": "replaced"
+      }
+    }
+  }
+}

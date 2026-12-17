@@ -1,0 +1,38 @@
+{
+  "source": "Shrooms.Presentation.WebViewModels.Models.ExternalLink.NewExternalLinkViewModel, Shrooms.Presentation.WebViewModels",
+  "destination": "Shrooms.Contracts.DataTransferObjects.Models.ExternalLinks.NewExternalLinkDto, Shrooms.Contracts.DataTransferObjects",
+  "cases": {
+    "generated": {
+      "result": {
+        "Name": "s-Name",
+        "Url": "s-Url",
+        "Type": 2,
+        "Priority": 56
+      }
+    },
+    "generated onto an existing one": {
+      "result": {
+        "Name": "s-Name",
+        "Url": "s-Url",
+        "Type": 2,
+        "Priority": 56
+      }
+    },
+    "empty": {
+      "result": {
+        "Name": null,
+        "Url": null,
+        "Type": 0,
+        "Priority": 0
+      }
+    },
+    "empty onto an existing one": {
+      "result": {
+        "Name": null,
+        "Url": null,
+        "Type": 0,
+        "Priority": 0
+      }
+    }
+  }
+}

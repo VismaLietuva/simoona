@@ -1,0 +1,38 @@
+{
+  "source": "Shrooms.DataLayer.EntityModels.Models.RoomType, Shrooms.DataLayer.EntityModels",
+  "destination": "Shrooms.Premium.Presentation.WebViewModels.Map.MapRoomTypeViewModel, Shrooms.Premium",
+  "cases": {
+    "generated": {
+      "result": {
+        "Name": "s-Name",
+        "IconId": "s-IconId",
+        "Color": "s-Color",
+        "Id": 1
+      }
+    },
+    "generated onto an existing one": {
+      "result": {
+        "Name": "s-Name",
+        "IconId": "s-IconId",
+        "Color": "s-Color",
+        "Id": 1
+      }
+    },
+    "empty": {
+      "result": {
+        "Name": null,
+        "IconId": null,
+        "Color": null,
+        "Id": 0
+      }
+    },
+    "empty onto an existing one": {
+      "result": {
+        "Name": null,
+        "IconId": null,
+        "Color": null,
+        "Id": 0
+      }
+    }
+  }
+}

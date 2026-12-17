@@ -1,0 +1,34 @@
+{
+  "source": "Shrooms.Premium.Presentation.WebViewModels.Committees.CommitteeSuggestionPostViewModel, Shrooms.Premium",
+  "destination": "Shrooms.Premium.DataTransferObjects.Models.Committees.CommitteeSuggestionPostDto, Shrooms.Premium",
+  "cases": {
+    "generated": {
+      "result": {
+        "CommitteeId": 88,
+        "Title": "s-Title",
+        "Description": "s-Description"
+      }
+    },
+    "generated onto an existing one": {
+      "result": {
+        "CommitteeId": 88,
+        "Title": "s-Title",
+        "Description": "s-Description"
+      }
+    },
+    "empty": {
+      "result": {
+        "CommitteeId": 0,
+        "Title": null,
+        "Description": null
+      }
+    },
+    "empty onto an existing one": {
+      "result": {
+        "CommitteeId": 0,
+        "Title": null,
+        "Description": null
+      }
+    }
+  }
+}

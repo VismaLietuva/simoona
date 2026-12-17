@@ -1,0 +1,88 @@
+{
+  "source": "Shrooms.DataLayer.EntityModels.Models.Floor, Shrooms.DataLayer.EntityModels",
+  "destination": "Shrooms.Premium.Presentation.WebViewModels.Map.MapFloorViewModel, Shrooms.Premium",
+  "cases": {
+    "generated": {
+      "result": {
+        "Name": "s-Name",
+        "Rooms": [
+          {
+            "Name": "s-Name",
+            "Number": "s-Number",
+            "Coordinates": "s-Coordinates",
+            "ApplicationUsers": [],
+            "RoomTypeId": 8,
+            "RoomType": null,
+            "Id": 1
+          }
+        ],
+        "RoomTypes": null,
+        "PictureId": "s-PictureId",
+        "OrganizationName": "s-ShortName",
+        "Id": 1
+      }
+    },
+    "generated onto an existing one": {
+      "result": {
+        "Name": "s-Name",
+        "Rooms": [
+          {
+            "Name": "s-Name",
+            "Number": "s-Number",
+            "Coordinates": "s-Coordinates",
+            "ApplicationUsers": [],
+            "RoomTypeId": 8,
+            "RoomType": null,
+            "Id": 1
+          }
+        ],
+        "RoomTypes": [
+          {
+            "Name": "s-existing-Name",
+            "IconId": "s-existing-IconId",
+            "Color": "s-existing-Color",
+            "Id": 38
+          }
+        ],
+        "PictureId": "s-PictureId",
+        "OrganizationName": "s-ShortName",
+        "Id": 1
+      },
+      "navigations": {
+        "RoomTypes": "kept with its items",
+        "Rooms": "replaced"
+      }
+    },
+    "empty": {
+      "result": {
+        "Name": null,
+        "Rooms": [],
+        "RoomTypes": null,
+        "PictureId": null,
+        "OrganizationName": null,
+        "Id": 0
+      }
+    },
+    "empty onto an existing one": {
+      "result": {
+        "Name": null,
+        "Rooms": [],
+        "RoomTypes": [
+          {
+            "Name": "s-existing-Name",
+            "IconId": "s-existing-IconId",
+            "Color": "s-existing-Color",
+            "Id": 38
+          }
+        ],
+        "PictureId": null,
+        "OrganizationName": null,
+        "Id": 0
+      },
+      "navigations": {
+        "RoomTypes": "kept with its items",
+        "Rooms": "replaced"
+      }
+    }
+  }
+}

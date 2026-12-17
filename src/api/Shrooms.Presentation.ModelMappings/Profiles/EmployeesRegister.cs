@@ -4,7 +4,7 @@ using Shrooms.Presentation.WebViewModels.Models.Employees;
 
 namespace Shrooms.Presentation.ModelMappings.Profiles
 {
-    /// <summary>Mapster translation of the <see cref="Employees"/> AutoMapper profile.</summary>
+    /// <summary>The employee maps.</summary>
     public class EmployeesRegister : IRegister
     {
         public void Register(TypeAdapterConfig config)

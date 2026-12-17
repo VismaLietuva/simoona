@@ -1,0 +1,198 @@
+{
+  "source": "Shrooms.Premium.DataTransferObjects.Models.Events.EventListItemDto, Shrooms.Premium",
+  "destination": "Shrooms.Premium.Presentation.WebViewModels.Events.EventListItemViewModel, Shrooms.Premium",
+  "cases": {
+    "generated": {
+      "throws": "JsonReaderException: Unexpected character encountered while parsing value: s. Path '', line 0, position 0."
+    },
+    "generated onto an existing one": {
+      "throws": "JsonReaderException: Unexpected character encountered while parsing value: s. Path '', line 0, position 0."
+    },
+    "empty": {
+      "result": {
+        "Id": "00000000-0000-0000-0000-000000000000",
+        "Name": null,
+        "ImageName": null,
+        "StartDate": "0001-01-01T00:00:00Z",
+        "EndDate": "0001-01-01T00:00:00Z",
+        "RegistrationDeadlineDate": "0001-01-01T00:00:00Z",
+        "OfficeIds": [],
+        "IsPinned": false,
+        "Place": null,
+        "MaxParticipants": 0,
+        "MaxVirtualParticipants": 0,
+        "ParticipantsCount": 0,
+        "VirtualParticipantsCount": 0,
+        "IsFull": false,
+        "IsCreator": false,
+        "ParticipatingStatus": 0,
+        "MaxChoices": 0
+      }
+    },
+    "empty onto an existing one": {
+      "result": {
+        "Id": "00000000-0000-0000-0000-000000000000",
+        "Name": null,
+        "ImageName": null,
+        "StartDate": "0001-01-01T00:00:00Z",
+        "EndDate": "0001-01-01T00:00:00Z",
+        "RegistrationDeadlineDate": "0001-01-01T00:00:00Z",
+        "OfficeIds": [],
+        "IsPinned": false,
+        "Place": null,
+        "MaxParticipants": 0,
+        "MaxVirtualParticipants": 0,
+        "ParticipantsCount": 0,
+        "VirtualParticipantsCount": 0,
+        "IsFull": false,
+        "IsCreator": false,
+        "ParticipatingStatus": 0,
+        "MaxChoices": 0
+      },
+      "navigations": {
+        "OfficeIds": "replaced"
+      }
+    },
+    "hand-written 1": {
+      "result": {
+        "Id": "000002bd-0000-0000-0000-000000000000",
+        "Name": "s-Name",
+        "ImageName": "s-ImageName",
+        "StartDate": "2026-02-02T16:00:00Z",
+        "EndDate": "2026-01-18T09:00:00Z",
+        "RegistrationDeadlineDate": "2026-01-05T09:00:00Z",
+        "OfficeIds": [
+          "1",
+          "2"
+        ],
+        "IsPinned": true,
+        "Place": "s-Place",
+        "MaxParticipants": 6,
+        "MaxVirtualParticipants": 25,
+        "ParticipantsCount": 23,
+        "VirtualParticipantsCount": 48,
+        "IsFull": true,
+        "IsCreator": true,
+        "ParticipatingStatus": 1,
+        "MaxChoices": 50
+      }
+    },
+    "hand-written 1 onto an existing one": {
+      "result": {
+        "Id": "000002bd-0000-0000-0000-000000000000",
+        "Name": "s-Name",
+        "ImageName": "s-ImageName",
+        "StartDate": "2026-02-02T16:00:00Z",
+        "EndDate": "2026-01-18T09:00:00Z",
+        "RegistrationDeadlineDate": "2026-01-05T09:00:00Z",
+        "OfficeIds": [
+          "1",
+          "2"
+        ],
+        "IsPinned": true,
+        "Place": "s-Place",
+        "MaxParticipants": 6,
+        "MaxVirtualParticipants": 25,
+        "ParticipantsCount": 23,
+        "VirtualParticipantsCount": 48,
+        "IsFull": true,
+        "IsCreator": true,
+        "ParticipatingStatus": 1,
+        "MaxChoices": 50
+      },
+      "navigations": {
+        "OfficeIds": "replaced"
+      }
+    },
+    "hand-written 2": {
+      "result": {
+        "Id": "000002bd-0000-0000-0000-000000000000",
+        "Name": "s-Name",
+        "ImageName": "s-ImageName",
+        "StartDate": "2026-02-02T16:00:00Z",
+        "EndDate": "2026-01-18T09:00:00Z",
+        "RegistrationDeadlineDate": "2026-01-05T09:00:00Z",
+        "OfficeIds": [],
+        "IsPinned": true,
+        "Place": "s-Place",
+        "MaxParticipants": 6,
+        "MaxVirtualParticipants": 25,
+        "ParticipantsCount": 23,
+        "VirtualParticipantsCount": 48,
+        "IsFull": true,
+        "IsCreator": true,
+        "ParticipatingStatus": 1,
+        "MaxChoices": 50
+      }
+    },
+    "hand-written 2 onto an existing one": {
+      "result": {
+        "Id": "000002bd-0000-0000-0000-000000000000",
+        "Name": "s-Name",
+        "ImageName": "s-ImageName",
+        "StartDate": "2026-02-02T16:00:00Z",
+        "EndDate": "2026-01-18T09:00:00Z",
+        "RegistrationDeadlineDate": "2026-01-05T09:00:00Z",
+        "OfficeIds": [],
+        "IsPinned": true,
+        "Place": "s-Place",
+        "MaxParticipants": 6,
+        "MaxVirtualParticipants": 25,
+        "ParticipantsCount": 23,
+        "VirtualParticipantsCount": 48,
+        "IsFull": true,
+        "IsCreator": true,
+        "ParticipatingStatus": 1,
+        "MaxChoices": 50
+      },
+      "navigations": {
+        "OfficeIds": "replaced"
+      }
+    },
+    "hand-written 3": {
+      "result": {
+        "Id": "000002bd-0000-0000-0000-000000000000",
+        "Name": "s-Name",
+        "ImageName": "s-ImageName",
+        "StartDate": "2026-02-02T16:00:00Z",
+        "EndDate": "2026-01-18T09:00:00Z",
+        "RegistrationDeadlineDate": "2026-01-05T09:00:00Z",
+        "OfficeIds": [],
+        "IsPinned": true,
+        "Place": "s-Place",
+        "MaxParticipants": 6,
+        "MaxVirtualParticipants": 25,
+        "ParticipantsCount": 23,
+        "VirtualParticipantsCount": 48,
+        "IsFull": true,
+        "IsCreator": true,
+        "ParticipatingStatus": 1,
+        "MaxChoices": 50
+      }
+    },
+    "hand-written 3 onto an existing one": {
+      "result": {
+        "Id": "000002bd-0000-0000-0000-000000000000",
+        "Name": "s-Name",
+        "ImageName": "s-ImageName",
+        "StartDate": "2026-02-02T16:00:00Z",
+        "EndDate": "2026-01-18T09:00:00Z",
+        "RegistrationDeadlineDate": "2026-01-05T09:00:00Z",
+        "OfficeIds": [],
+        "IsPinned": true,
+        "Place": "s-Place",
+        "MaxParticipants": 6,
+        "MaxVirtualParticipants": 25,
+        "ParticipantsCount": 23,
+        "VirtualParticipantsCount": 48,
+        "IsFull": true,
+        "IsCreator": true,
+        "ParticipatingStatus": 1,
+        "MaxChoices": 50
+      },
+      "navigations": {
+        "OfficeIds": "replaced"
+      }
+    }
+  }
+}

@@ -69,7 +69,6 @@
   </ItemGroup>
   <!-- General purpose -->
   <ItemGroup>
-    <PackageVersion Include="AutoMapper" Version="13.0.1" />
     <PackageVersion Include="Mapster" Version="10.0.15" />
     <PackageVersion Include="JetBrains.Annotations" Version="2026.2.0" />
     <PackageVersion Include="MoreLinq" Version="4.4.0" />

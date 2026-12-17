@@ -1,0 +1,50 @@
+{
+  "source": "Shrooms.Contracts.DataTransferObjects.Users.UserAutoCompleteDto, Shrooms.Contracts",
+  "destination": "Shrooms.Presentation.WebViewModels.Models.User.ApplicationUserAutoCompleteViewModel, Shrooms.Presentation.WebViewModels",
+  "cases": {
+    "generated": {
+      "result": {
+        "UserName": "s-UserName",
+        "FirstName": "s-FirstName",
+        "LastName": "s-LastName",
+        "FullName": "s-FullName",
+        "PictureId": "s-PictureId",
+        "Email": "s-Email",
+        "Id": "s-Id"
+      }
+    },
+    "generated onto an existing one": {
+      "result": {
+        "UserName": "s-UserName",
+        "FirstName": "s-FirstName",
+        "LastName": "s-LastName",
+        "FullName": "s-FullName",
+        "PictureId": "s-PictureId",
+        "Email": "s-Email",
+        "Id": "s-Id"
+      }
+    },
+    "empty": {
+      "result": {
+        "UserName": null,
+        "FirstName": null,
+        "LastName": null,
+        "FullName": null,
+        "PictureId": null,
+        "Email": null,
+        "Id": null
+      }
+    },
+    "empty onto an existing one": {
+      "result": {
+        "UserName": null,
+        "FirstName": null,
+        "LastName": null,
+        "FullName": null,
+        "PictureId": null,
+        "Email": null,
+        "Id": null
+      }
+    }
+  }
+}

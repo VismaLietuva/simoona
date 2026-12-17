@@ -1,0 +1,94 @@
+{
+  "source": "Shrooms.Presentation.WebViewModels.Models.VideoLibrary.NewVideoLibraryItemViewModel, Shrooms.Presentation.WebViewModels",
+  "destination": "Shrooms.Contracts.DataTransferObjects.Models.VideoLibrary.VideoLibraryItemDto, Shrooms.Contracts.DataTransferObjects",
+  "cases": {
+    "generated": {
+      "result": {
+        "Id": 0,
+        "Title": "s-Title",
+        "Url": "s-Url",
+        "Description": "s-Description",
+        "PictureId": "s-PictureId",
+        "RecordedOn": "0001-01-01",
+        "VideoTypeId": 20,
+        "VideoTypeTitle": null,
+        "Created": "0001-01-01T00:00:00Z",
+        "IsNew": false,
+        "CanEdit": false,
+        "Materials": [
+          {
+            "Title": "s-Title",
+            "Url": "s-Url"
+          }
+        ],
+        "OrganizationId": 0,
+        "UserId": null
+      }
+    },
+    "generated onto an existing one": {
+      "result": {
+        "Id": 38,
+        "Title": "s-Title",
+        "Url": "s-Url",
+        "Description": "s-Description",
+        "PictureId": "s-PictureId",
+        "RecordedOn": "0001-01-01",
+        "VideoTypeId": 20,
+        "VideoTypeTitle": "s-existing-VideoTypeTitle",
+        "Created": "2026-02-09T23:00:00Z",
+        "IsNew": true,
+        "CanEdit": true,
+        "Materials": [
+          {
+            "Title": "s-Title",
+            "Url": "s-Url"
+          }
+        ],
+        "OrganizationId": 75,
+        "UserId": "s-existing-UserId"
+      },
+      "navigations": {
+        "Materials": "replaced"
+      }
+    },
+    "empty": {
+      "result": {
+        "Id": 0,
+        "Title": null,
+        "Url": null,
+        "Description": null,
+        "PictureId": null,
+        "RecordedOn": null,
+        "VideoTypeId": null,
+        "VideoTypeTitle": null,
+        "Created": "0001-01-01T00:00:00Z",
+        "IsNew": false,
+        "CanEdit": false,
+        "Materials": [],
+        "OrganizationId": 0,
+        "UserId": null
+      }
+    },
+    "empty onto an existing one": {
+      "result": {
+        "Id": 38,
+        "Title": null,
+        "Url": null,
+        "Description": null,
+        "PictureId": null,
+        "RecordedOn": null,
+        "VideoTypeId": null,
+        "VideoTypeTitle": "s-existing-VideoTypeTitle",
+        "Created": "2026-02-09T23:00:00Z",
+        "IsNew": true,
+        "CanEdit": true,
+        "Materials": [],
+        "OrganizationId": 75,
+        "UserId": "s-existing-UserId"
+      },
+      "navigations": {
+        "Materials": "replaced"
+      }
+    }
+  }
+}

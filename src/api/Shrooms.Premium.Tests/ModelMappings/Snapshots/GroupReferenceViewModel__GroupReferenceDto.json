@@ -1,0 +1,38 @@
+{
+  "source": "Shrooms.Premium.Presentation.WebViewModels.Groups.GroupReferenceViewModel, Shrooms.Premium",
+  "destination": "Shrooms.Premium.DataTransferObjects.Models.Groups.GroupReferenceDto, Shrooms.Premium",
+  "cases": {
+    "generated": {
+      "result": {
+        "Id": 1,
+        "Url": "s-Url",
+        "Name": "s-Name",
+        "IsPubliclyVisible": true
+      }
+    },
+    "generated onto an existing one": {
+      "result": {
+        "Id": 1,
+        "Url": "s-Url",
+        "Name": "s-Name",
+        "IsPubliclyVisible": true
+      }
+    },
+    "empty": {
+      "result": {
+        "Id": 0,
+        "Url": null,
+        "Name": null,
+        "IsPubliclyVisible": false
+      }
+    },
+    "empty onto an existing one": {
+      "result": {
+        "Id": 0,
+        "Url": null,
+        "Name": null,
+        "IsPubliclyVisible": false
+      }
+    }
+  }
+}

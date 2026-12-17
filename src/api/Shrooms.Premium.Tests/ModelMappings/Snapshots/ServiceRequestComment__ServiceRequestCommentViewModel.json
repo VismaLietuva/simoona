@@ -1,0 +1,42 @@
+{
+  "source": "Shrooms.DataLayer.EntityModels.Models.ServiceRequestComment, Shrooms.DataLayer.EntityModels",
+  "destination": "Shrooms.Premium.Presentation.WebViewModels.ServiceRequests.ServiceRequestCommentViewModel, Shrooms.Premium",
+  "cases": {
+    "generated": {
+      "result": {
+        "EmployeeFirstName": "s-FirstName",
+        "EmployeeLastName": "s-LastName",
+        "Content": "s-Content",
+        "Created": "2026-02-08T10:00:00Z",
+        "Id": 1
+      }
+    },
+    "generated onto an existing one": {
+      "result": {
+        "EmployeeFirstName": "s-FirstName",
+        "EmployeeLastName": "s-LastName",
+        "Content": "s-Content",
+        "Created": "2026-02-08T10:00:00Z",
+        "Id": 1
+      }
+    },
+    "empty": {
+      "result": {
+        "EmployeeFirstName": null,
+        "EmployeeLastName": null,
+        "Content": null,
+        "Created": "0001-01-01T00:00:00Z",
+        "Id": 0
+      }
+    },
+    "empty onto an existing one": {
+      "result": {
+        "EmployeeFirstName": null,
+        "EmployeeLastName": null,
+        "Content": null,
+        "Created": "0001-01-01T00:00:00Z",
+        "Id": 0
+      }
+    }
+  }
+}

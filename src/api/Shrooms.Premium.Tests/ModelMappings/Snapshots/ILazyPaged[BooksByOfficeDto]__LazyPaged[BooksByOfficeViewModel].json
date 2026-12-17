@@ -1,0 +1,57 @@
+{
+  "source": "Shrooms.Premium.DataTransferObjects.Models.LazyPaged.ILazyPaged`1[[Shrooms.Premium.DataTransferObjects.Models.Books.BooksByOffice.BooksByOfficeDto, Shrooms.Premium]], Shrooms.Premium",
+  "destination": "Shrooms.Premium.DataTransferObjects.Models.LazyPaged.LazyPaged`1[[Shrooms.Premium.Presentation.WebViewModels.Book.BooksByOffice.BooksByOfficeViewModel, Shrooms.Premium]], Shrooms.Premium",
+  "cases": {
+    "hand-written 1": {
+      "result": {
+        "Entries": [
+          {
+            "Id": 1,
+            "Title": "s-Title",
+            "Author": "s-Author",
+            "Url": "s-Url",
+            "CoverUrl": "s-CoverUrl",
+            "QuantityLeft": 64,
+            "Readers": [
+              {
+                "Id": "s-Id",
+                "FullName": "s-FullName",
+                "PictureId": "s-PictureId"
+              }
+            ],
+            "TakenByCurrentUser": true
+          },
+          {
+            "Id": 38,
+            "Title": "s-secondTitle",
+            "Author": "s-secondAuthor",
+            "Url": "s-secondUrl",
+            "CoverUrl": "s-secondCoverUrl",
+            "QuantityLeft": 1,
+            "Readers": [
+              {
+                "Id": "s-secondId",
+                "FullName": "s-secondFullName",
+                "PictureId": "s-secondPictureId"
+              }
+            ],
+            "TakenByCurrentUser": true
+          }
+        ],
+        "PageCount": 7,
+        "Page": 2,
+        "PageSize": 10,
+        "ItemCount": 25
+      }
+    },
+    "hand-written 2": {
+      "result": {
+        "Entries": [],
+        "PageCount": 0,
+        "Page": 1,
+        "PageSize": 10,
+        "ItemCount": 0
+      }
+    }
+  }
+}

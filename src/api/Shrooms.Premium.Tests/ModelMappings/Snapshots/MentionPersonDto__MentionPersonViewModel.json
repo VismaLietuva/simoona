@@ -1,0 +1,38 @@
+{
+  "source": "Shrooms.Contracts.DataTransferObjects.Wall.Mentions.MentionPersonDto, Shrooms.Contracts",
+  "destination": "Shrooms.Presentation.WebViewModels.Models.Wall.Mentions.MentionPersonViewModel, Shrooms.Presentation.WebViewModels",
+  "cases": {
+    "generated": {
+      "result": {
+        "Id": "s-Id",
+        "FullName": "s-FullName",
+        "PictureId": "s-PictureId",
+        "JobTitle": "s-JobTitle"
+      }
+    },
+    "generated onto an existing one": {
+      "result": {
+        "Id": "s-Id",
+        "FullName": "s-FullName",
+        "PictureId": "s-PictureId",
+        "JobTitle": "s-JobTitle"
+      }
+    },
+    "empty": {
+      "result": {
+        "Id": null,
+        "FullName": null,
+        "PictureId": null,
+        "JobTitle": null
+      }
+    },
+    "empty onto an existing one": {
+      "result": {
+        "Id": null,
+        "FullName": null,
+        "PictureId": null,
+        "JobTitle": null
+      }
+    }
+  }
+}
