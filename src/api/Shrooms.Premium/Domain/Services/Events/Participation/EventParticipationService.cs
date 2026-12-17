@@ -250,6 +250,9 @@ namespace Shrooms.Premium.Domain.Services.Events.Participation
             var isAdmin = await _permissionService.UserHasPermissionAsync(userOrg, AdministrationPermissions.Event);
 
             _eventValidationService.CheckIfUserHasPermission(userOrg.UserId, @event.ResponsibleUserId, isAdmin);
+
+            // A cancelled event keeps its participant list as it was when it was called off.
+            _eventValidationService.CheckIfEventIsCancelled(@event.CancelledAt);
             _eventValidationService.CheckIfEventEndDateIsExpired(@event.EndDate);
 
             if (!@event.EventType.SendEmailToManager)
@@ -531,6 +534,7 @@ namespace Shrooms.Premium.Domain.Services.Events.Participation
 
             // ReSharper disable once PossibleNullReferenceException
             _eventValidationService.CheckIfUserHasPermission(userOrg.UserId, @event.ResponsibleUserId, hasPermission);
+            _eventValidationService.CheckIfEventIsCancelled(@event.CancelledAt);
             _eventValidationService.CheckIfEventEndDateIsExpired(@event.EndDate);
 
             var timestamp = DateTime.UtcNow;

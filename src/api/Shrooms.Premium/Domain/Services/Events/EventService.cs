@@ -21,6 +21,7 @@ using Shrooms.Domain.Services.Wall;
 using Shrooms.Premium.Constants;
 using Shrooms.Premium.DataTransferObjects.Models.Events;
 using Shrooms.Premium.DataTransferObjects.Models.Events.Reminders;
+using Shrooms.Premium.Domain.DomainExceptions.Event;
 using Shrooms.Premium.Domain.DomainServiceValidators.Events;
 using Shrooms.Premium.Domain.Services.Email.Event;
 using Shrooms.Premium.Domain.Services.Events.Calendar.Sync;
@@ -45,6 +46,7 @@ namespace Shrooms.Premium.Domain.Services.Events
         private readonly IEventQuestionWriter _eventQuestionWriter;
         private readonly IEventCalendarSyncScheduler _calendarSync;
         private readonly IAsyncRunner _asyncRunner;
+        private readonly IEventCancellationWriter _cancellationWriter;
 
         private readonly DbSet<Event> _eventsDbSet;
         private readonly DbSet<EventType> _eventTypesDbSet;
@@ -66,7 +68,8 @@ namespace Shrooms.Premium.Domain.Services.Events
             ISystemClock systemClock,
             IEventQuestionWriter eventQuestionWriter,
             IEventCalendarSyncScheduler calendarSync,
-            IAsyncRunner asyncRunner)
+            IAsyncRunner asyncRunner,
+            IEventCancellationWriter cancellationWriter)
         {
             _uow = uow;
             _eventsDbSet = uow.GetDbSet<Event>();
@@ -89,6 +92,7 @@ namespace Shrooms.Premium.Domain.Services.Events
             _eventQuestionWriter = eventQuestionWriter;
             _calendarSync = calendarSync;
             _asyncRunner = asyncRunner;
+            _cancellationWriter = cancellationWriter;
         }
 
         // Calls the event off without removing it: the page, its wall and the participant list
@@ -97,7 +101,9 @@ namespace Shrooms.Premium.Domain.Services.Events
         // next one is cloned without these fields, so only this occurrence is cancelled.
         public async Task CancelAsync(Guid id, string reason, UserAndOrganizationDto userOrg)
         {
+            // Read only: the event is checked here and written by the conditional UPDATE below.
             var @event = await _eventsDbSet
+                .AsNoTracking()
                 .Include(e => e.EventParticipants)
                 .SingleOrDefaultAsync(e => e.Id == id && e.OrganizationId == userOrg.OrganizationId);
 
@@ -110,12 +116,16 @@ namespace Shrooms.Premium.Domain.Services.Events
             _eventValidationService.CheckIfEventEndDateIsExpired(@event.EndDate);
 
             var timestamp = _systemClock.UtcNow;
-            @event.CancelledAt = timestamp;
-            @event.CancellationReason = string.IsNullOrWhiteSpace(reason) ? null : reason.Trim();
-            @event.Modified = timestamp;
-            @event.ModifiedBy = userOrg.UserId;
+            var cancellationReason = string.IsNullOrWhiteSpace(reason) ? null : reason.Trim();
 
-            await _uow.SaveChangesAsync(false);
+            // Two requests arriving together both pass the check above. The UPDATE repeats it,
+            // so only one of them cancels; the other is answered like any later attempt and
+            // goes no further, which keeps the first reason and sends one round of emails.
+            var cancelled = await _cancellationWriter.TryCancelAsync(id, userOrg.OrganizationId, timestamp, cancellationReason, userOrg.UserId);
+            if (!cancelled)
+            {
+                throw new EventException(PremiumErrorCodes.EventIsCancelledCode);
+            }
 
             // The job sees the event cancelled and removes its calendar entry for everyone on it.
             await _calendarSync.RequestSyncAsync(id, userOrg.OrganizationId);
@@ -134,7 +144,6 @@ namespace Shrooms.Premium.Domain.Services.Events
             }
 
             var eventName = @event.Name;
-            var cancellationReason = @event.CancellationReason;
             _asyncRunner.Run<IEventNotificationService>(
                 async notifier => await notifier.NotifyEventCancelledAsync(eventName, id, cancellationReason, userOrg.OrganizationId, userIdsToNotify),
                 _uow.ConnectionName);

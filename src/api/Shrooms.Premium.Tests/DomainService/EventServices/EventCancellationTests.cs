@@ -49,6 +49,8 @@ namespace Shrooms.Premium.Tests.DomainService.EventServices
         private IEventCalendarSyncScheduler _calendarSync;
         private IAsyncRunner _asyncRunner;
         private IEventNotificationService _notifier;
+        private IEventCancellationWriter _cancellationWriter;
+        private List<Event> _arrangedEvents;
 
         private IEventService _eventService;
         private IEventParticipationService _participationService;
@@ -79,6 +81,29 @@ namespace Shrooms.Premium.Tests.DomainService.EventServices
                 .When(runner => runner.Run(Arg.Any<Func<IEventNotificationService, Task>>(), Arg.Any<string>()))
                 .Do(call => call.Arg<Func<IEventNotificationService, Task>>()(_notifier).GetAwaiter().GetResult());
 
+            // Stands in for the conditional UPDATE: it changes the arranged event only while that
+            // event is still not cancelled, and reports whether it did.
+            _arrangedEvents = new List<Event>();
+            _cancellationWriter = Substitute.For<IEventCancellationWriter>();
+            _cancellationWriter
+                .TryCancelAsync(default, default, default, default, default)
+                .ReturnsForAnyArgs(call =>
+                {
+                    var target = _arrangedEvents.SingleOrDefault(e =>
+                        e.Id == call.ArgAt<Guid>(0) && e.OrganizationId == call.ArgAt<int>(1) && e.CancelledAt == null);
+
+                    if (target == null)
+                    {
+                        return false;
+                    }
+
+                    target.CancelledAt = call.ArgAt<DateTime>(2);
+                    target.CancellationReason = call.ArgAt<string>(3);
+                    target.Modified = call.ArgAt<DateTime>(2);
+                    target.ModifiedBy = call.ArgAt<string>(4);
+                    return true;
+                });
+
             var validator = new EventValidationService(clock);
 
             _eventService = new EventService(
@@ -93,7 +118,8 @@ namespace Shrooms.Premium.Tests.DomainService.EventServices
                 clock,
                 Substitute.For<IEventQuestionWriter>(),
                 _calendarSync,
-                _asyncRunner);
+                _asyncRunner,
+                _cancellationWriter);
 
             _participationService = new EventParticipationService(
                 _uow,
@@ -120,7 +146,7 @@ namespace Shrooms.Premium.Tests.DomainService.EventServices
             Assert.That(@event.ModifiedBy, Is.EqualTo(HostId));
             Assert.That(@event.EventParticipants, Has.Count.EqualTo(1));
             _eventsDbSet.DidNotReceive().Remove(Arg.Any<Event>());
-            await _uow.Received(1).SaveChangesAsync(false);
+            await _cancellationWriter.Received(1).TryCancelAsync(@event.Id, OrganizationId, _now, "Venue closed", HostId);
         }
 
         [TestCase(null)]
@@ -214,6 +240,24 @@ namespace Shrooms.Premium.Tests.DomainService.EventServices
             Assert.That(@event.CancelledAt, Is.EqualTo(cancelledAt));
             Assert.That(@event.CancellationReason, Is.EqualTo("First reason"));
             await AssertNothingHappenedAsync();
+        }
+
+        [Test]
+        public async Task CancelAsync_AnotherRequestCancelledFirst_IsRefusedAndTellsNobody()
+        {
+            // Both requests read the event before either wrote, so the check on the loaded
+            // event passes here; the conditional UPDATE is what finds the event already taken.
+            var @event = ArrangeEvent(Participant("going", AttendingStatus.Attending));
+            _cancellationWriter
+                .TryCancelAsync(default, default, default, default, default)
+                .ReturnsForAnyArgs(false);
+
+            var ex = await Assert.ThrowsAsync<EventException>(
+                async () => await _eventService.CancelAsync(@event.Id, "Second reason", User(HostId)));
+
+            Assert.That(ex.Message, Is.EqualTo(PremiumErrorCodes.EventIsCancelledCode));
+            await _calendarSync.DidNotReceive().RequestSyncAsync(Arg.Any<Guid>(), Arg.Any<int>());
+            _asyncRunner.DidNotReceive().Run(Arg.Any<Func<IEventNotificationService, Task>>(), Arg.Any<string>());
         }
 
         [Test]
@@ -320,6 +364,36 @@ namespace Shrooms.Premium.Tests.DomainService.EventServices
         }
 
         [Test]
+        public async Task ExpelAsync_CancelledEvent_IsRefusedAndKeepsTheParticipant()
+        {
+            var @event = ArrangeEvent(Participant(OtherUserId, AttendingStatus.Attending));
+            @event.CancelledAt = _now.AddHours(-1);
+
+            var ex = await Assert.ThrowsAsync<EventException>(async () => await _participationService.ExpelAsync(@event.Id, User(HostId), OtherUserId));
+
+            Assert.That(ex.Message, Is.EqualTo(PremiumErrorCodes.EventIsCancelledCode));
+            _eventParticipantsDbSet.DidNotReceive().Remove(Arg.Any<EventParticipant>());
+            _asyncRunner.DidNotReceive().Run(Arg.Any<Func<IEventNotificationService, Task>>(), Arg.Any<string>());
+        }
+
+        [Test]
+        public async Task ResetAllAttendeesAsync_CancelledEvent_IsRefusedAndKeepsEveryParticipant()
+        {
+            var @event = ArrangeEvent(
+                Participant(OtherUserId, AttendingStatus.Attending),
+                Participant("virtual", AttendingStatus.AttendingVirtually));
+            @event.CancelledAt = _now.AddHours(-1);
+
+            var ex = await Assert.ThrowsAsync<EventException>(async () => await _participationService.ResetAllAttendeesAsync(@event.Id, User(HostId)));
+
+            Assert.That(ex.Message, Is.EqualTo(PremiumErrorCodes.EventIsCancelledCode));
+            Assert.That(@event.EventParticipants, Has.Count.EqualTo(2));
+            _eventParticipantsDbSet.DidNotReceive().Remove(Arg.Any<EventParticipant>());
+            await _uow.DidNotReceive().SaveChangesAsync(Arg.Any<bool>());
+            _asyncRunner.DidNotReceive().Run(Arg.Any<Func<IEventNotificationService, Task>>(), Arg.Any<string>());
+        }
+
+        [Test]
         public async Task UpdateSelectedOptionsAsync_CancelledEvent_IsRefused()
         {
             var @event = ArrangeEvent(Participant(OtherUserId, AttendingStatus.Attending));
@@ -352,6 +426,7 @@ namespace Shrooms.Premium.Tests.DomainService.EventServices
 
         private async Task AssertNothingHappenedAsync()
         {
+            await _cancellationWriter.DidNotReceiveWithAnyArgs().TryCancelAsync(default, default, default, default, default);
             await _uow.DidNotReceive().SaveChangesAsync(Arg.Any<bool>());
             await _calendarSync.DidNotReceive().RequestSyncAsync(Arg.Any<Guid>(), Arg.Any<int>());
             _asyncRunner.DidNotReceive().Run(Arg.Any<Func<IEventNotificationService, Task>>(), Arg.Any<string>());
@@ -384,7 +459,8 @@ namespace Shrooms.Premium.Tests.DomainService.EventServices
                 participant.EventId = @event.Id;
             }
 
-            _eventsDbSet.SetDbSetDataForAsync(new List<Event> { @event });
+            _arrangedEvents = new List<Event> { @event };
+            _eventsDbSet.SetDbSetDataForAsync(_arrangedEvents);
             _eventParticipantsDbSet.SetDbSetDataForAsync(participants.ToList());
 
             return @event;
