@@ -1,12 +1,22 @@
 using System;
 using AutoMapper;
+using Shrooms.Presentation.ModelMappings.MapsterSetup;
 using Shrooms.Presentation.ModelMappings.Profiles;
 
 namespace Shrooms.Tests.ModelMappings
 {
     public class ModelMapper
     {
-        public static IMapper Create()
+        // The application's mapper. Mapster compiles each pair on first use, so the tests share one instance.
+        private static readonly Lazy<MapsterMapper.IMapper> Mapper = new(() => new ShroomsMapper(MapsterConfiguration.Create()));
+
+        public static MapsterMapper.IMapper Create()
+        {
+            return Mapper.Value;
+        }
+
+        // AutoMapper's, for the tests that check the AutoMapper profiles until they are deleted.
+        public static IMapper CreateAutoMapper()
         {
             Action<IMapperConfigurationExpression> mappings = cfg =>
             {

@@ -50,7 +50,7 @@ namespace Shrooms.Tests.DomainService
         }
 
         [Test]
-        public void CreateAsync_WhenUserIsAlreadyBlacklisted_ThrowsValidationException()
+        public async Task CreateAsync_WhenUserIsAlreadyBlacklisted_ThrowsValidationException()
         {
             // Arrange
             var userOrg = new UserAndOrganizationDto();
@@ -61,11 +61,11 @@ namespace Shrooms.Tests.DomainService
                 .ThrowsAsync(new ValidationException(0));
 
             // Assert
-            Assert.ThrowsAsync<ValidationException>(async () => await _blacklistService.CreateAsync(args, userOrg));
+            await Assert.ThrowsAsync<ValidationException>(async () => await _blacklistService.CreateAsync(args, userOrg));
         }
 
         [Test]
-        public void CreateAsync_WhenUserDoesNotExist_ThrowsValidationException()
+        public async Task CreateAsync_WhenUserDoesNotExist_ThrowsValidationException()
         {
             // Arrange
             var userOrg = new UserAndOrganizationDto();
@@ -76,7 +76,7 @@ namespace Shrooms.Tests.DomainService
                 .ThrowsAsync(new ValidationException(0));
 
             // Assert
-            Assert.ThrowsAsync<ValidationException>(async () => await _blacklistService.CreateAsync(args, userOrg));
+            await Assert.ThrowsAsync<ValidationException>(async () => await _blacklistService.CreateAsync(args, userOrg));
         }
 
         [Test]
@@ -99,7 +99,7 @@ namespace Shrooms.Tests.DomainService
         }
 
         [Test]
-        public void CancelAsync_BlacklistEntryDoesNotExists_ThrowsValidationException()
+        public async Task CancelAsync_BlacklistEntryDoesNotExists_ThrowsValidationException()
         {
             // Arrange
             const string userId = "Id";
@@ -122,11 +122,11 @@ namespace Shrooms.Tests.DomainService
                 .Do(_ => throw new ValidationException(0));
 
             // Assert
-            Assert.ThrowsAsync<ValidationException>(async () => await _blacklistService.CancelAsync(userId, userOrg));
+            await Assert.ThrowsAsync<ValidationException>(async () => await _blacklistService.CancelAsync(userId, userOrg));
         }
 
         [Test]
-        public void CancelAsync_WhenAllBlacklistEntriesAreExpired_ThrowsValidationException()
+        public async Task CancelAsync_WhenAllBlacklistEntriesAreExpired_ThrowsValidationException()
         {
             // Arrange
             const string userId = "Id";
@@ -150,7 +150,7 @@ namespace Shrooms.Tests.DomainService
                 .Do(_ => throw new ValidationException(0));
 
             // Assert
-            Assert.ThrowsAsync<ValidationException>(async () => await _blacklistService.CancelAsync(userId, userOrg));
+            await Assert.ThrowsAsync<ValidationException>(async () => await _blacklistService.CancelAsync(userId, userOrg));
         }
 
         [Test]
@@ -276,7 +276,7 @@ namespace Shrooms.Tests.DomainService
         }
 
         [Test]
-        public void UpdateAsync_WhenAllBlacklistEntriesAreExpired_ThrowsValidationException()
+        public async Task UpdateAsync_WhenAllBlacklistEntriesAreExpired_ThrowsValidationException()
         {
             // Arrange
             const string userId = "Id";
@@ -325,11 +325,11 @@ namespace Shrooms.Tests.DomainService
             _blacklistUsersDbSet.SetDbSetDataForAsync(blacklistUsers);
 
             // Assert
-            Assert.ThrowsAsync<ValidationException>(async () => await _blacklistService.UpdateAsync(updateDto, userOrg));
+            await Assert.ThrowsAsync<ValidationException>(async () => await _blacklistService.UpdateAsync(updateDto, userOrg));
         }
 
         [Test]
-        public void UpdateAsync_WhenBlacklistEntryIsNotFound_ThrowsValidationException()
+        public async Task UpdateAsync_WhenBlacklistEntryIsNotFound_ThrowsValidationException()
         {
             // Arrange
             const string userId = "Id";
@@ -356,7 +356,7 @@ namespace Shrooms.Tests.DomainService
             _blacklistUsersDbSet.SetDbSetDataForAsync(blacklistUsers);
 
             // Assert
-            Assert.ThrowsAsync<ValidationException>(async () => await _blacklistService.UpdateAsync(updateDto, userOrg));
+            await Assert.ThrowsAsync<ValidationException>(async () => await _blacklistService.UpdateAsync(updateDto, userOrg));
         }
 
         [Test]
@@ -639,7 +639,7 @@ namespace Shrooms.Tests.DomainService
         }
 
         [Test]
-        public void GetAllExceptActiveAsync_WhenUserDoesNotHaveBlacklistBasicPermissionButRequestUserAndUserIdMatches_DoesNotThrow()
+        public async Task GetAllExceptActiveAsync_WhenUserDoesNotHaveBlacklistBasicPermissionButRequestUserAndUserIdMatches_DoesNotThrow()
         {
             // Arrange
             const string userId = "Same id";
@@ -654,11 +654,11 @@ namespace Shrooms.Tests.DomainService
                 .Returns(false);
 
             // Assert
-            Assert.DoesNotThrowAsync(async () => await _blacklistService.GetAllExceptActiveAsync(userId, userOrg));
+            await Assert.DoesNotThrowAsync(async () => await _blacklistService.GetAllExceptActiveAsync(userId, userOrg));
         }
 
         [Test]
-        public void GetAllExceptActiveAsync_WhenUserHasBlacklistBasicPermissionButRequestUserAndUserIdDoesNotMatch_DoesNotThrow()
+        public async Task GetAllExceptActiveAsync_WhenUserHasBlacklistBasicPermissionButRequestUserAndUserIdDoesNotMatch_DoesNotThrow()
         {
             // Arrange
             const string userId = "Id";
@@ -673,11 +673,11 @@ namespace Shrooms.Tests.DomainService
                 .Returns(true);
 
             // Assert
-            Assert.DoesNotThrowAsync(async () => await _blacklistService.GetAllExceptActiveAsync(userId, userOrg));
+            await Assert.DoesNotThrowAsync(async () => await _blacklistService.GetAllExceptActiveAsync(userId, userOrg));
         }
 
         [Test]
-        public void GetAllExceptActiveAsync_WhenUserHasBlacklistBasicPermissionAndRequestUserAndUserIdMatches_DoesNotThrow()
+        public async Task GetAllExceptActiveAsync_WhenUserHasBlacklistBasicPermissionAndRequestUserAndUserIdMatches_DoesNotThrow()
         {
             // Arrange
             const string userId = "Same id";
@@ -692,11 +692,11 @@ namespace Shrooms.Tests.DomainService
                 .Returns(true);
 
             // Assert
-            Assert.DoesNotThrowAsync(async () => await _blacklistService.GetAllExceptActiveAsync(userId, userOrg));
+            await Assert.DoesNotThrowAsync(async () => await _blacklistService.GetAllExceptActiveAsync(userId, userOrg));
         }
 
         [Test]
-        public void GetAllExceptActiveAsync_WhenUserDoesNotHaveBlacklistBasicPermissionAndRequestUserAndUserIdDoesNotMatch_ThrowsValidationException()
+        public async Task GetAllExceptActiveAsync_WhenUserDoesNotHaveBlacklistBasicPermissionAndRequestUserAndUserIdDoesNotMatch_ThrowsValidationException()
         {
             // Arrange
             const string userId = "Id";
@@ -711,7 +711,7 @@ namespace Shrooms.Tests.DomainService
                 .Returns(false);
 
             // Assert
-            Assert.ThrowsAsync<ValidationException>(async () => await _blacklistService.GetAllExceptActiveAsync(userId, userOrg));
+            await Assert.ThrowsAsync<ValidationException>(async () => await _blacklistService.GetAllExceptActiveAsync(userId, userOrg));
         }
     }
 }

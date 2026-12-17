@@ -97,6 +97,7 @@ namespace Shrooms.Domain.Services.Polls
                 Description = poll.Description,
                 IsAnonymous = poll.IsAnonymous,
                 IsOfficial = poll.IsOfficial,
+                AllowVoteChange = poll.AllowVoteChange,
                 Deadline = poll.Deadline,
                 ClosedAt = poll.ClosedAt,
                 Created = poll.Created,
@@ -149,6 +150,7 @@ namespace Shrooms.Domain.Services.Polls
                 Description = string.IsNullOrWhiteSpace(dto.Description) ? null : dto.Description.Trim(),
                 IsAnonymous = dto.IsAnonymous,
                 IsOfficial = state != PollState.Pending && canManage && dto.IsOfficial,
+                AllowVoteChange = !dto.IsAnonymous && dto.AllowVoteChange,
                 Deadline = dto.Deadline,
                 State = state,
                 WallId = wallId,
@@ -205,6 +207,7 @@ namespace Shrooms.Domain.Services.Polls
             poll.Description = string.IsNullOrWhiteSpace(dto.Description) ? null : dto.Description.Trim();
             var isSuggestion = poll.State == PollState.Pending || poll.State == PollState.Rejected;
             poll.IsOfficial = !isSuggestion && canManage && dto.IsOfficial;
+            poll.AllowVoteChange = !dto.IsAnonymous && (dto.AllowVoteChange ?? poll.AllowVoteChange);
             poll.Deadline = dto.Deadline;
             poll.Modified = now;
             poll.ModifiedBy = dto.UserId;
@@ -354,7 +357,8 @@ namespace Shrooms.Domain.Services.Polls
                 throw new ArgumentException("This poll is not open for voting.");
             }
 
-            if (await HasVotedAsync(poll.Id, dto.UserId))
+            var isRevote = await HasVotedAsync(poll.Id, dto.UserId);
+            if (isRevote && (!poll.AllowVoteChange || poll.IsAnonymous))
             {
                 throw new ArgumentException("You have already voted in this poll.");
             }
@@ -392,19 +396,29 @@ namespace Shrooms.Domain.Services.Polls
                 }));
             }
 
-            _participantDbSet.Add(new PollParticipant
+            if (isRevote)
             {
-                Id = Guid.NewGuid(),
-                PollId = poll.Id,
-                ApplicationUserId = dto.UserId
-            });
+                var previousAnswers = await _answerDbSet
+                    .Where(entity => entity.PollId == poll.Id && entity.ApplicationUserId == dto.UserId)
+                    .ToListAsync();
+                _answerDbSet.RemoveRange(previousAnswers);
+            }
+            else
+            {
+                _participantDbSet.Add(new PollParticipant
+                {
+                    Id = Guid.NewGuid(),
+                    PollId = poll.Id,
+                    ApplicationUserId = dto.UserId
+                });
+            }
 
             foreach (var pick in picks.OrderBy(_ => Guid.NewGuid()))
             {
                 _answerDbSet.Add(pick);
             }
 
-            if (!poll.IsAnonymous)
+            if (!poll.IsAnonymous && !isRevote)
             {
                 await _wallService.AddMemberToWallsAsync(dto.UserId, new List<int> { poll.WallId });
             }
@@ -412,6 +426,10 @@ namespace Shrooms.Domain.Services.Polls
             try
             {
                 await _uow.SaveChangesAsync(dto.UserId);
+            }
+            catch (DbUpdateConcurrencyException) when (isRevote)
+            {
+                throw new ArgumentException("Your vote was just changed somewhere else. Reload the poll and try again.");
             }
             catch (DbUpdateException e) when (IsUniqueViolation(e))
             {
@@ -477,6 +495,7 @@ namespace Shrooms.Domain.Services.Polls
                 Description = poll.Description,
                 IsAnonymous = poll.IsAnonymous,
                 IsOfficial = poll.IsOfficial,
+                AllowVoteChange = poll.AllowVoteChange,
                 Deadline = poll.Deadline,
                 ClosedAt = poll.ClosedAt,
                 Created = poll.Created,

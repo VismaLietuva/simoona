@@ -1,4 +1,5 @@
 using System;
+using System.Globalization;
 using System.Linq;
 using System.Threading.Tasks;
 using Microsoft.EntityFrameworkCore;
@@ -189,7 +190,26 @@ namespace Shrooms.Domain.Services.Search
             }
 
             var flat = string.Join(" ", text.Split((char[])null, StringSplitOptions.RemoveEmptyEntries));
-            return flat.Length <= MaxDescriptionLength ? flat : flat.Substring(0, MaxDescriptionLength).TrimEnd() + "…";
+            return flat.Length <= MaxDescriptionLength ? flat : CutToLength(flat, MaxDescriptionLength).TrimEnd() + "…";
+        }
+
+        // The longest start of the text, at most maxLength UTF-16 units, that ends between two characters as a
+        // reader sees them: an emoji is two or more units, and a cut through one is drawn as a broken glyph.
+        internal static string CutToLength(string text, int maxLength)
+        {
+            var length = 0;
+            while (length < text.Length)
+            {
+                var next = StringInfo.GetNextTextElementLength(text, length);
+                if (length + next > maxLength)
+                {
+                    break;
+                }
+
+                length += next;
+            }
+
+            return text.Substring(0, length);
         }
     }
 }

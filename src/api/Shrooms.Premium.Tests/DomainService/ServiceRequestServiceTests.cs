@@ -63,11 +63,11 @@ namespace Shrooms.Premium.Tests.DomainService
 
         // The service request list looks these up on every load.
         [Test]
-        public void GetCategoriesAsync_RequestAborted_StopsTheQuery()
+        public async Task GetCategoriesAsync_RequestAborted_StopsTheQuery()
         {
             MockServiceRequestCategories();
 
-            Assert.ThrowsAsync(
+            await Assert.ThrowsAsync(
                 Is.InstanceOf<OperationCanceledException>(),
                 async () => await _serviceRequestService.GetCategoriesAsync(new CancellationToken(true)));
         }
@@ -100,7 +100,7 @@ namespace Shrooms.Premium.Tests.DomainService
         }
 
         [Test]
-        public void CreateCommentAsync_CallerCannotSeeTheRequest_Throws()
+        public async Task CreateCommentAsync_CallerCannotSeeTheRequest_Throws()
         {
             MockServiceRequests();
             MockCategoryWithAssignee();
@@ -109,7 +109,7 @@ namespace Shrooms.Premium.Tests.DomainService
             var comment = new ServiceRequestCommentDto { Content = "test content", ServiceRequestId = 1 };
             var userAndOrg = new UserAndOrganizationDto { OrganizationId = 1, UserId = "AnotherUserId" };
 
-            Assert.ThrowsAsync<UnauthorizedAccessException>(async () => await _serviceRequestService.CreateCommentAsync(comment, userAndOrg));
+            await Assert.ThrowsAsync<UnauthorizedAccessException>(async () => await _serviceRequestService.CreateCommentAsync(comment, userAndOrg));
             _serviceRequestCommentsDbSet.DidNotReceive().Add(Arg.Any<ServiceRequestComment>());
         }
 
@@ -268,12 +268,12 @@ namespace Shrooms.Premium.Tests.DomainService
         }
 
         [Test]
-        public void GetIdsNeedingMyApprovalAsync_RequestAborted_StopsTheQuery()
+        public async Task GetIdsNeedingMyApprovalAsync_RequestAborted_StopsTheQuery()
         {
             _serviceRequestsDbSet.SetDbSetDataForAsync(new[] { CoacheeRequest() });
             _serviceRequestCommentsDbSet.SetDbSetDataForAsync(Array.Empty<ServiceRequestComment>());
 
-            Assert.ThrowsAsync(
+            await Assert.ThrowsAsync(
                 Is.InstanceOf<OperationCanceledException>(),
                 async () => await _serviceRequestService.GetIdsNeedingMyApprovalAsync(
                     new[] { 1 },
@@ -282,12 +282,12 @@ namespace Shrooms.Premium.Tests.DomainService
         }
 
         [Test]
-        public void GetTeamPendingCountAsync_RequestAborted_StopsTheQuery()
+        public async Task GetTeamPendingCountAsync_RequestAborted_StopsTheQuery()
         {
             _serviceRequestsDbSet.SetDbSetDataForAsync(new[] { CoacheeRequest() });
             _serviceRequestCommentsDbSet.SetDbSetDataForAsync(Array.Empty<ServiceRequestComment>());
 
-            Assert.ThrowsAsync(
+            await Assert.ThrowsAsync(
                 Is.InstanceOf<OperationCanceledException>(),
                 async () => await _serviceRequestService.GetTeamPendingCountAsync(
                     new UserAndOrganizationDto { OrganizationId = 1, UserId = "CoachId" },
@@ -295,7 +295,7 @@ namespace Shrooms.Premium.Tests.DomainService
         }
 
         [Test]
-        public void Should_Throw_When_Service_Request_Does_Not_Exist()
+        public async Task Should_Throw_When_Service_Request_Does_Not_Exist()
         {
             MockServiceRequests();
 
@@ -311,7 +311,7 @@ namespace Shrooms.Premium.Tests.DomainService
                 UserId = "UserId"
             };
 
-            Assert.ThrowsAsync<ValidationException>(async () => await _serviceRequestService.CreateCommentAsync(comment, userAndOrg));
+            await Assert.ThrowsAsync<ValidationException>(async () => await _serviceRequestService.CreateCommentAsync(comment, userAndOrg));
         }
 
         [Test]
@@ -395,7 +395,7 @@ namespace Shrooms.Premium.Tests.DomainService
         }
 
         [Test]
-        public void Should_Throw_When_Priority_Id_Does_Not_Exist()
+        public async Task Should_Throw_When_Priority_Id_Does_Not_Exist()
         {
             MockServiceRequestCategories();
             MockServiceRequestPriorities();
@@ -415,11 +415,11 @@ namespace Shrooms.Premium.Tests.DomainService
                 UserId = "UserId"
             };
 
-            Assert.ThrowsAsync<ValidationException>(async () => await _serviceRequestService.CreateNewServiceRequestAsync(serviceRequestDto, userAndOrg));
+            await Assert.ThrowsAsync<ValidationException>(async () => await _serviceRequestService.CreateNewServiceRequestAsync(serviceRequestDto, userAndOrg));
         }
 
         [Test]
-        public void Should_Throw_When_Category_Id_Does_Not_Exist()
+        public async Task Should_Throw_When_Category_Id_Does_Not_Exist()
         {
             MockServiceRequestCategories();
             MockServiceRequestPriorities();
@@ -439,7 +439,7 @@ namespace Shrooms.Premium.Tests.DomainService
                 UserId = "UserId"
             };
 
-            Assert.ThrowsAsync<ValidationException>(async () => await _serviceRequestService.CreateNewServiceRequestAsync(serviceRequestDto, userAndOrg));
+            await Assert.ThrowsAsync<ValidationException>(async () => await _serviceRequestService.CreateNewServiceRequestAsync(serviceRequestDto, userAndOrg));
         }
 
         [Test]
@@ -519,7 +519,7 @@ namespace Shrooms.Premium.Tests.DomainService
         }
 
         [Test]
-        public void Should_Throw_When_Changing_Category_From_Kudos_To_Others()
+        public async Task Should_Throw_When_Changing_Category_From_Kudos_To_Others()
         {
             // Arrange
             MockServiceRequestForUpdate();
@@ -545,11 +545,11 @@ namespace Shrooms.Premium.Tests.DomainService
             };
 
             // Assert
-            Assert.ThrowsAsync<ValidationException>(async () => await _serviceRequestService.UpdateServiceRequestAsync(serviceRequestDto, userAndOrg));
+            await Assert.ThrowsAsync<ValidationException>(async () => await _serviceRequestService.UpdateServiceRequestAsync(serviceRequestDto, userAndOrg));
         }
 
         [Test]
-        public void Should_Throw_When_Changing_Category_From_Others_To_Kudos()
+        public async Task Should_Throw_When_Changing_Category_From_Others_To_Kudos()
         {
             // Arrange
             MockServiceRequestForUpdate();
@@ -575,7 +575,7 @@ namespace Shrooms.Premium.Tests.DomainService
             };
 
             // Assert
-            Assert.ThrowsAsync<ValidationException>(async () => await _serviceRequestService.UpdateServiceRequestAsync(serviceRequestDto, userAndOrg));
+            await Assert.ThrowsAsync<ValidationException>(async () => await _serviceRequestService.UpdateServiceRequestAsync(serviceRequestDto, userAndOrg));
         }
 
         [Test]
@@ -613,7 +613,7 @@ namespace Shrooms.Premium.Tests.DomainService
         }
 
         [Test]
-        public void Should_Throw_When_User_Has_No_Permission_To_Update_Service_Request()
+        public async Task Should_Throw_When_User_Has_No_Permission_To_Update_Service_Request()
         {
             MockServiceRequestForUpdate();
             MockServiceRequestCategories();
@@ -637,11 +637,11 @@ namespace Shrooms.Premium.Tests.DomainService
                 UserId = "AnotherUserId"
             };
 
-            Assert.ThrowsAsync<UnauthorizedAccessException>(async () => await _serviceRequestService.UpdateServiceRequestAsync(serviceRequestDto, userAndOrg));
+            await Assert.ThrowsAsync<UnauthorizedAccessException>(async () => await _serviceRequestService.UpdateServiceRequestAsync(serviceRequestDto, userAndOrg));
         }
 
         [Test]
-        public void Should_Throw_When_Editing_Kudos_Finished_Service_Request()
+        public async Task Should_Throw_When_Editing_Kudos_Finished_Service_Request()
         {
             MockServiceRequestForUpdate();
             MockServiceRequestCategories();
@@ -665,7 +665,7 @@ namespace Shrooms.Premium.Tests.DomainService
                 UserId = "AdminId"
             };
 
-            Assert.ThrowsAsync<ValidationException>(async () => await _serviceRequestService.UpdateServiceRequestAsync(serviceRequestDto, userAndOrg));
+            await Assert.ThrowsAsync<ValidationException>(async () => await _serviceRequestService.UpdateServiceRequestAsync(serviceRequestDto, userAndOrg));
         }
 
         [Test]
@@ -701,12 +701,12 @@ namespace Shrooms.Premium.Tests.DomainService
         }
 
         [Test]
-        public void Should_Throw_When_Deleting_Category_Used_By_Pending_Service_Requests()
+        public async Task Should_Throw_When_Deleting_Category_Used_By_Pending_Service_Requests()
         {
             MockServiceRequestCategories();
             MockServiceRequestsForCategoryDeletion();
 
-            Assert.ThrowsAsync<ValidationException>(async () => await _serviceRequestService.DeleteCategoryAsync(1, "AdminId"));
+            await Assert.ThrowsAsync<ValidationException>(async () => await _serviceRequestService.DeleteCategoryAsync(1, "AdminId"));
             _serviceRequestCategoryDbSet.DidNotReceive().Remove(Arg.Any<ServiceRequestCategory>());
         }
 

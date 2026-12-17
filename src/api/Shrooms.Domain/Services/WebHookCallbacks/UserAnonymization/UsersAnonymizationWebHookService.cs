@@ -66,10 +66,12 @@ namespace Shrooms.Domain.Services.WebHookCallbacks.UserAnonymization
             var randomString = Guid.NewGuid().ToString();
 
             user.Email = randomString;
+            user.NormalizedEmail = randomString.ToUpperInvariant();
             user.FirstName = randomString;
             user.LastName = randomString;
             user.PhoneNumber = randomString;
             user.UserName = randomString;
+            user.NormalizedUserName = randomString.ToUpperInvariant();
             user.FacebookEmail = randomString;
             user.GoogleEmail = randomString;
             user.MicrosoftEmail = randomString;
