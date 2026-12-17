@@ -7,6 +7,7 @@ using System.Threading.Tasks;
 using Shrooms.Contracts.Constants;
 using Shrooms.Contracts.DAL;
 using Shrooms.Contracts.DataTransferObjects;
+using Shrooms.Contracts.Enums;
 using Shrooms.Contracts.Exceptions;
 using Shrooms.Contracts.Infrastructure;
 using Shrooms.DataLayer.EntityModels.Models;
@@ -282,7 +283,53 @@ namespace Shrooms.Premium.Domain.Services.ServiceRequests
                 .ToArrayAsync(cancellationToken);
         }
 
+        public async Task<bool> CanDecideAsCoachAsync(int requestId, UserAndOrganizationDto userAndOrganizationDto, CancellationToken cancellationToken = default)
+        {
+            return await DecidableBy(userAndOrganizationDto).AnyAsync(x => x.Id == requestId, cancellationToken);
+        }
+
+        public async Task SetCoachDecisionAsync(int requestId, ServiceRequestCoachDecision? decision, UserAndOrganizationDto userAndOrganizationDto)
+        {
+            var serviceRequest = await _serviceRequestsDbSet
+                .Include(x => x.Status)
+                .FirstOrDefaultAsync(x => x.Id == requestId && x.OrganizationId == userAndOrganizationDto.OrganizationId);
+
+            if (serviceRequest == null)
+            {
+                throw new ValidationException(ErrorCodes.ContentDoesNotExist, "Service request does not exist");
+            }
+
+            if (!await IsRequesterCoachAsync(requestId, userAndOrganizationDto.UserId))
+            {
+                throw new UnauthorizedAccessException();
+            }
+
+            if (!PendingServiceRequestStatuses.Contains(serviceRequest.Status.Title))
+            {
+                throw new ValidationException(PremiumErrorCodes.ServiceRequestIsClosed, "Service request is no longer pending");
+            }
+
+            serviceRequest.CoachDecision = decision;
+            serviceRequest.CoachDecisionById = decision == null ? null : userAndOrganizationDto.UserId;
+            serviceRequest.CoachDecisionAt = decision == null ? null : DateTime.UtcNow;
+
+            await _uow.SaveChangesAsync(false);
+
+            if (decision == null)
+            {
+                return;
+            }
+
+            var coachId = userAndOrganizationDto.UserId;
+            _asyncRunner.Run<IServiceRequestNotificationService>(async notifier => await notifier.NotifyAboutCoachDecisionAsync(requestId, decision.Value, coachId), _uow.ConnectionName);
+        }
+
         private IQueryable<ServiceRequest> NeedingApprovalBy(UserAndOrganizationDto coach)
+        {
+            return DecidableBy(coach).Where(x => x.CoachDecision == null);
+        }
+
+        private IQueryable<ServiceRequest> DecidableBy(UserAndOrganizationDto coach)
         {
             var coachId = coach.UserId;
 
@@ -291,8 +338,7 @@ namespace Shrooms.Premium.Domain.Services.ServiceRequests
                 x.CategoryName == ServiceRequestCategoryAdditionalHardware &&
                 x.Employee.ManagerId == coachId &&
                 !x.Employee.IsDeleted &&
-                PendingServiceRequestStatuses.Contains(x.Status.Title) &&
-                !_serviceRequestCommentsDbSet.Any(comment => comment.ServiceRequestId == x.Id && comment.EmployeeId == coachId));
+                PendingServiceRequestStatuses.Contains(x.Status.Title));
         }
 
         public async Task<IEnumerable<ServiceRequestCategoryDto>> GetCategoriesAsync(CancellationToken cancellationToken = default)

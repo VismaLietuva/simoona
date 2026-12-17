@@ -1,3 +1,4 @@
+using System;
 using Mapster;
 using Shrooms.DataLayer.EntityModels.Models;
 using Shrooms.DataLayer.EntityModels.Models.Kudos;
@@ -38,7 +39,10 @@ namespace Shrooms.Premium.Presentation.ModelMappings.Profiles
         private static void CreateViewModelMappings(TypeAdapterConfig config)
         {
             config.NewConfig<ServiceRequest, ServiceRequestViewModel>()
-                .Map(dest => dest.KudosShopItem, src => src.KudosShopItemId.HasValue ? src.KudosShopItem : null);
+                .Map(dest => dest.KudosShopItem, src => src.KudosShopItemId.HasValue ? src.KudosShopItem : null)
+                .Map(dest => dest.CoachDecision, src => src.CoachDecision.HasValue ? src.CoachDecision.Value.ToString() : null)
+                .Map(dest => dest.CoachDecisionBy, src => src.CoachDecisionBy != null ? src.CoachDecisionBy.FirstName + " " + src.CoachDecisionBy.LastName : null)
+                .Map(dest => dest.CoachDecisionAt, src => src.CoachDecisionAt.HasValue ? DateTime.SpecifyKind(src.CoachDecisionAt.Value, DateTimeKind.Utc) : (DateTime?)null);
             config.NewConfig<ApplicationUser, ServiceRequestEmployeeViewModel>();
             config.NewConfig<KudosShopItem, KudosShopItemViewModel>();
             config.NewConfig<ServiceRequestPostViewModel, ServiceRequest>().TwoWays();

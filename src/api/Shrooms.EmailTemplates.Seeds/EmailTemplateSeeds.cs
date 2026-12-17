@@ -123,6 +123,9 @@ namespace Shrooms.EmailTemplates.Seeds
                 new(EmailPremiumTemplateCacheKeys.ServiceRequestUpdate, new ServiceRequestUpdateEmailTemplateViewModel(
                     SettingsUrl, "Broken monitor at desk 14", "Rasa Petraitiene", "Done",
                     "https://simoona.example.com/service-requests/1")),
+                new(EmailPremiumTemplateCacheKeys.ServiceRequestCoachDecision, new ServiceRequestCoachDecisionEmailTemplateViewModel(
+                    SettingsUrl, "Second monitor", "Rasa Petraitiene", "Tomas Kazlauskas", "approved",
+                    "https://simoona.example.com/service-requests/1")),
                 new(EmailPremiumTemplateCacheKeys.StartedLottery, new StartedLotteryEmailTemplateViewModel(
                     new LotteryStartedEmailDto
                     {

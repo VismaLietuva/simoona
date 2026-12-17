@@ -7,6 +7,7 @@ using NUnit.Framework;
 using Shrooms.Contracts.Constants;
 using Shrooms.Contracts.DAL;
 using Shrooms.Contracts.DataTransferObjects;
+using Shrooms.Contracts.Enums;
 using Shrooms.Contracts.Infrastructure;
 using Shrooms.Contracts.Infrastructure.Email;
 using Shrooms.DataLayer.EntityModels.Models;
@@ -95,6 +96,46 @@ namespace Shrooms.Premium.Tests.DomainService
                 ? new[] { "coach@example.com", "assignee@example.com" }
                 : new[] { "assignee@example.com" };
             await mailingService.Received(1).SendEmailAsync(Arg.Is<EmailDto>(email => email.Receivers.SequenceEqual(expected)));
+        }
+
+        [Test]
+        public async Task NotifyAboutCoachDecisionAsync_EmailsTheRequesterAndAssigneesButNotTheCoach()
+        {
+            var category = new List<ServiceRequestCategory> { new ServiceRequestCategory { Name = BusinessLayerConstants.AdditionalHardwareServiceCategory } };
+            var uow = Substitute.For<IUnitOfWork2>();
+            uow.MockDbSetForAsync(new List<Organization> { new Organization { Id = OrganizationId, ShortName = OrganizationShortName, Name = "Org" } });
+            uow.MockDbSetForAsync(new List<ApplicationUser>
+            {
+                new ApplicationUser { Id = "requester", Email = "requester@example.com", FirstName = "Tomas", LastName = "Kazlauskas", ManagerId = "coach", ServiceRequestCategoriesAssigned = new List<ServiceRequestCategory>() },
+                new ApplicationUser { Id = "coach", Email = "coach@example.com", FirstName = "Rasa", LastName = "Petraitiene", ServiceRequestCategoriesAssigned = category },
+                new ApplicationUser { Id = "assignee", Email = "assignee@example.com", ServiceRequestCategoriesAssigned = category },
+                new ApplicationUser { Id = "colleague", Email = "colleague@example.com", ServiceRequestCategoriesAssigned = new List<ServiceRequestCategory>() }
+            });
+            uow.MockDbSetForAsync(new List<ApplicationRole>());
+            uow.MockDbSetForAsync(new List<IdentityUserRole<string>>());
+            uow.MockDbSetForAsync(new List<ServiceRequestStatus>());
+            uow.MockDbSetForAsync(new List<ServiceRequest> { new ServiceRequest { Id = 7, OrganizationId = OrganizationId, EmployeeId = "requester", Title = "Second monitor", CategoryName = BusinessLayerConstants.AdditionalHardwareServiceCategory } });
+            var mailingService = Substitute.For<IMailingService>();
+            var mailTemplate = Substitute.For<IMailTemplate>();
+            var sut = new ServiceRequestNotificationService(
+                uow,
+                mailingService,
+                mailTemplate,
+                Substitute.For<IApplicationSettings>(),
+                Substitute.For<IEmailMarkdownRenderer>());
+
+            await sut.NotifyAboutCoachDecisionAsync(7, ServiceRequestCoachDecision.Rejected, "coach");
+
+            await mailingService.Received(1).SendEmailAsync(Arg.Is<EmailDto>(email =>
+                email.Receivers.SequenceEqual(new[] { "requester@example.com", "assignee@example.com" }) &&
+                email.Subject == "Rasa Petraitiene has rejected Tomas Kazlauskas's request"));
+            await mailTemplate.Received(1).GenerateAsync(
+                Arg.Is<ServiceRequestCoachDecisionEmailTemplateViewModel>(model =>
+                    model.FullName == "Rasa Petraitiene" &&
+                    model.RequesterFullName == "Tomas Kazlauskas" &&
+                    model.Decision == "rejected" &&
+                    model.ServiceRequestTitle == "Second monitor"),
+                EmailPremiumTemplateCacheKeys.ServiceRequestCoachDecision);
         }
     }
 }

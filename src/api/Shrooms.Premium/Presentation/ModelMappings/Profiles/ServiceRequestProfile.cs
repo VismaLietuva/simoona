@@ -1,3 +1,4 @@
+using System;
 using AutoMapper;
 using Shrooms.DataLayer.EntityModels.Models;
 using Shrooms.DataLayer.EntityModels.Models.Kudos;
@@ -37,7 +38,11 @@ namespace Shrooms.Premium.Presentation.ModelMappings.Profiles
         {
             CreateMap<ServiceRequest, ServiceRequestViewModel>(MemberList.None)
                 .ForMember(dest => dest.KudosShopItem,
-                    opt => opt.MapFrom(src => src.KudosShopItemId.HasValue ? src.KudosShopItem : null));
+                    opt => opt.MapFrom(src => src.KudosShopItemId.HasValue ? src.KudosShopItem : null))
+                .ForMember(dest => dest.CoachDecisionBy,
+                    opt => opt.MapFrom(src => src.CoachDecisionBy != null ? src.CoachDecisionBy.FirstName + " " + src.CoachDecisionBy.LastName : null))
+                .ForMember(dest => dest.CoachDecisionAt,
+                    opt => opt.MapFrom(src => src.CoachDecisionAt.HasValue ? DateTime.SpecifyKind(src.CoachDecisionAt.Value, DateTimeKind.Utc) : (DateTime?)null));
             CreateMap<ApplicationUser, ServiceRequestEmployeeViewModel>(MemberList.None);
             CreateMap<KudosShopItem, KudosShopItemViewModel>(MemberList.None);
             CreateMap<ServiceRequestPostViewModel, ServiceRequest>(MemberList.None).ReverseMap();

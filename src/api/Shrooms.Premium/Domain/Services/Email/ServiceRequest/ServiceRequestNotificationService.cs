@@ -5,6 +5,7 @@ using System.Threading.Tasks;
 using Shrooms.Contracts.Constants;
 using Shrooms.Contracts.DAL;
 using Shrooms.Contracts.DataTransferObjects;
+using Shrooms.Contracts.Enums;
 using Shrooms.Contracts.Infrastructure;
 using Shrooms.Contracts.Infrastructure.Email;
 using Shrooms.DataLayer.EntityModels.Models;
@@ -133,6 +134,35 @@ namespace Shrooms.Premium.Domain.Services.Email.ServiceRequest
                 Resources.Common.ServiceRequestAdminChangedStatusSubject,
                 emailTemplateViewModel,
                 EmailPremiumTemplateCacheKeys.ServiceRequestUpdate);
+        }
+
+        public async Task NotifyAboutCoachDecisionAsync(int serviceRequestId, ServiceRequestCoachDecision decision, string coachId)
+        {
+            var serviceRequest = await _serviceRequestDbSet.SingleAsync(s => s.Id == serviceRequestId);
+            var organizationName = await GetOrganizationNameAsync(serviceRequest.OrganizationId);
+            var emails = await _usersDbSet
+                .Where(x => x.Id == serviceRequest.EmployeeId ||
+                            x.ServiceRequestCategoriesAssigned.Any(y => y.Name == serviceRequest.CategoryName))
+                .Where(x => x.Id != coachId)
+                .Select(x => x.Email)
+                .ToListAsync();
+
+            var coachName = await GetUserFullNameAsync(coachId);
+            var requesterName = await GetUserFullNameAsync(serviceRequest.EmployeeId);
+            var decisionText = decision.ToString().ToLowerInvariant();
+            var emailTemplateViewModel = new ServiceRequestCoachDecisionEmailTemplateViewModel(
+                GetNotificationSettingsUrl(organizationName),
+                serviceRequest.Title,
+                coachName,
+                requesterName,
+                decisionText,
+                _appSettings.ServiceRequestUrl(organizationName, serviceRequest.Id));
+
+            await SendMultipleEmailsAsync(
+                emails,
+                $"{coachName} has {decisionText} {requesterName}'s request",
+                emailTemplateViewModel,
+                EmailPremiumTemplateCacheKeys.ServiceRequestCoachDecision);
         }
 
         private async Task<string> GetUserFullNameAsync(string userId)

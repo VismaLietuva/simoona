@@ -98,8 +98,48 @@ namespace Shrooms.Premium.Presentation.Api.Controllers
             var viewModel = _mapper.Map<ServiceRequest, ServiceRequestViewModel>(model);
             viewModel.IsCloseable = access == RequestAccess.Assignee;
             viewModel.NeedsMyApproval = (await _serviceRequestService.GetIdsNeedingMyApprovalAsync(new[] { id }, GetUserAndOrganization(), cancellationToken)).Contains(id);
+            viewModel.CanDecideAsCoach = await _serviceRequestService.CanDecideAsCoachAsync(id, GetUserAndOrganization(), cancellationToken);
 
             return Ok(viewModel);
+        }
+
+        [HttpPut]
+        [PermissionAuthorize(BasicPermissions.ServiceRequest)]
+        [ProducesResponseType(StatusCodes.Status200OK)]
+        [ProducesResponseType(StatusCodes.Status400BadRequest)]
+        [ProducesResponseType(StatusCodes.Status403Forbidden)]
+        [ProducesResponseType(StatusCodes.Status404NotFound)]
+        public async Task<IActionResult> CoachDecision([FromBody] ServiceRequestCoachDecisionViewModel model)
+        {
+            if (!ModelState.IsValid)
+            {
+                return BadRequest(ModelState);
+            }
+
+            var request = await _serviceRequestRepository
+                .Get(r => r.Id == model.ServiceRequestId)
+                .Select(r => new { r.EmployeeId, r.CategoryName })
+                .FirstOrDefaultAsync();
+
+            if (request == null || await GetAccessAsync(model.ServiceRequestId, request.EmployeeId, request.CategoryName, CancellationToken.None) == RequestAccess.None)
+            {
+                return NotFound();
+            }
+
+            try
+            {
+                await _serviceRequestService.SetCoachDecisionAsync(model.ServiceRequestId, model.Decision, GetUserAndOrganization());
+            }
+            catch (ValidationException e)
+            {
+                return BadRequestWithError(e);
+            }
+            catch (UnauthorizedAccessException)
+            {
+                return Forbidden();
+            }
+
+            return Ok();
         }
 
         [HttpGet]
@@ -216,14 +256,10 @@ namespace Shrooms.Premium.Presentation.Api.Controllers
         // not exist.
         private static string IncludableOnly(string includeProperties)
         {
-            if (string.IsNullOrWhiteSpace(includeProperties))
-            {
-                return string.Empty;
-            }
-
-            var includable = includeProperties
+            var includable = (includeProperties ?? string.Empty)
                 .Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
-                .Where(path => IncludableNavigations.Contains(path, StringComparer.OrdinalIgnoreCase));
+                .Where(path => IncludableNavigations.Contains(path, StringComparer.OrdinalIgnoreCase))
+                .Append(nameof(ServiceRequest.CoachDecisionBy));
 
             return string.Join(", ", includable);
         }

@@ -16,9 +16,12 @@ using NUnit.Framework.Legacy;
 using Shrooms.Contracts.Constants;
 using Shrooms.Contracts.DAL;
 using Shrooms.Contracts.DataTransferObjects;
+using Shrooms.Contracts.Enums;
+using Shrooms.Contracts.Exceptions;
 using Shrooms.DataLayer.EntityModels.Models;
 using Shrooms.DataLayer.EntityModels.Models.Kudos;
 using Shrooms.Domain.Services.Permissions;
+using Shrooms.Premium.Constants;
 using Shrooms.Premium.DataTransferObjects.Models.ServiceRequest;
 using Shrooms.Premium.Domain.Services.KudosShop;
 using Shrooms.Premium.Domain.Services.ServiceRequests;
@@ -315,6 +318,119 @@ namespace Shrooms.Premium.Tests.Controllers.WebApi
                 .GetIdsNeedingMyApprovalAsync(Arg.Is<IEnumerable<int>>(ids => ids.OrderBy(id => id).SequenceEqual(new[] { 1, 2 })), Arg.Any<UserAndOrganizationDto>(), Arg.Any<CancellationToken>());
         }
 
+        [Test]
+        public async Task Get_CoachHasDecided_ResponseCarriesTheDecisionWhoAndWhenInUtc()
+        {
+            _requests[0].CoachDecision = ServiceRequestCoachDecision.Rejected;
+            _requests[0].CoachDecisionBy = new ApplicationUser { FirstName = "Rasa", LastName = "Petraitiene" };
+            _requests[0].CoachDecisionAt = new DateTime(2026, 12, 17, 9, 30, 0, DateTimeKind.Unspecified);
+
+            var json = JsonConvert.SerializeObject(((OkObjectResult)await _sut.Get(1)).Value, ApiJsonSettings.Create());
+
+            StringAssert.Contains("\"coachDecision\":\"Rejected\"", json);
+            StringAssert.Contains("\"coachDecisionBy\":\"Rasa Petraitiene\"", json);
+            StringAssert.Contains("\"coachDecisionAt\":\"2026-12-17T09:30:00Z\"", json);
+        }
+
+        [Test]
+        public async Task GetPagedFiltered_NobodyHasDecided_RowsCarryNullDecisions()
+        {
+            var row = ToApiJson(await _sut.GetPagedFiltered())["pagedList"].First();
+
+            ClassicAssert.AreEqual(JTokenType.Null, row["coachDecision"].Type);
+            ClassicAssert.AreEqual(JTokenType.Null, row["coachDecisionBy"].Type);
+            ClassicAssert.AreEqual(JTokenType.Null, row["coachDecisionAt"].Type);
+        }
+
+        [TestCase(true)]
+        [TestCase(false)]
+        public async Task Get_CanDecideAsCoach_IsWhatTheServiceSays(bool canDecide)
+        {
+            using var source = new CancellationTokenSource();
+            _serviceRequestService
+                .CanDecideAsCoachAsync(1, Arg.Is<UserAndOrganizationDto>(u => u.UserId == CurrentUserId), source.Token)
+                .Returns(canDecide);
+
+            var json = ToApiJson(((OkObjectResult)await _sut.Get(1, cancellationToken: source.Token)).Value);
+
+            ClassicAssert.AreEqual(canDecide, (bool)json["canDecideAsCoach"]);
+        }
+
+        [Test]
+        public async Task CoachDecision_CallerMaySeeTheRequest_HandsTheDecisionToTheService()
+        {
+            SignInAs(Caller.Coach);
+
+            var result = await _sut.CoachDecision(new ServiceRequestCoachDecisionViewModel { ServiceRequestId = 1, Decision = ServiceRequestCoachDecision.Approved });
+
+            ClassicAssert.IsInstanceOf<OkResult>(result);
+            await _serviceRequestService.Received(1).SetCoachDecisionAsync(1, ServiceRequestCoachDecision.Approved, Arg.Is<UserAndOrganizationDto>(u => u.UserId == CurrentUserId));
+        }
+
+        [TestCase(Caller.Stranger, 1)]
+        [TestCase(Caller.CoachOfAnotherCategory, 1)]
+        [TestCase(Caller.NotTheCoach, 1)]
+        [TestCase(Caller.Admin, 99)]
+        public async Task CoachDecision_CallerMayNotSeeTheRequest_AnswersNotFound(Caller caller, int requestId)
+        {
+            SignInAs(caller);
+
+            var result = await _sut.CoachDecision(new ServiceRequestCoachDecisionViewModel { ServiceRequestId = requestId, Decision = ServiceRequestCoachDecision.Approved });
+
+            ClassicAssert.IsInstanceOf<NotFoundResult>(result);
+            await _serviceRequestService.DidNotReceiveWithAnyArgs().SetCoachDecisionAsync(default, default, default);
+        }
+
+        [TestCase(Caller.Admin)]
+        [TestCase(Caller.Assignee)]
+        [TestCase(Caller.Owner)]
+        public async Task CoachDecision_CallerSeesTheRequestButIsNotTheCoach_AnswersForbidden(Caller caller)
+        {
+            SignInAs(caller);
+            _serviceRequestService
+                .SetCoachDecisionAsync(Arg.Any<int>(), Arg.Any<ServiceRequestCoachDecision?>(), Arg.Any<UserAndOrganizationDto>())
+                .Returns(Task.FromException(new UnauthorizedAccessException()));
+
+            var result = await _sut.CoachDecision(new ServiceRequestCoachDecisionViewModel { ServiceRequestId = 1, Decision = ServiceRequestCoachDecision.Approved });
+
+            ClassicAssert.AreEqual(403, ((StatusCodeResult)result).StatusCode);
+        }
+
+        [Test]
+        public async Task CoachDecision_RequestIsNoLongerPending_AnswersBadRequest()
+        {
+            SignInAs(Caller.Coach);
+            _serviceRequestService
+                .SetCoachDecisionAsync(Arg.Any<int>(), Arg.Any<ServiceRequestCoachDecision?>(), Arg.Any<UserAndOrganizationDto>())
+                .Returns(Task.FromException(new ValidationException(PremiumErrorCodes.ServiceRequestIsClosed, "Service request is no longer pending")));
+
+            var result = await _sut.CoachDecision(new ServiceRequestCoachDecisionViewModel { ServiceRequestId = 1, Decision = null });
+
+            ClassicAssert.IsInstanceOf<BadRequestObjectResult>(result);
+        }
+
+        [TestCase("\"Approved\"", ServiceRequestCoachDecision.Approved)]
+        [TestCase("\"Rejected\"", ServiceRequestCoachDecision.Rejected)]
+        [TestCase("null", null)]
+        public void CoachDecisionBody_ContractValues_Deserialize(string decision, ServiceRequestCoachDecision? expected)
+        {
+            var body = JsonConvert.DeserializeObject<ServiceRequestCoachDecisionViewModel>(
+                $"{{ \"serviceRequestId\": 5, \"decision\": {decision} }}",
+                ApiJsonSettings.Create());
+
+            ClassicAssert.AreEqual(5, body.ServiceRequestId);
+            ClassicAssert.AreEqual(expected, body.Decision);
+        }
+
+        [Test]
+        public void CoachDecisionBody_UndefinedDecision_FailsValidation()
+        {
+            var body = new ServiceRequestCoachDecisionViewModel { ServiceRequestId = 5, Decision = (ServiceRequestCoachDecision)5 };
+
+            ClassicAssert.IsFalse(System.ComponentModel.DataAnnotations.Validator.TryValidateObject(
+                body, new System.ComponentModel.DataAnnotations.ValidationContext(body), null, true));
+        }
+
         // The responses below are serialized with the API's own settings, so they
         // hold what a client gets. The requester used to be the ApplicationUser
         // entity itself, which put every requester's password hash and security
@@ -383,10 +499,10 @@ namespace Shrooms.Premium.Tests.Controllers.WebApi
         // The include list is the client's, and the repository loads any path on
         // the entity. Only what the response shows may be loaded; a nested user
         // graph would pull a manager's whole team or everyone in a room.
-        [TestCase("Priority, Status, Employee, KudosShopItem", "Priority, Status, Employee, KudosShopItem")]
-        [TestCase("Employee.Manager.ManagedUsers, Employee.JobPosition.Users, Employee.Room.ApplicationUsers", "")]
-        [TestCase("Employee, Employee.Organization, KudosShopItem.Organization", "Employee")]
-        [TestCase(null, "")]
+        [TestCase("Priority, Status, Employee, KudosShopItem", "Priority, Status, Employee, KudosShopItem, CoachDecisionBy")]
+        [TestCase("Employee.Manager.ManagedUsers, Employee.JobPosition.Users, Employee.Room.ApplicationUsers", "CoachDecisionBy")]
+        [TestCase("Employee, Employee.Organization, KudosShopItem.Organization", "Employee, CoachDecisionBy")]
+        [TestCase(null, "CoachDecisionBy")]
         public async Task GetPagedFiltered_ClientChoosesIncludes_LoadsOnlyWhatTheResponseShows(string requested, string loaded)
         {
             await _sut.GetPagedFiltered(requested);
@@ -401,7 +517,7 @@ namespace Shrooms.Premium.Tests.Controllers.WebApi
         {
             await _sut.Get(1, "Priority, Status, Employee, ServiceRequestCategory, Employee.Manager.ManagedUsers");
 
-            ClassicAssert.AreEqual("Priority, Status, Employee", _loadedIncludes);
+            ClassicAssert.AreEqual("Priority, Status, Employee, CoachDecisionBy", _loadedIncludes);
         }
 
         // Opening a request by id follows the list's rule: admins see every request,
