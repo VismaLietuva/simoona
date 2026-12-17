@@ -46,5 +46,9 @@ namespace Shrooms.Premium.DataTransferObjects.Models.Events
         public int VirtuallyGoingCount { get; set; }
         public int MaybeGoingCount { get; set; }
         public int NotGoingCount { get; set; }
+
+        /// <summary>Null unless the host called the event off.</summary>
+        public DateTime? CancelledAt { get; set; }
+        public string CancellationReason { get; set; }
     }
 }

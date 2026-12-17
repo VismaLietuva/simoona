@@ -15,6 +15,8 @@ namespace Shrooms.Premium.Domain.Services.Email.Event
     {
         Task NotifyRemovedEventParticipantsAsync(string eventName, Guid eventId, int orgId, IEnumerable<string> users);
 
+        Task NotifyEventCancelledAsync(string eventName, Guid eventId, string reason, int orgId, IEnumerable<string> users);
+
         Task RemindUsersToJoinEventAsync(IEnumerable<EventTypeDto> eventType, IEnumerable<string> users, int orgId);
 
         Task NotifyManagerAboutEventAsync(UserEventAttendStatusChangeEmailDto userAttendStatusDto, bool isJoiningEvent);

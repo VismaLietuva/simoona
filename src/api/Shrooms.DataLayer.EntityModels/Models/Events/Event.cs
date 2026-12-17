@@ -67,6 +67,13 @@ namespace Shrooms.DataLayer.EntityModels.Models.Events
         public bool IsShownInUpcomingEventsWidget { get; set; }
         public bool IsDeleted { get; set; }
 
+        // Set once, when the host calls the event off; a cancelled event is never reopened.
+        // The event stays visible with its participants, unlike a deleted one. Each occurrence
+        // of a recurring event is its own row, so this cancels only that occurrence.
+        public DateTime? CancelledAt { get; set; }
+
+        public string CancellationReason { get; set; }
+
         [Required]
         public string Offices { get; set; }
 

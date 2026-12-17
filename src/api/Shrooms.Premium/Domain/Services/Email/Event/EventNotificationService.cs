@@ -65,6 +65,22 @@ namespace Shrooms.Premium.Domain.Services.Email.Event
                 EmailPremiumTemplateCacheKeys.EventParticipantExpelled);
         }
 
+        public async Task NotifyEventCancelledAsync(string eventName, Guid eventId, string reason, int orgId, IEnumerable<string> users)
+        {
+            var organization = await _organizationService.GetOrganizationByIdAsync(orgId);
+            var emails = await _usersDbSet
+                .Where(u => users.Contains(u.Id))
+                .Select(u => u.Email)
+                .ToListAsync();
+            var eventUrl = _appSettings.EventUrl(organization.ShortName, eventId.ToString());
+            var emailTemplateViewModel = new EventCancelledEmailTemplateViewModel(GetNotificationSettingsUrl(organization), eventName, eventUrl, reason);
+
+            await SendMultipleEmailsAsync(emails,
+                CreateSubject(Resources.Models.Events.Events.EventCancelledEmailSubject, eventName),
+                emailTemplateViewModel,
+                EmailPremiumTemplateCacheKeys.EventCancelled);
+        }
+
         public async Task RemindUsersAboutDeadlineDateOfJoinedEventsAsync(IEnumerable<EventReminderDeadlineEmailDto> deadlineEmailDtos, Organization organization)
         {
             var userNotificationSettingsUrl = GetNotificationSettingsUrl(organization);

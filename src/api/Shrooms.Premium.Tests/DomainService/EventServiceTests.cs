@@ -81,7 +81,9 @@ namespace Shrooms.Premium.Tests.DomainService
                 _officeMapService,
                 _systemClock,
                 eventQuestionWriter,
-                Substitute.For<IEventCalendarSyncScheduler>());
+                Substitute.For<IEventCalendarSyncScheduler>(),
+                Substitute.For<IAsyncRunner>(),
+                Substitute.For<IEventCancellationWriter>());
         }
 
         [TestCase(1)]

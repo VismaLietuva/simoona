@@ -199,6 +199,7 @@ namespace Shrooms.Premium.Domain.Services.Events.Utilities
             return await _eventsDbSet
                 .AnyAsync(x => x.StartDate >= startOfWeek && x.StartDate < endOfWeek &&
                           eventTypeIds.Contains(x.EventType.Id) &&
+                          x.CancelledAt == null &&
                           x.RegistrationDeadline > now);
         }
 

@@ -38,5 +38,7 @@ namespace Shrooms.Premium.DataTransferObjects.Models.Events
         public AttendingStatus ParticipatingStatus { get; set; }
 
         public int MaxChoices { get; set; }
+
+        public bool IsCancelled { get; set; }
     }
 }
