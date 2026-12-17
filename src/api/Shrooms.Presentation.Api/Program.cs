@@ -17,6 +17,7 @@ using Shrooms.Infrastructure.FireAndForget;
 using Shrooms.IoC;
 using Shrooms.Presentation.Api.BackgroundWorkers;
 using Shrooms.Domain.Services.Wall.Posts.ScheduledPosts;
+using Shrooms.Premium.Domain.Services.Events.Calendar.Sync;
 using Shrooms.Presentation.Api.Endpoints;
 using Shrooms.Presentation.Api.Middlewares;
 using Shrooms.Presentation.Common.Filters;
@@ -359,6 +360,7 @@ builder.Services.AddApplicationInsightsTelemetry();
 builder.Services.AddShrooms();
 builder.Services.AddTransient<PostNotifier>();
 builder.Services.AddTransient<IScheduledPostPublisher, ScheduledPostPublisher>();
+builder.Services.AddTransient<IEventCalendarSyncJob, EventCalendarSyncJob>();
 builder.Services.AddTransient<TimeRegistrationReminderWorker>();
 builder.Services.AddTransient<CommentNotifier>();
 
@@ -431,6 +433,10 @@ using (var scope = app.Services.CreateScope())
             .ConfigureWarnings(w => w.Ignore(RelationalEventId.PendingModelChangesWarning))
             .Options;
         using var db = new ShroomsDbContext(options);
+
+        // A migration that builds an index on a large table can take longer than the 30 s default,
+        // and a timeout here stops the API from starting.
+        db.Database.SetCommandTimeout(TimeSpan.FromMinutes(10));
         db.Database.Migrate();
     }
 }

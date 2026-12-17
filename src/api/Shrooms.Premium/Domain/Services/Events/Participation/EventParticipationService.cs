@@ -22,6 +22,7 @@ using Shrooms.Premium.DataTransferObjects.Models.Events;
 using Shrooms.Premium.Domain.DomainServiceValidators.Events;
 using Shrooms.Premium.Domain.Services.Email.Event;
 using Shrooms.Premium.Domain.Services.Events.Calendar;
+using Shrooms.Premium.Domain.Services.Events.Calendar.Sync;
 using ISystemClock = Shrooms.Contracts.Infrastructure.ISystemClock;
 
 namespace Shrooms.Premium.Domain.Services.Events.Participation
@@ -45,6 +46,7 @@ namespace Shrooms.Premium.Domain.Services.Events.Participation
         private readonly IWallService _wallService;
         private readonly IAsyncRunner _asyncRunner;
         private readonly IEventAnswerValidator _eventAnswerValidator;
+        private readonly IEventCalendarSyncScheduler _calendarSync;
 
         public EventParticipationService(IUnitOfWork2 uow,
             ISystemClock systemClock,
@@ -53,7 +55,8 @@ namespace Shrooms.Premium.Domain.Services.Events.Participation
             IEventValidationService eventValidationService,
             IWallService wallService,
             IAsyncRunner asyncRunner,
-            IEventAnswerValidator eventAnswerValidator)
+            IEventAnswerValidator eventAnswerValidator,
+            IEventCalendarSyncScheduler calendarSync)
         {
             _uow = uow;
             _eventsDbSet = _uow.GetDbSet<Event>();
@@ -67,6 +70,7 @@ namespace Shrooms.Premium.Domain.Services.Events.Participation
             _wallService = wallService;
             _asyncRunner = asyncRunner;
             _eventAnswerValidator = eventAnswerValidator;
+            _calendarSync = calendarSync;
         }
 
         public async Task ResetVirtualAttendeesAsync(Event @event, UserAndOrganizationDto userOrg) =>
@@ -99,7 +103,7 @@ namespace Shrooms.Premium.Domain.Services.Events.Participation
                 await AddAllChangeStatusParticipantsAsync(joinDto, eventDto);
                 await _uow.SaveChangesAsync(false);
 
-                NotifyJoinedUsers(joinDto, eventDto, firstTimeParticipants);
+                await NotifyJoinedUsersAsync(joinDto, eventDto, firstTimeParticipants);
             }
             finally
             {
@@ -107,9 +111,14 @@ namespace Shrooms.Premium.Domain.Services.Events.Participation
             }
         }
 
-        private void NotifyJoinedUsers(EventJoinDto joinDto, EventJoinValidationDto eventDto, List<EventParticipantFirstTimeJoinDto> firstTimeParticipants)
+        private async Task NotifyJoinedUsersAsync(EventJoinDto joinDto, EventJoinValidationDto eventDto, List<EventParticipantFirstTimeJoinDto> firstTimeParticipants)
         {
-            SendEventInvitations(joinDto, eventDto);
+            // An organization with a calendar account gets the people on one shared calendar
+            // entry; the others keep the .ics email.
+            if (!await _calendarSync.RequestSyncAsync(eventDto.Id, joinDto.OrganizationId))
+            {
+                SendEventInvitations(joinDto, eventDto);
+            }
 
             if (eventDto.SendEmailToManager)
             {
@@ -152,6 +161,8 @@ namespace Shrooms.Premium.Domain.Services.Events.Participation
             await AddParticipantWithStatusAsync(updateAttendStatusDto.UserId, updateAttendStatusDto.AttendStatus, updateAttendStatusDto.AttendComment, @event, chosenOptionsToSave);
 
             await _uow.SaveChangesAsync(false);
+
+            await _calendarSync.RequestSyncAsync(@event.Id, updateAttendStatusDto.OrganizationId);
         }
 
         public async Task DeleteByEventAsync(Guid eventId, string userId)
@@ -599,6 +610,8 @@ namespace Shrooms.Premium.Domain.Services.Events.Participation
             _eventParticipantsDbSet.Remove(participant);
 
             await _uow.SaveChangesAsync(false);
+
+            await _calendarSync.RequestSyncAsync(@event.Id, userOrg.OrganizationId);
         }
 
         private async Task RemoveParticipantsAsync(Event @event, UserAndOrganizationDto userOrg, AttendingStatus? status)
@@ -609,6 +622,8 @@ namespace Shrooms.Premium.Domain.Services.Events.Participation
             await RemoveParticipantsFromEventWallAsync(@event, userOrg, filteredParticipants);
             _eventParticipantsDbSet.RemoveRange(filteredParticipants);
             await _uow.SaveChangesAsync(false);
+
+            await _calendarSync.RequestSyncAsync(@event.Id, userOrg.OrganizationId);
 
             NotifyRemovedParticipants(@event, userOrg, filteredParticipantIds);
         }

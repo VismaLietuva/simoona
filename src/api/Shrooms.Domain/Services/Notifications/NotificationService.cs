@@ -141,71 +141,73 @@ namespace Shrooms.Domain.Services.Notifications
             var since = _systemClock.UtcNow.AddDays(-BusinessLayerConstants.NotificationHistoryDays);
 
             var query = _notificationUserDbSet
-                .Include(x => x.Notification)
+                .AsNoTracking()
                 .Where(w => w.UserId == userOrg.UserId);
 
             query = includeRead
                 ? query.Where(w => w.Notification.Created >= since || !w.IsAlreadySeen)
                 : query.Where(w => !w.IsAlreadySeen);
 
-            var result = await query
-                             .OrderBy(o => o.IsAlreadySeen)
-                             .ThenByDescending(o => o.Notification.Created)
-                             .Take(BusinessLayerConstants.MaxNotificationsToShow)
-                             .ToListAsync(cancellationToken);
+            // The app shell asks for this on every page render, so read only the columns the
+            // bell shows and track nothing.
+            var rows = await query
+                           .OrderBy(o => o.IsAlreadySeen)
+                           .ThenByDescending(o => o.Notification.Created)
+                           .Take(BusinessLayerConstants.MaxNotificationsToShow)
+                           .Select(o => new
+                           {
+                               o.Notification.Id,
+                               o.Notification.Title,
+                               o.Notification.Description,
+                               o.Notification.PictureId,
+                               o.Notification.Sources,
+                               o.Notification.Type,
+                               o.Notification.Created,
+                               IsRead = o.IsAlreadySeen
+                           })
+                           .ToListAsync(cancellationToken);
 
-            return result
-                .OrderByDescending(o => o.Notification.Created)
-                .Select(notificationUser =>
+            return rows
+                .OrderByDescending(o => o.Created)
+                .Select(row => new NotificationDto
                 {
-                    var notification = _mapper.Map<NotificationDto>(notificationUser.Notification);
-                    notification.IsRead = notificationUser.IsAlreadySeen;
-                    return notification;
-                });
+                    Id = row.Id,
+                    Title = row.Title,
+                    Description = row.Description,
+                    PictureId = row.PictureId,
+                    SourceIds = _mapper.Map<SourcesDto>(row.Sources),
+                    Type = row.Type,
+                    Created = row.Created,
+                    IsRead = row.IsRead
+                })
+                .ToList();
         }
 
         public async Task MarkAsReadAsync(UserAndOrganizationDto userOrg, IEnumerable<int> notificationIds)
         {
-            var notificationUsers = _notificationUserDbSet
-                .Include(i => i.Notification)
-                .Where(s => notificationIds.Contains(s.NotificationId) &&
-                            s.Notification.OrganizationId == userOrg.OrganizationId &&
-                            s.UserId == userOrg.UserId &&
-                            !s.IsAlreadySeen).ToList();
+            var ids = notificationIds?.Distinct().ToList();
 
-            if (notificationUsers.Count == 0)
+            if (ids == null || ids.Count == 0)
             {
                 return;
             }
 
-            foreach (var user in notificationUsers)
-            {
-                user.IsAlreadySeen = true;
-            }
-
-            await _uow.SaveChangesAsync();
+            // One UPDATE. Nothing is loaded, so there is nothing to save.
+            await _notificationUserDbSet
+                .Where(s => ids.Contains(s.NotificationId) &&
+                            s.Notification.OrganizationId == userOrg.OrganizationId &&
+                            s.UserId == userOrg.UserId &&
+                            !s.IsAlreadySeen)
+                .ExecuteUpdateAsync(setters => setters.SetProperty(s => s.IsAlreadySeen, true));
         }
 
         public async Task MarkAllAsReadAsync(UserAndOrganizationDto userOrg)
         {
-            var notificationUsers = await _notificationUserDbSet
-                                        .Include(i => i.Notification)
-                                        .Where(s => s.Notification.OrganizationId == userOrg.OrganizationId &&
-                                                    s.UserId == userOrg.UserId &&
-                                                    !s.IsAlreadySeen)
-                                        .ToListAsync();
-
-            if (!notificationUsers.Any())
-            {
-                return;
-            }
-
-            foreach (var notificationUser in notificationUsers)
-            {
-                notificationUser.IsAlreadySeen = true;
-            }
-
-            await _uow.SaveChangesAsync();
+            await _notificationUserDbSet
+                .Where(s => s.Notification.OrganizationId == userOrg.OrganizationId &&
+                            s.UserId == userOrg.UserId &&
+                            !s.IsAlreadySeen)
+                .ExecuteUpdateAsync(setters => setters.SetProperty(s => s.IsAlreadySeen, true));
         }
     }
 }
