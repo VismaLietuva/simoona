@@ -1,0 +1,15 @@
+@model Shrooms.Premium.DataTransferObjects.EmailTemplateViewModels.EventCancelledEmailTemplateViewModel
+@{
+    Layout = "/EmailTemplates/HeaderFooter.cshtml";
+    ViewData["Preheader"] = $"{Model.EventTitle} will not take place.";
+}
+
+<email-heading eyebrow="Events">An event was <email-em>cancelled</email-em></email-heading>
+<email-card>
+    <p style="margin:0;">"<strong>@Model.EventTitle</strong>"</p>
+    @if (!string.IsNullOrWhiteSpace(Model.Reason))
+    {
+        <p style="margin:12px 0 0;">@Model.Reason</p>
+    }
+    <email-button href="@Model.EventUrl">Open the event</email-button>
+</email-card>

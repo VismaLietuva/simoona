@@ -148,6 +148,7 @@ namespace Shrooms.Premium.Domain.Services.Events.Participation
                 .FirstOrDefaultAsync();
 
             _eventValidationService.CheckIfEventExists(@event);
+            _eventValidationService.CheckIfEventIsCancelled(@event.CancelledAt);
             _eventValidationService.CheckIfRegistrationDeadlineIsExpired(@event.RegistrationDeadline);
             _eventValidationService.CheckIfAttendStatusIsValid(updateAttendStatusDto.AttendStatus);
             _eventValidationService.CheckIfAttendOptionIsAllowed(updateAttendStatusDto.AttendStatus, @event);
@@ -276,6 +277,8 @@ namespace Shrooms.Premium.Domain.Services.Events.Participation
             var participant = await GetParticipantAsync(eventId, userOrg.OrganizationId, userOrg.UserId);
             var @event = participant.Event;
 
+            // A cancelled event keeps its answers as they stood; nobody leaves it afterwards.
+            _eventValidationService.CheckIfEventIsCancelled(participant.Event.CancelledAt);
             _eventValidationService.CheckIfRegistrationDeadlineIsExpired(participant.Event.RegistrationDeadline);
 
             if (!participant.Event.EventType.SendEmailToManager)
@@ -359,6 +362,7 @@ namespace Shrooms.Premium.Domain.Services.Events.Participation
             var legacyOptionIds = LegacyOptionIds(eventEntity.Options);
             var legacyChosenCount = chosenOptions.Count(legacyOptionIds.Contains);
 
+            _eventValidationService.CheckIfEventIsCancelled(eventEntity.CancelledAt);
             _eventValidationService.CheckIfRegistrationDeadlineIsExpired(eventEntity.RegistrationDeadline);
 
             _eventValidationService.CheckIfProvidedOptionsAreValid(chosenOptions, eventEntity.SelectedOptions);
@@ -469,6 +473,7 @@ namespace Shrooms.Premium.Domain.Services.Events.Participation
             var legacyOptionIds = LegacyOptionIds(eventDto.Options);
             var legacyChosenCount = chosenOptions.Count(legacyOptionIds.Contains);
 
+            _eventValidationService.CheckIfEventIsCancelled(eventDto.CancelledAt);
             _eventValidationService.CheckIfRegistrationDeadlineIsExpired(eventDto.RegistrationDeadline);
 
             _eventValidationService.CheckIfProvidedOptionsAreValid(chosenOptions, eventDto.SelectedOptions);
@@ -777,6 +782,7 @@ namespace Shrooms.Premium.Domain.Services.Events.Participation
                 AllowNotGoing = e.AllowNotGoing,
                 Location = e.Place,
                 RegistrationDeadline = e.RegistrationDeadline,
+                CancelledAt = e.CancelledAt,
                 ResponsibleUserId = e.ResponsibleUserId,
                 WallId = e.WallId,
                 SendEmailToManager = e.EventType.SendEmailToManager
@@ -800,6 +806,8 @@ namespace Shrooms.Premium.Domain.Services.Events.Participation
                 .Where(e =>
                     e.OrganizationId == orgId &&
                     e.Id != validationDto.Id &&
+                    // A cancelled event no longer takes up the week's single join.
+                    e.CancelledAt == null &&
                     e.StartDate >= startOfRefWeek && e.StartDate < endOfRefWeek &&
                     e.StartDate.Year == validationDto.StartDate.Year &&
                     e.EventParticipants.Any(p => p.ApplicationUserId == userId &&

@@ -156,6 +156,7 @@ namespace Shrooms.Premium.Domain.Services.Events.Calendar.Sync
                     e.Place,
                     e.StartDate,
                     e.EndDate,
+                    e.CancelledAt,
                     AttendeeEmails = e.EventParticipants
                         .Where(p => p.AttendStatus == (int)AttendingStatus.Attending || p.AttendStatus == (int)AttendingStatus.AttendingVirtually)
                         .Select(p => p.ApplicationUser.Email)
@@ -163,7 +164,9 @@ namespace Shrooms.Premium.Domain.Services.Events.Calendar.Sync
                 })
                 .FirstOrDefaultAsync();
 
-            if (@event == null)
+            // A cancelled event keeps its participants in Simoona but, like a deleted one, has no
+            // calendar entry: null makes ApplyAsync remove it and tell the attendees.
+            if (@event == null || @event.CancelledAt != null)
             {
                 return null;
             }

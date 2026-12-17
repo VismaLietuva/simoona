@@ -70,6 +70,7 @@ namespace Shrooms.Premium.Domain.Services.Events
                     e.RegistrationDeadline,
                     e.MaxParticipants,
                     e.MaxChoices,
+                    e.CancelledAt,
                     InPersonCount = e.EventParticipants.Count(p => p.AttendStatus == attending),
                     VirtualCount = e.EventParticipants.Count(p => p.AttendStatus == attendingVirtually),
                     MyStatus = e.EventParticipants
@@ -118,7 +119,8 @@ namespace Shrooms.Premium.Domain.Services.Events
                         GoingCount = row.InPersonCount + row.VirtualCount,
                         Attendees = row.Attendees,
                         // Flat options count only when the event asks for a pick, the same rule as the wizard.
-                        NeedsSignUpSteps = row.HasQuestions || (row.MaxChoices > 0 && row.HasFlatOptions)
+                        NeedsSignUpSteps = row.HasQuestions || (row.MaxChoices > 0 && row.HasFlatOptions),
+                        IsCancelled = row.CancelledAt != null
                     };
                 });
         }

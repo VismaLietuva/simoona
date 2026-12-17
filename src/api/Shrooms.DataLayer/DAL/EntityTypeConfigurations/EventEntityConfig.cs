@@ -31,6 +31,9 @@ namespace Shrooms.DataLayer.DAL.EntityTypeConfigurations
             builder.HasIndex(e => e.EndDate)
                 .HasDatabaseName("ix_end_date");
 
+            builder.Property(e => e.CancellationReason)
+                .HasMaxLength(500);
+
             builder.HasOne(e => e.Organization)
                 .WithMany()
                 .HasForeignKey(x => x.OrganizationId)

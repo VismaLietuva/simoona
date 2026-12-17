@@ -96,7 +96,10 @@ namespace Shrooms.EmailTemplates.Seeds
                     SampleDate, SampleEndDate)),
                 new(EmailPremiumTemplateCacheKeys.EventParticipantExpelled, new EventParticipantExpelledEmailTemplateViewModel(
                     SettingsUrl, "Engineering all-hands", "https://simoona.example.com/events/1")),
-                new(EmailPremiumTemplateCacheKeys.EventJoinRemind, new EventJoinRemindEmailTemplateViewModel(SettingsUrl)
+                new(EmailPremiumTemplateCacheKeys.EventCancelled, new EventCancelledEmailTemplateViewModel(
+                    SettingsUrl, "Engineering all-hands", "https://simoona.example.com/events/1",
+                    "The venue is closed for renovation.")),
+                new(EmailPremiumTemplateCacheKeys.EventJoinRemind,new EventJoinRemindEmailTemplateViewModel(SettingsUrl)
                 {
                     EventTypes = new Dictionary<string, string>
                     {

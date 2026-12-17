@@ -220,6 +220,21 @@ namespace Shrooms.Premium.Tests.DomainService.EventServices
         }
 
         [Test]
+        public async Task SyncAsync_EventCancelled_DeletesEntryAndEmailsGuests()
+        {
+            // The participant stays on the cancelled event in Simoona, so only CancelledAt
+            // separates this from an entry that should be kept.
+            ArrangeEvent(Participant("a@visma.com", AttendingStatus.Attending));
+            _events.Single().CancelledAt = Start.AddDays(-1);
+            ArrangeExisting(ExistingEntry(Attendee("a@visma.com", "accepted")));
+
+            await _sut.SyncAsync(_eventId, OrganizationId);
+
+            await _client.Received(1).DeleteAsync(CalendarId, GoogleId, "\"etag-1\"", true);
+            await AssertNoInsertOrPatchAsync();
+        }
+
+        [Test]
         public async Task SyncAsync_SomeoneJoinedWhileLastPersonLeftWasDeleting_ReadsAgainAndKeepsEntry()
         {
             ArrangeEvent(Participant("a@visma.com", AttendingStatus.NotAttending));
