@@ -1,11 +1,16 @@
 using MapsterMapper;
 using Shrooms.Contracts.Constants;
 using Shrooms.Contracts.DataTransferObjects.Models.VideoLibrary;
+using Shrooms.Contracts.DataTransferObjects.Wall.Posts;
 using Shrooms.Contracts.Exceptions;
+using Shrooms.Contracts.Infrastructure;
 using Shrooms.Contracts.ViewModels;
+using Shrooms.Contracts.ViewModels.Wall.Posts;
 using Shrooms.Domain.Exceptions.Exceptions;
 using Shrooms.Domain.Extensions;
 using Shrooms.Domain.Services.VideoLibrary;
+using Shrooms.Domain.Services.Wall.Posts;
+using Shrooms.Presentation.Api.BackgroundWorkers;
 using Shrooms.Presentation.Api.Filters;
 using Shrooms.Presentation.Common.Controllers;
 using Shrooms.Presentation.Common.Filters;
@@ -23,11 +28,15 @@ namespace Shrooms.Presentation.Api.Controllers
     {
         private readonly IMapper _mapper;
         private readonly IVideoLibraryService _videoLibraryService;
+        private readonly IPostService _postService;
+        private readonly IAsyncRunner _asyncRunner;
 
-        public VideoLibraryController(IMapper mapper, IVideoLibraryService videoLibraryService)
+        public VideoLibraryController(IMapper mapper, IVideoLibraryService videoLibraryService, IPostService postService, IAsyncRunner asyncRunner)
         {
             _mapper = mapper;
             _videoLibraryService = videoLibraryService;
+            _postService = postService;
+            _asyncRunner = asyncRunner;
         }
 
         [HttpGet]
@@ -121,6 +130,39 @@ namespace Shrooms.Presentation.Api.Controllers
             catch (UnauthorizedException)
             {
                 return StatusCode(StatusCodes.Status403Forbidden);
+            }
+            catch (ValidationException e)
+            {
+                return BadRequestWithError(e);
+            }
+        }
+
+        // Posts the video to a wall as an ordinary post that carries it, so wall followers are
+        // notified the same way as for any new post.
+        [HttpPost]
+        [Route("Share")]
+        [PermissionAuthorize(Permission = BasicPermissions.Post, AnyOf = new[] { BasicPermissions.VideoLibrary, AdministrationPermissions.VideoLibrary })]
+        [ProducesResponseType(typeof(WallPostViewModel), StatusCodes.Status200OK)]
+        public async Task<IActionResult> Share(ShareVideoViewModel shareVideoViewModel)
+        {
+            if (!ModelState.IsValid)
+            {
+                return BadRequest(ModelState);
+            }
+
+            var postDto = _mapper.Map<ShareVideoViewModel, NewPostDto>(shareVideoViewModel);
+            SetOrganizationAndUser(postDto);
+            var userHubDto = GetUserAndOrganizationHub();
+
+            try
+            {
+                await _videoLibraryService.CheckIfVideoExistsAsync(shareVideoViewModel.Id, postDto.OrganizationId);
+
+                var createdPost = await _postService.CreateNewPostAsync(postDto);
+
+                _asyncRunner.Run<PostNotifier>(async notifier => await notifier.NotifyAboutNewPostAsync(createdPost, userHubDto), GetOrganizationName());
+
+                return Ok(_mapper.Map<WallPostViewModel>(createdPost));
             }
             catch (ValidationException e)
             {

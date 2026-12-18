@@ -1,5 +1,7 @@
+using System.Collections.Generic;
 using Mapster;
 using Shrooms.Contracts.DataTransferObjects.Models.VideoLibrary;
+using Shrooms.Contracts.DataTransferObjects.Wall.Posts;
 using Shrooms.Presentation.WebViewModels.Models.VideoLibrary;
 
 namespace Shrooms.Presentation.ModelMappings.Profiles
@@ -39,6 +41,9 @@ namespace Shrooms.Presentation.ModelMappings.Profiles
             config.NewConfig<VideoLibraryMaterialViewModel, VideoLibraryMaterialDto>();
             config.NewConfig<VideoLibraryListArgsViewModel, VideoLibraryListArgsDto>();
             config.NewConfig<VideoLibraryFiltersArgsViewModel, VideoLibraryFiltersArgsDto>();
+            config.NewConfig<ShareVideoViewModel, NewPostDto>()
+                .Map(dest => dest.SharedVideoId, src => src.Id)
+                .Map(dest => dest.MentionedUserIds, src => new List<string>());
         }
     }
 }

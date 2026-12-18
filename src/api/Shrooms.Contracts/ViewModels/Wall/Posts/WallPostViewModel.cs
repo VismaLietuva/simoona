@@ -30,6 +30,11 @@ namespace Shrooms.Contracts.ViewModels.Wall.Posts
         // Null when the post shares no event, the event is gone, or the viewer cannot see events.
         public SharedEventSummaryViewModel SharedEvent { get; set; }
 
+        public int? SharedVideoId { get; set; }
+
+        // Null when the post shares no video, the video is gone, or the viewer cannot open the video library.
+        public SharedVideoSummaryViewModel SharedVideo { get; set; }
+
         public int WallId { get; set; }
 
         public string WallName { get; set; }
