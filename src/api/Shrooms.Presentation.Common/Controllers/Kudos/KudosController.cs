@@ -36,17 +36,20 @@ namespace Shrooms.Presentation.Common.Controllers.Kudos
         private readonly IMapper _mapper;
         private readonly IKudosService _kudosService;
         private readonly IKudosExportService _kudosExportService;
+        private readonly IKudosCelebrationService _kudosCelebrationService;
         private readonly IPermissionService _permissionService;
 
         public KudosController(
             IMapper mapper,
             IKudosService kudosService,
             IKudosExportService kudosExportService,
+            IKudosCelebrationService kudosCelebrationService,
             IPermissionService permissionService)
         {
             _mapper = mapper;
             _kudosService = kudosService;
             _kudosExportService = kudosExportService;
+            _kudosCelebrationService = kudosCelebrationService;
             _permissionService = permissionService;
         }
 
@@ -92,6 +95,55 @@ namespace Shrooms.Presentation.Common.Controllers.Kudos
                 PageSize = BusinessLayerConstants.MaxKudosLogsPerPage
             };
             return Ok(pagedKudosLogs);
+        }
+
+        /// <summary>
+        /// Returns the kudos the current user received since they were last shown any ("while you were away").
+        /// </summary>
+        /// <response code="200">The newest entries, how many arrived in all, and the time of this read. Empty when there is nothing new, the user switched the celebration off, or this is their first visit</response>
+        [HttpGet]
+        [PermissionAuthorize(Permission = BasicPermissions.Kudos)]
+        [ProducesResponseType(typeof(KudosCelebrationViewModel), StatusCodes.Status200OK)]
+        public async Task<KudosCelebrationViewModel> GetCelebration(CancellationToken cancellationToken = default)
+        {
+            var celebration = await _kudosCelebrationService.GetAsync(GetUserAndOrganization(), cancellationToken);
+
+            return new KudosCelebrationViewModel
+            {
+                Entries = _mapper.Map<IEnumerable<KudosUserLogDto>, IEnumerable<KudosUserLogViewModel>>(celebration.Entries),
+                Count = celebration.Count,
+                AsOf = celebration.AsOf,
+                IsFirstVisit = celebration.IsFirstVisit
+            };
+        }
+
+        /// <summary>
+        /// Records that the current user has been shown their kudos up to a moment, so no browser shows them again.
+        /// </summary>
+        /// <param name="seen">The asOf of the celebration that was shown</param>
+        /// <response code="204">Recorded, or already recorded up to a later moment</response>
+        /// <response code="400">No time was sent</response>
+        [HttpPut]
+        [PermissionAuthorize(Permission = BasicPermissions.Kudos)]
+        [ProducesResponseType(StatusCodes.Status204NoContent)]
+        [ProducesResponseType(StatusCodes.Status400BadRequest)]
+        public async Task<IActionResult> MarkCelebrationSeen([FromBody] KudosCelebrationSeenViewModel seen)
+        {
+            if (!ModelState.IsValid || seen?.SeenAt == null)
+            {
+                return BadRequest(ModelState);
+            }
+
+            try
+            {
+                await _kudosCelebrationService.MarkSeenAsync(seen.SeenAt.Value, GetUserAndOrganization());
+            }
+            catch (ValidationException e)
+            {
+                return BadRequestWithError(e);
+            }
+
+            return NoContent();
         }
 
         [HttpGet]

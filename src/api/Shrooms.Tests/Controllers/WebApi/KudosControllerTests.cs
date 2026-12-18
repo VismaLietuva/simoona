@@ -12,7 +12,9 @@ using Shrooms.Presentation.Common.Controllers.Kudos;
 using Shrooms.Presentation.WebViewModels.Models.Users.Kudos;
 using Microsoft.AspNetCore.Mvc;
 using Shrooms.Tests.Extensions;
+using System;
 using System.Collections.Generic;
+using System.Threading;
 using System.Threading.Tasks;
 
 namespace Shrooms.Tests.Controllers.WebApi
@@ -25,6 +27,7 @@ namespace Shrooms.Tests.Controllers.WebApi
         private IMapper _mapper;
         private IKudosService _kudosService;
         private IKudosExportService _kudosExportService;
+        private IKudosCelebrationService _kudosCelebrationService;
         private IPermissionService _permissionService;
 
         [SetUp]
@@ -33,9 +36,10 @@ namespace Shrooms.Tests.Controllers.WebApi
             _mapper = Substitute.For<IMapper>();
             _kudosService = Substitute.For<IKudosService>();
             _kudosExportService = Substitute.For<IKudosExportService>();
+            _kudosCelebrationService = Substitute.For<IKudosCelebrationService>();
             _permissionService = Substitute.For<IPermissionService>();
 
-            _kudosController = new KudosController(_mapper, _kudosService, _kudosExportService, _permissionService);
+            _kudosController = new KudosController(_mapper, _kudosService, _kudosExportService, _kudosCelebrationService, _permissionService);
             _kudosController.SetUpControllerForTesting();
         }
 
@@ -211,6 +215,47 @@ namespace Shrooms.Tests.Controllers.WebApi
             await _kudosController.GetApprovedKudosList("someone-else");
 
             await _kudosService.Received(1).GetApprovedKudosListAsync("someone-else", Arg.Any<int>(), false);
+        }
+
+        [Test]
+        public async Task GetCelebration_Returns_What_The_Service_Found()
+        {
+            var asOf = DateTime.UtcNow;
+            var entries = new List<KudosUserLogDto> { new() { Id = 7 } };
+            var mappedEntries = new List<KudosUserLogViewModel> { new() { Id = 7 } };
+            using var cancellation = new CancellationTokenSource();
+            _kudosCelebrationService.GetAsync(Arg.Is<UserAndOrganizationDto>(userOrg => userOrg.UserId == "1"), cancellation.Token)
+                .Returns(new KudosCelebrationDto { Entries = entries, Count = 9, AsOf = asOf });
+            _mapper.Map<IEnumerable<KudosUserLogDto>, IEnumerable<KudosUserLogViewModel>>(entries).Returns(mappedEntries);
+
+            var celebration = await _kudosController.GetCelebration(cancellation.Token);
+
+            Assert.That(celebration.Entries, Is.SameAs(mappedEntries));
+            Assert.That(celebration.Count, Is.EqualTo(9));
+            Assert.That(celebration.AsOf, Is.EqualTo(asOf));
+            Assert.That(celebration.IsFirstVisit, Is.False);
+        }
+
+        [Test]
+        public async Task MarkCelebrationSeen_Records_The_Time_For_The_Current_User()
+        {
+            var seenAt = DateTime.UtcNow;
+
+            var result = await _kudosController.MarkCelebrationSeen(new KudosCelebrationSeenViewModel { SeenAt = seenAt });
+
+            Assert.That(result, Is.InstanceOf<NoContentResult>());
+            await _kudosCelebrationService.Received(1).MarkSeenAsync(seenAt, Arg.Is<UserAndOrganizationDto>(userOrg => userOrg.UserId == "1"));
+        }
+
+        [Test]
+        public async Task MarkCelebrationSeen_Without_A_Time_Is_A_Bad_Request()
+        {
+            var noBody = await _kudosController.MarkCelebrationSeen(null);
+            var noTime = await _kudosController.MarkCelebrationSeen(new KudosCelebrationSeenViewModel());
+
+            Assert.That(noBody, Is.InstanceOf<BadRequestObjectResult>());
+            Assert.That(noTime, Is.InstanceOf<BadRequestObjectResult>());
+            await _kudosCelebrationService.DidNotReceive().MarkSeenAsync(Arg.Any<DateTime>(), Arg.Any<UserAndOrganizationDto>());
         }
 
         [Test]

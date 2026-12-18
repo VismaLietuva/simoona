@@ -48,6 +48,16 @@ namespace Shrooms.DataLayer.EntityModels.Models
         /// </summary>
         public string Preferences { get; set; }
 
+        /// <summary>
+        /// UTC time up to which the user has been shown the kudos they received
+        /// ("while you were away"). Null until the user's first visit, which sets
+        /// it without showing anything. A column and not a section of
+        /// <see cref="Preferences"/>: the kudos log is filtered by it, and moving
+        /// it does not rewrite the preferences document, so it cannot undo a
+        /// preference saved at the same moment.
+        /// </summary>
+        public DateTime? KudosCelebratedAt { get; set; }
+
         public DateTime Created { get; set; }
 
         public string CreatedBy { get; set; }

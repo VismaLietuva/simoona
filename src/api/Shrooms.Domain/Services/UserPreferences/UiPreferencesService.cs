@@ -18,7 +18,8 @@ namespace Shrooms.Domain.Services.UserPreferences
     /// <summary>
     /// What the user picked in the web client: the theme, the interface language
     /// and the kudos celebration switch. The theme and the switch are sections of
-    /// the user's preferences document. The language is the user's one language,
+    /// the user's preferences document; <see cref="Kudos.KudosCelebrationService"/>
+    /// reads the switch. The language is the user's one language,
     /// <c>UserSettings.CultureCode</c>: the client sends its locale (<c>lt</c>)
     /// and it is stored as the supported culture of that language (<c>lt-LT</c>),
     /// so what the backend translates follows the language of the interface.
@@ -87,6 +88,13 @@ namespace Shrooms.Domain.Services.UserPreferences
 
             if (preferences.KudosCelebration != null)
             {
+                // Switching it back on starts from now: kudos received while it was
+                // off are not replayed the next time a page opens.
+                if (preferences.KudosCelebration.Value && UserPreferencesDocument.GetFlag(settings.Preferences, UserPreferencesDocument.KudosCelebrationSection) == false)
+                {
+                    settings.KudosCelebratedAt = DateTime.UtcNow;
+                }
+
                 settings.Preferences = UserPreferencesDocument.SetFlag(settings.Preferences, UserPreferencesDocument.KudosCelebrationSection, preferences.KudosCelebration.Value);
             }
 

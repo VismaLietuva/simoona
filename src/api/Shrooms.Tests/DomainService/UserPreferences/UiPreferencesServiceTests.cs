@@ -76,6 +76,35 @@ namespace Shrooms.Tests.DomainService.UserPreferences
         }
 
         [Test]
+        public async Task SaveAsync_KudosCelebrationSwitchedBackOn_StartsFromNow()
+        {
+            var lastSeen = DateTime.UtcNow.AddDays(-30);
+            _user.Settings.KudosCelebratedAt = lastSeen;
+            await _sut.SaveAsync(new UiPreferencesDto { KudosCelebration = false }, UserOrg());
+            Assert.That(_user.Settings.KudosCelebratedAt, Is.EqualTo(lastSeen), "switching off leaves the marker");
+
+            var before = DateTime.UtcNow;
+            await _sut.SaveAsync(new UiPreferencesDto { KudosCelebration = true }, UserOrg());
+
+            // Otherwise the next page would open with everything received while it was off.
+            Assert.That(_user.Settings.KudosCelebratedAt, Is.InRange(before, DateTime.UtcNow));
+        }
+
+        [Test]
+        public async Task SaveAsync_KudosCelebrationOnWhileNotOff_KeepsTheMarker()
+        {
+            var lastSeen = DateTime.UtcNow.AddDays(-1);
+            _user.Settings.KudosCelebratedAt = lastSeen;
+
+            // Never saved counts as on, so neither save switches anything back on.
+            await _sut.SaveAsync(new UiPreferencesDto { KudosCelebration = true }, UserOrg());
+            await _sut.SaveAsync(new UiPreferencesDto { KudosCelebration = true }, UserOrg());
+            await _sut.SaveAsync(new UiPreferencesDto { Theme = "dark" }, UserOrg());
+
+            Assert.That(_user.Settings.KudosCelebratedAt, Is.EqualTo(lastSeen));
+        }
+
+        [Test]
         public void GetAsync_CancelledToken_StopsTheQuery()
         {
             Assert.That(

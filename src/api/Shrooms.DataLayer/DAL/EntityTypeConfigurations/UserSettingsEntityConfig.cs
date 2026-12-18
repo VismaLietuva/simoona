@@ -16,6 +16,7 @@ namespace Shrooms.DataLayer.DAL.EntityTypeConfigurations
             builder.Property(x => x.UserId).HasMaxLength(128);
             builder.Property(x => x.CultureCode).HasMaxLength(UserSettings.MaxCultureCodeLength);
             builder.Property(x => x.TimeZone).HasMaxLength(UserSettings.MaxTimeZoneLength);
+            builder.Property(x => x.KudosCelebratedAt).HasColumnType("datetime2");
             builder.Property(x => x.Created).HasColumnType("datetime2");
             builder.Property(x => x.Modified).HasColumnType("datetime2");
 
