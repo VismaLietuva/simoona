@@ -1,4 +1,4 @@
-﻿@model Shrooms.Premium.DataTransferObjects.EmailTemplateViewModels.ServiceRequestEmailTemplateViewModel
+﻿@model Shrooms.Premium.DataTransferObjects.EmailTemplateViewModels.NewServiceRequestEmailTemplateViewModel
 @{
     Layout = "/EmailTemplates/HeaderFooter.cshtml";
     ViewData["Preheader"] = $"{Model.FullName} raised: {Model.ServiceRequestTitle}.";
@@ -7,5 +7,13 @@
 <email-heading eyebrow="Service requests">New service <email-em>request</email-em></email-heading>
 <email-card>
     <p style="margin:0;">@Model.FullName: "<strong>@Model.ServiceRequestTitle</strong>"</p>
+    @if (Model.IsForCoach)
+    {
+        <p style="margin:12px 0 0;">Open the request to approve or reject it.</p>
+    }
+    else if (Model.CoachFullName != null)
+    {
+        <p style="margin:12px 0 0;">Waiting for approval from @Model.CoachFullName.</p>
+    }
     <email-button href="@Model.Url">Open the request</email-button>
 </email-card>

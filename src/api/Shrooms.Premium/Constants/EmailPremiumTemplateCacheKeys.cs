@@ -23,6 +23,7 @@ namespace Shrooms.Premium.Constants
         public const string ServiceRequestComment = "/EmailTemplates/ServiceRequests/ServiceRequestComment.cshtml";
         public const string ServiceRequest = "/EmailTemplates/ServiceRequests/NewServiceRequest.cshtml";
         public const string ServiceRequestUpdate = "/EmailTemplates/ServiceRequests/UpdateServiceRequest.cshtml";
+        public const string ServiceRequestCoachDecision = "/EmailTemplates/ServiceRequests/ServiceRequestCoachDecision.cshtml";
         public const string CoacheeJoinedEvent = "/EmailTemplates/Events/CoacheeJoinedEvent.cshtml";
         public const string CoacheeLeftEvent = "/EmailTemplates/Events/CoacheeLeftEvent.cshtml";
         public const string StartedLottery = "/EmailTemplates/Lotteries/StartedLottery.cshtml";

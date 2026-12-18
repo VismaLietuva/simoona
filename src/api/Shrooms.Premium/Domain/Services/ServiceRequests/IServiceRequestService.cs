@@ -2,6 +2,7 @@
 using System.Threading;
 using System.Threading.Tasks;
 using Shrooms.Contracts.DataTransferObjects;
+using Shrooms.Contracts.Enums;
 using Shrooms.Premium.DataTransferObjects.Models.ServiceRequest;
 
 namespace Shrooms.Premium.Domain.Services.ServiceRequests
@@ -15,6 +16,14 @@ namespace Shrooms.Premium.Domain.Services.ServiceRequests
         Task UpdateServiceRequestAsync(ServiceRequestDto serviceRequestDto, UserAndOrganizationDto userAndOrganizationDto);
 
         Task<IEnumerable<ServiceRequestCategoryDto>> GetCategoriesAsync(CancellationToken cancellationToken = default);
+
+        Task<int> GetTeamPendingCountAsync(UserAndOrganizationDto userAndOrganizationDto, CancellationToken cancellationToken = default);
+
+        Task<int[]> GetIdsNeedingMyApprovalAsync(IEnumerable<int> requestIds, UserAndOrganizationDto userAndOrganizationDto, CancellationToken cancellationToken = default);
+
+        Task<bool> CanDecideAsCoachAsync(int requestId, UserAndOrganizationDto userAndOrganizationDto, CancellationToken cancellationToken = default);
+
+        Task SetCoachDecisionAsync(int requestId, ServiceRequestCoachDecision? decision, UserAndOrganizationDto userAndOrganizationDto);
 
         Task CreateCategoryAsync(ServiceRequestCategoryDto category, string userId);
 

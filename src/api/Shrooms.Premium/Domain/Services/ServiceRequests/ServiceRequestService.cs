@@ -7,6 +7,7 @@ using System.Threading.Tasks;
 using Shrooms.Contracts.Constants;
 using Shrooms.Contracts.DAL;
 using Shrooms.Contracts.DataTransferObjects;
+using Shrooms.Contracts.Enums;
 using Shrooms.Contracts.Exceptions;
 using Shrooms.Contracts.Infrastructure;
 using Shrooms.DataLayer.EntityModels.Models;
@@ -22,11 +23,12 @@ namespace Shrooms.Premium.Domain.Services.ServiceRequests
     {
         private const string ServiceRequestStatusDone = "Done";
         private const string ServiceRequestCategoryKudos = "Kudos";
+        private const string ServiceRequestCategoryAdditionalHardware = BusinessLayerConstants.AdditionalHardwareServiceCategory;
 
         // A category can only be deleted once nothing is still being worked on under it.
         // Requests in any other status (Done, Cancelled, Purchased) are historical and keep
         // the deleted category name for display only.
-        private static readonly string[] PendingServiceRequestStatuses = { "Open", "In Progress" };
+        private static readonly string[] PendingServiceRequestStatuses = ServiceRequestConstants.PendingStatuses;
 
         private readonly IUnitOfWork2 _uow;
         private readonly DbSet<ServiceRequest> _serviceRequestsDbSet;
@@ -233,7 +235,8 @@ namespace Shrooms.Premium.Domain.Services.ServiceRequests
 
             if (!isServiceRequestAdmin &&
                 !isServiceRequestCreator &&
-                !(await GetCategoryAssigneesAsync(serviceRequest.CategoryName)).Contains(userAndOrganizationDto.UserId))
+                !(await GetCategoryAssigneesAsync(serviceRequest.CategoryName)).Contains(userAndOrganizationDto.UserId) &&
+                !await IsRequesterCoachAsync(serviceRequest.Id, userAndOrganizationDto.UserId))
             {
                 throw new UnauthorizedAccessException();
             }
@@ -265,6 +268,80 @@ namespace Shrooms.Premium.Domain.Services.ServiceRequests
             _asyncRunner.Run<IServiceRequestNotificationService>(async notifier => await notifier.NotifyAboutNewCommentAsync(createdComment), _uow.ConnectionName);
         }
 
+        public async Task<int> GetTeamPendingCountAsync(UserAndOrganizationDto userAndOrganizationDto, CancellationToken cancellationToken = default)
+        {
+            return await NeedingApprovalBy(userAndOrganizationDto).CountAsync(cancellationToken);
+        }
+
+        public async Task<int[]> GetIdsNeedingMyApprovalAsync(IEnumerable<int> requestIds, UserAndOrganizationDto userAndOrganizationDto, CancellationToken cancellationToken = default)
+        {
+            var ids = requestIds.ToList();
+
+            return await NeedingApprovalBy(userAndOrganizationDto)
+                .Where(x => ids.Contains(x.Id))
+                .Select(x => x.Id)
+                .ToArrayAsync(cancellationToken);
+        }
+
+        public async Task<bool> CanDecideAsCoachAsync(int requestId, UserAndOrganizationDto userAndOrganizationDto, CancellationToken cancellationToken = default)
+        {
+            return await DecidableBy(userAndOrganizationDto).AnyAsync(x => x.Id == requestId, cancellationToken);
+        }
+
+        public async Task SetCoachDecisionAsync(int requestId, ServiceRequestCoachDecision? decision, UserAndOrganizationDto userAndOrganizationDto)
+        {
+            var serviceRequest = await _serviceRequestsDbSet
+                .Include(x => x.Status)
+                .FirstOrDefaultAsync(x => x.Id == requestId && x.OrganizationId == userAndOrganizationDto.OrganizationId);
+
+            if (serviceRequest == null)
+            {
+                throw new ValidationException(ErrorCodes.ContentDoesNotExist, "Service request does not exist");
+            }
+
+            if (!await IsRequesterCoachAsync(requestId, userAndOrganizationDto.UserId))
+            {
+                throw new UnauthorizedAccessException();
+            }
+
+            if (!PendingServiceRequestStatuses.Contains(serviceRequest.Status.Title))
+            {
+                throw new ValidationException(PremiumErrorCodes.ServiceRequestIsClosed, "Service request is no longer pending");
+            }
+
+            var hadDecision = serviceRequest.CoachDecision != null;
+            serviceRequest.CoachDecision = decision;
+            serviceRequest.CoachDecisionById = decision == null ? null : userAndOrganizationDto.UserId;
+            serviceRequest.CoachDecisionAt = decision == null ? null : DateTime.UtcNow;
+
+            await _uow.SaveChangesAsync(false);
+
+            if (decision == null && !hadDecision)
+            {
+                return;
+            }
+
+            var coachId = userAndOrganizationDto.UserId;
+            _asyncRunner.Run<IServiceRequestNotificationService>(async notifier => await notifier.NotifyAboutCoachDecisionAsync(requestId, decision, coachId), _uow.ConnectionName);
+        }
+
+        private IQueryable<ServiceRequest> NeedingApprovalBy(UserAndOrganizationDto coach)
+        {
+            return DecidableBy(coach).Where(x => x.CoachDecision == null);
+        }
+
+        private IQueryable<ServiceRequest> DecidableBy(UserAndOrganizationDto coach)
+        {
+            var coachId = coach.UserId;
+
+            return _serviceRequestsDbSet.Where(x =>
+                x.OrganizationId == coach.OrganizationId &&
+                x.CategoryName == ServiceRequestCategoryAdditionalHardware &&
+                x.Employee.ManagerId == coachId &&
+                !x.Employee.IsDeleted &&
+                PendingServiceRequestStatuses.Contains(x.Status.Title));
+        }
+
         public async Task<IEnumerable<ServiceRequestCategoryDto>> GetCategoriesAsync(CancellationToken cancellationToken = default)
         {
             var categories = await _serviceRequestCategoryDbSet
@@ -273,7 +350,7 @@ namespace Shrooms.Premium.Domain.Services.ServiceRequests
                 {
                     Id = x.Id,
                     Name = x.Name,
-                    IsNecessary = x.Name == ServiceRequestCategoryKudos,
+                    IsNecessary = x.Name == ServiceRequestCategoryKudos || x.Name == ServiceRequestCategoryAdditionalHardware,
                     Assignees = x.Assignees.Select(u => new ApplicationUserMinimalDto
                     {
                         Id = u.Id,
@@ -312,7 +389,7 @@ namespace Shrooms.Premium.Domain.Services.ServiceRequests
                 {
                     Id = x.Id,
                     Name = x.Name,
-                    IsNecessary = x.Name == ServiceRequestCategoryKudos,
+                    IsNecessary = x.Name == ServiceRequestCategoryKudos || x.Name == ServiceRequestCategoryAdditionalHardware,
                     Assignees = x.Assignees.Select(u => new ApplicationUserMinimalDto
                     {
                         Id = u.Id,
@@ -344,7 +421,7 @@ namespace Shrooms.Premium.Domain.Services.ServiceRequests
                 throw new ValidationException(ErrorCodes.ContentDoesNotExist, "Service request category does not exist");
             }
 
-            if (category.Name != ServiceRequestCategoryKudos)
+            if (category.Name != ServiceRequestCategoryKudos && category.Name != ServiceRequestCategoryAdditionalHardware)
             {
                 category.Name = modelDto.Name;
             }
@@ -358,7 +435,7 @@ namespace Shrooms.Premium.Domain.Services.ServiceRequests
         public async Task DeleteCategoryAsync(int categoryId, string userId)
         {
             var category = await _serviceRequestCategoryDbSet
-                .Where(c => c.Id == categoryId && c.Name != ServiceRequestCategoryKudos)
+                .Where(c => c.Id == categoryId && c.Name != ServiceRequestCategoryKudos && c.Name != ServiceRequestCategoryAdditionalHardware)
                 .Include(x => x.Assignees)
                 .FirstOrDefaultAsync();
 
@@ -393,6 +470,14 @@ namespace Shrooms.Premium.Domain.Services.ServiceRequests
             }
 
             return assignees.Select(x => x.Id).ToList();
+        }
+
+        private async Task<bool> IsRequesterCoachAsync(int serviceRequestId, string userId)
+        {
+            return await _serviceRequestsDbSet.AnyAsync(x =>
+                x.Id == serviceRequestId &&
+                x.CategoryName == ServiceRequestCategoryAdditionalHardware &&
+                x.Employee.ManagerId == userId);
         }
 
         private async Task ValidateServiceRequestForUpdateAsync(ServiceRequestDto serviceRequest)

@@ -33,6 +33,18 @@ namespace Shrooms.Premium.Presentation.WebViewModels.ServiceRequests
 
         public bool IsCloseable { get; set; }
 
+        public bool NeedsMyApproval { get; set; }
+
+        public string CoachDecision { get; set; }
+
+        public string CoachDecisionBy { get; set; }
+
+        public DateTime? CoachDecisionAt { get; set; }
+
+        public bool CanDecideAsCoach { get; set; }
+
+        public bool AwaitingCoachDecision { get; set; }
+
         public string PictureId { get; set; }
 
         public bool IsKudosCommentHidden { get; set; }

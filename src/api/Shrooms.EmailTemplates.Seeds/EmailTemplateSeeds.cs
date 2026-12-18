@@ -23,6 +23,19 @@ namespace Shrooms.EmailTemplates.Seeds
 
         public static IReadOnlyList<EmailTemplateSeed> All { get; } = BuildAll();
 
+        public static IReadOnlyList<EmailTemplateSeed> Variants { get; } = new List<EmailTemplateSeed>
+        {
+            new(EmailPremiumTemplateCacheKeys.ServiceRequest, new NewServiceRequestEmailTemplateViewModel(
+                SettingsUrl, "Second monitor", "Tomas Kazlauskas",
+                "https://simoona.example.com/service-requests/1", "Rasa Petraitiene", false), "Assignee"),
+            new(EmailPremiumTemplateCacheKeys.ServiceRequest, new NewServiceRequestEmailTemplateViewModel(
+                SettingsUrl, "Second monitor", "Tomas Kazlauskas",
+                "https://simoona.example.com/service-requests/1", "Rasa Petraitiene", true), "Coach"),
+            new(EmailPremiumTemplateCacheKeys.ServiceRequestCoachDecision, new ServiceRequestCoachDecisionEmailTemplateViewModel(
+                SettingsUrl, "Second monitor", "Rasa Petraitiene", "Tomas Kazlauskas", null,
+                "https://simoona.example.com/service-requests/1"), "Withdrawn")
+        };
+
         private static IReadOnlyList<EmailTemplateSeed> BuildAll()
         {
             var seeds = new List<EmailTemplateSeed>
@@ -114,14 +127,17 @@ namespace Shrooms.EmailTemplates.Seeds
                 new(EmailPremiumTemplateCacheKeys.LoyaltyKudosDecreased, new LoyaltyKudosReceivedDecreasedEmailTemplateViewModel(
                     SettingsUrl, 20.00m, "Loyalty Kudos", "Simoona", "<p>Correcting a duplicate award.</p>",
                     "https://simoona.example.com/kudos/profile/1")),
-                new(EmailPremiumTemplateCacheKeys.ServiceRequest, new ServiceRequestEmailTemplateViewModel(
+                new(EmailPremiumTemplateCacheKeys.ServiceRequest, new NewServiceRequestEmailTemplateViewModel(
                     SettingsUrl, "Broken monitor at desk 14", "Tomas Kazlauskas",
-                    "https://simoona.example.com/service-requests/1")),
+                    "https://simoona.example.com/service-requests/1", null, false)),
                 new(EmailPremiumTemplateCacheKeys.ServiceRequestComment, new ServiceRequestCommentEmailTemplateViewModel(
                     SettingsUrl, "Broken monitor at desk 14", "Rasa Petraitiene",
                     "<p>A <strong>replacement</strong> is on the way.</p>", "https://simoona.example.com/service-requests/1")),
                 new(EmailPremiumTemplateCacheKeys.ServiceRequestUpdate, new ServiceRequestUpdateEmailTemplateViewModel(
                     SettingsUrl, "Broken monitor at desk 14", "Rasa Petraitiene", "Done",
+                    "https://simoona.example.com/service-requests/1")),
+                new(EmailPremiumTemplateCacheKeys.ServiceRequestCoachDecision, new ServiceRequestCoachDecisionEmailTemplateViewModel(
+                    SettingsUrl, "Second monitor", "Rasa Petraitiene", "Tomas Kazlauskas", "approved",
                     "https://simoona.example.com/service-requests/1")),
                 new(EmailPremiumTemplateCacheKeys.StartedLottery, new StartedLotteryEmailTemplateViewModel(
                     new LotteryStartedEmailDto
@@ -214,5 +230,5 @@ namespace Shrooms.EmailTemplates.Seeds
         }
     }
 
-    public record EmailTemplateSeed(string Key, BaseEmailTemplateViewModel Model);
+    public record EmailTemplateSeed(string Key, BaseEmailTemplateViewModel Model, string Variant = null);
 }

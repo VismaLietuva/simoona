@@ -1,6 +1,10 @@
+using System;
+using System.Linq;
 using Mapster;
+using Shrooms.Contracts.Constants;
 using Shrooms.DataLayer.EntityModels.Models;
 using Shrooms.DataLayer.EntityModels.Models.Kudos;
+using Shrooms.Premium.Constants;
 using Shrooms.Premium.DataTransferObjects.Models.ServiceRequest;
 using Shrooms.Premium.Presentation.WebViewModels.KudosShop;
 using Shrooms.Premium.Presentation.WebViewModels.ServiceRequests;
@@ -38,7 +42,14 @@ namespace Shrooms.Premium.Presentation.ModelMappings.Profiles
         private static void CreateViewModelMappings(TypeAdapterConfig config)
         {
             config.NewConfig<ServiceRequest, ServiceRequestViewModel>()
-                .Map(dest => dest.KudosShopItem, src => src.KudosShopItemId.HasValue ? src.KudosShopItem : null);
+                .Map(dest => dest.KudosShopItem, src => src.KudosShopItemId.HasValue ? src.KudosShopItem : null)
+                .Map(dest => dest.CoachDecision, src => src.CoachDecision.HasValue ? src.CoachDecision.Value.ToString() : null)
+                .Map(dest => dest.CoachDecisionBy, src => src.CoachDecisionBy != null ? src.CoachDecisionBy.FirstName + " " + src.CoachDecisionBy.LastName : null)
+                .Map(dest => dest.CoachDecisionAt, src => src.CoachDecisionAt.HasValue ? DateTime.SpecifyKind(src.CoachDecisionAt.Value, DateTimeKind.Utc) : (DateTime?)null)
+                .Map(dest => dest.AwaitingCoachDecision, src => src.CategoryName == BusinessLayerConstants.AdditionalHardwareServiceCategory &&
+                                                                 src.CoachDecision == null &&
+                                                                 src.Employee != null && src.Employee.ManagerId != null &&
+                                                                 src.Status != null && ServiceRequestConstants.PendingStatuses.Contains(src.Status.Title));
             config.NewConfig<ApplicationUser, ServiceRequestEmployeeViewModel>();
             config.NewConfig<KudosShopItem, KudosShopItemViewModel>();
             config.NewConfig<ServiceRequestPostViewModel, ServiceRequest>().TwoWays();

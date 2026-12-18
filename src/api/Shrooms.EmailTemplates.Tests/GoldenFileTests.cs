@@ -19,7 +19,7 @@ namespace Shrooms.EmailTemplates.Tests
 
         private static IEnumerable<TestCaseData> Seeds()
         {
-            return EmailTemplateSeeds.All.Select(seed => new TestCaseData(seed).SetName(seed.Key));
+            return AllSeeds().Select(seed => new TestCaseData(seed).SetName(seed.Variant == null ? seed.Key : $"{seed.Key}.{seed.Variant}"));
         }
 
         [TestCaseSource(nameof(Seeds))]
@@ -30,11 +30,11 @@ namespace Shrooms.EmailTemplates.Tests
             if (UpdateGolden)
             {
                 Directory.CreateDirectory(SourceGoldenRoot);
-                await File.WriteAllTextAsync(Path.Combine(SourceGoldenRoot, GoldenFileName(seed.Key)), rendered);
+                await File.WriteAllTextAsync(Path.Combine(SourceGoldenRoot, GoldenFileName(seed)), rendered);
                 Assert.Pass("Golden file rewritten.");
             }
 
-            var goldenPath = Path.Combine(GoldenRoot, GoldenFileName(seed.Key));
+            var goldenPath = Path.Combine(GoldenRoot, GoldenFileName(seed));
             Assert.That(File.Exists(goldenPath), Is.True, $"Missing golden file for {seed.Key}. Expected {goldenPath}.");
 
             Assert.That(Normalize(rendered), Is.EqualTo(Normalize(await File.ReadAllTextAsync(goldenPath))));
@@ -43,15 +43,21 @@ namespace Shrooms.EmailTemplates.Tests
         [Test]
         public void EverySeededTemplate_HasAGoldenFile()
         {
-            var expected = EmailTemplateSeeds.All.Select(seed => GoldenFileName(seed.Key)).OrderBy(name => name);
+            var expected = AllSeeds().Select(GoldenFileName).OrderBy(name => name);
             var actual = Directory.GetFiles(GoldenRoot, "*.html").Select(Path.GetFileName).OrderBy(name => name);
 
             Assert.That(actual, Is.EqualTo(expected));
         }
 
-        private static string GoldenFileName(string key)
+        private static IEnumerable<EmailTemplateSeed> AllSeeds()
         {
-            return key.TrimStart('/').Replace("EmailTemplates/", string.Empty).Replace(".cshtml", string.Empty).Replace('/', '.') + ".html";
+            return EmailTemplateSeeds.All.Concat(EmailTemplateSeeds.Variants);
+        }
+
+        private static string GoldenFileName(EmailTemplateSeed seed)
+        {
+            var name = seed.Key.TrimStart('/').Replace("EmailTemplates/", string.Empty).Replace(".cshtml", string.Empty).Replace('/', '.');
+            return (seed.Variant == null ? name : $"{name}.{seed.Variant}") + ".html";
         }
 
         private static string Normalize(string html)

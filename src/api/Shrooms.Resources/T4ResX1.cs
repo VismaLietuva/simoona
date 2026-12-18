@@ -5357,6 +5357,41 @@ namespace Shrooms.Resources.Models.ServiceRequest {
     }
 }
 
+namespace Shrooms.Resources.Models.ServiceRequest {
+    public partial class ServiceRequest {
+        ///<summary>
+        ///    <list type='bullet'>
+        ///        <item>
+        ///            <description>{0}&apos;s request needs your approval</description>
+        ///        </item>
+        ///        <item>
+        ///            <description></description>
+        ///        </item>
+        ///    </list>
+        ///</summary>
+        public static string CoachApprovalEmailMessageSubjectFormatted(params object[] args) { return GetResourceString("CoachApprovalEmailMessageSubject", args); }
+
+        ///<summary>
+        ///    <list type='bullet'>
+        ///        <item>
+        ///            <description>{0}&apos;s request needs your approval</description>
+        ///        </item>
+        ///        <item>
+        ///            <description></description>
+        ///        </item>
+        ///    </list>
+        ///</summary>
+        [Utilities.Localized]
+        public static string CoachApprovalEmailMessageSubject => GetResourceString(CoachApprovalEmailMessageSubjectKey);
+
+        /// <summary>
+        /// Resource key for <see cref="CoachApprovalEmailMessageSubject"/>
+        /// You can use it e.g. in validation attributes for <see cref="System.ComponentModel.DataAnnotations.ValidationAttribute.ErrorMessageResourceName"/> parameter.
+        /// </summary>
+        public const string CoachApprovalEmailMessageSubjectKey = "CoachApprovalEmailMessageSubject";
+    }
+}
+
 namespace Shrooms.Resources.Models.Vacations {
 [Utilities.Localized]    public partial class Vacations {
 

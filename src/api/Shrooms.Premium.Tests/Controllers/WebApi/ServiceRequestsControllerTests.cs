@@ -16,9 +16,12 @@ using NUnit.Framework.Legacy;
 using Shrooms.Contracts.Constants;
 using Shrooms.Contracts.DAL;
 using Shrooms.Contracts.DataTransferObjects;
+using Shrooms.Contracts.Enums;
+using Shrooms.Contracts.Exceptions;
 using Shrooms.DataLayer.EntityModels.Models;
 using Shrooms.DataLayer.EntityModels.Models.Kudos;
 using Shrooms.Domain.Services.Permissions;
+using Shrooms.Premium.Constants;
 using Shrooms.Premium.DataTransferObjects.Models.ServiceRequest;
 using Shrooms.Premium.Domain.Services.KudosShop;
 using Shrooms.Premium.Domain.Services.ServiceRequests;
@@ -251,6 +254,217 @@ namespace Shrooms.Premium.Tests.Controllers.WebApi
             ClassicAssert.IsEmpty(titles);
         }
 
+        [Test]
+        public async Task GetPagedFiltered_CoachSearchesRequesterName_ReturnsTheirReportsRequestNotCloseable()
+        {
+            SignInAs(Caller.Coach);
+
+            var request = (await _sut.GetPagedFiltered(search: "Ann Smith")).PagedList.Single();
+
+            ClassicAssert.AreEqual("Broken laptop screen", request.Title);
+            ClassicAssert.IsFalse(request.IsCloseable);
+        }
+
+        [TestCase(Caller.CoachOfAnotherCategory)]
+        [TestCase(Caller.NotTheCoach)]
+        public async Task GetPagedFiltered_CallerIsNotACoachOfTheRequest_ReturnsNothing(Caller caller)
+        {
+            SignInAs(caller);
+
+            ClassicAssert.IsEmpty(await SearchTitlesAsync(string.Empty));
+        }
+
+        [Test]
+        public async Task TeamPendingCount_ReturnsTheCallersCountAsCount()
+        {
+            using var source = new CancellationTokenSource();
+            _serviceRequestService
+                .GetTeamPendingCountAsync(Arg.Is<UserAndOrganizationDto>(u => u.UserId == CurrentUserId), source.Token)
+                .Returns(2);
+
+            var json = ToApiJson(((OkObjectResult)await _sut.TeamPendingCount(source.Token)).Value);
+
+            ClassicAssert.AreEqual(new JObject { ["count"] = 2 }.ToString(), json.ToString());
+        }
+
+        [TestCase(new[] { 1 }, true)]
+        [TestCase(new int[0], false)]
+        public async Task Get_NeedsMyApproval_IsWhatTheServiceSays(int[] idsNeedingApproval, bool needsMyApproval)
+        {
+            SignInAs(Caller.Coach);
+            _serviceRequestService
+                .GetIdsNeedingMyApprovalAsync(
+                    Arg.Is<IEnumerable<int>>(ids => ids.SequenceEqual(new[] { 1 })),
+                    Arg.Is<UserAndOrganizationDto>(u => u.UserId == CurrentUserId),
+                    Arg.Any<CancellationToken>())
+                .Returns(idsNeedingApproval);
+
+            var json = ToApiJson(((OkObjectResult)await _sut.Get(1)).Value);
+
+            ClassicAssert.AreEqual(needsMyApproval, (bool)json["needsMyApproval"]);
+        }
+
+        [Test]
+        public async Task GetPagedFiltered_NeedsMyApproval_MarksTheRowsTheServiceReturnsInOneCall()
+        {
+            _serviceRequestService
+                .GetIdsNeedingMyApprovalAsync(Arg.Any<IEnumerable<int>>(), Arg.Any<UserAndOrganizationDto>(), Arg.Any<CancellationToken>())
+                .Returns(new[] { 2 });
+
+            var rows = (await _sut.GetPagedFiltered()).PagedList.ToList();
+
+            ClassicAssert.AreEqual(new[] { false, true }, rows.OrderBy(row => row.Id).Select(row => row.NeedsMyApproval).ToArray());
+            await _serviceRequestService.Received(1)
+                .GetIdsNeedingMyApprovalAsync(Arg.Is<IEnumerable<int>>(ids => ids.OrderBy(id => id).SequenceEqual(new[] { 1, 2 })), Arg.Any<UserAndOrganizationDto>(), Arg.Any<CancellationToken>());
+        }
+
+        [Test]
+        public async Task Get_CoachHasDecided_ResponseCarriesTheDecisionWhoAndWhenInUtc()
+        {
+            _requests[0].CoachDecision = ServiceRequestCoachDecision.Rejected;
+            _requests[0].CoachDecisionBy = new ApplicationUser { FirstName = "Rasa", LastName = "Petraitiene" };
+            _requests[0].CoachDecisionAt = new DateTime(2026, 12, 17, 9, 30, 0, DateTimeKind.Unspecified);
+
+            var json = JsonConvert.SerializeObject(((OkObjectResult)await _sut.Get(1)).Value, ApiJsonSettings.Create());
+
+            StringAssert.Contains("\"coachDecision\":\"Rejected\"", json);
+            StringAssert.Contains("\"coachDecisionBy\":\"Rasa Petraitiene\"", json);
+            StringAssert.Contains("\"coachDecisionAt\":\"2026-12-17T09:30:00Z\"", json);
+        }
+
+        [Test]
+        public async Task GetPagedFiltered_NobodyHasDecided_RowsCarryNullDecisions()
+        {
+            var row = ToApiJson(await _sut.GetPagedFiltered())["pagedList"].First();
+
+            ClassicAssert.AreEqual(JTokenType.Null, row["coachDecision"].Type);
+            ClassicAssert.AreEqual(JTokenType.Null, row["coachDecisionBy"].Type);
+            ClassicAssert.AreEqual(JTokenType.Null, row["coachDecisionAt"].Type);
+        }
+
+        [TestCase(true)]
+        [TestCase(false)]
+        public async Task Get_CanDecideAsCoach_IsWhatTheServiceSays(bool canDecide)
+        {
+            using var source = new CancellationTokenSource();
+            _serviceRequestService
+                .CanDecideAsCoachAsync(1, Arg.Is<UserAndOrganizationDto>(u => u.UserId == CurrentUserId), source.Token)
+                .Returns(canDecide);
+
+            var json = ToApiJson(((OkObjectResult)await _sut.Get(1, cancellationToken: source.Token)).Value);
+
+            ClassicAssert.AreEqual(canDecide, (bool)json["canDecideAsCoach"]);
+        }
+
+        [TestCase(BusinessLayerConstants.AdditionalHardwareServiceCategory, "Open", null, "coach", true)]
+        [TestCase(BusinessLayerConstants.AdditionalHardwareServiceCategory, "In Progress", null, "coach", true)]
+        [TestCase(BusinessLayerConstants.AdditionalHardwareServiceCategory, "Open", ServiceRequestCoachDecision.Approved, "coach", false)]
+        [TestCase(BusinessLayerConstants.AdditionalHardwareServiceCategory, "Open", ServiceRequestCoachDecision.Rejected, "coach", false)]
+        [TestCase(BusinessLayerConstants.AdditionalHardwareServiceCategory, "Done", null, "coach", false)]
+        [TestCase(BusinessLayerConstants.AdditionalHardwareServiceCategory, "Cancelled", null, "coach", false)]
+        [TestCase(BusinessLayerConstants.AdditionalHardwareServiceCategory, "Open", null, null, false)]
+        [TestCase("Other", "Open", null, "coach", false)]
+        public async Task GetPagedFiltered_AwaitingCoachDecision_FollowsCategoryStatusDecisionAndCoach(string category, string status, ServiceRequestCoachDecision? decision, string managerId, bool awaiting)
+        {
+            _requests[0].CategoryName = category;
+            _requests[0].Status.Title = status;
+            _requests[0].CoachDecision = decision;
+            _requests[0].Employee.ManagerId = managerId;
+
+            var rows = ToApiJson(await _sut.GetPagedFiltered())["pagedList"];
+
+            ClassicAssert.AreEqual(new[] { awaiting, false }, rows.OrderBy(row => (int)row["id"]).Select(row => (bool)row["awaitingCoachDecision"]).ToArray());
+        }
+
+        [TestCase(Caller.Admin)]
+        [TestCase(Caller.Owner)]
+        [TestCase(Caller.Coach)]
+        public async Task Get_PendingUndecidedAdditionalHardware_EveryViewerSeesItAwaitingTheCoach(Caller caller)
+        {
+            _requests[0].CategoryName = BusinessLayerConstants.AdditionalHardwareServiceCategory;
+            _requests[0].Employee.ManagerId = "coach";
+            SignInAs(caller);
+
+            var json = ToApiJson(((OkObjectResult)await _sut.Get(1)).Value);
+
+            ClassicAssert.IsTrue((bool)json["awaitingCoachDecision"]);
+        }
+
+        [Test]
+        public async Task CoachDecision_CallerMaySeeTheRequest_HandsTheDecisionToTheService()
+        {
+            SignInAs(Caller.Coach);
+
+            var result = await _sut.CoachDecision(new ServiceRequestCoachDecisionViewModel { ServiceRequestId = 1, Decision = ServiceRequestCoachDecision.Approved });
+
+            ClassicAssert.IsInstanceOf<OkResult>(result);
+            await _serviceRequestService.Received(1).SetCoachDecisionAsync(1, ServiceRequestCoachDecision.Approved, Arg.Is<UserAndOrganizationDto>(u => u.UserId == CurrentUserId));
+        }
+
+        [TestCase(Caller.Stranger, 1)]
+        [TestCase(Caller.CoachOfAnotherCategory, 1)]
+        [TestCase(Caller.NotTheCoach, 1)]
+        [TestCase(Caller.Admin, 99)]
+        public async Task CoachDecision_CallerMayNotSeeTheRequest_AnswersNotFound(Caller caller, int requestId)
+        {
+            SignInAs(caller);
+
+            var result = await _sut.CoachDecision(new ServiceRequestCoachDecisionViewModel { ServiceRequestId = requestId, Decision = ServiceRequestCoachDecision.Approved });
+
+            ClassicAssert.IsInstanceOf<NotFoundResult>(result);
+            await _serviceRequestService.DidNotReceiveWithAnyArgs().SetCoachDecisionAsync(default, default, default);
+        }
+
+        [TestCase(Caller.Admin)]
+        [TestCase(Caller.Assignee)]
+        [TestCase(Caller.Owner)]
+        public async Task CoachDecision_CallerSeesTheRequestButIsNotTheCoach_AnswersForbidden(Caller caller)
+        {
+            SignInAs(caller);
+            _serviceRequestService
+                .SetCoachDecisionAsync(Arg.Any<int>(), Arg.Any<ServiceRequestCoachDecision?>(), Arg.Any<UserAndOrganizationDto>())
+                .Returns(Task.FromException(new UnauthorizedAccessException()));
+
+            var result = await _sut.CoachDecision(new ServiceRequestCoachDecisionViewModel { ServiceRequestId = 1, Decision = ServiceRequestCoachDecision.Approved });
+
+            ClassicAssert.AreEqual(403, ((StatusCodeResult)result).StatusCode);
+        }
+
+        [Test]
+        public async Task CoachDecision_RequestIsNoLongerPending_AnswersBadRequest()
+        {
+            SignInAs(Caller.Coach);
+            _serviceRequestService
+                .SetCoachDecisionAsync(Arg.Any<int>(), Arg.Any<ServiceRequestCoachDecision?>(), Arg.Any<UserAndOrganizationDto>())
+                .Returns(Task.FromException(new ValidationException(PremiumErrorCodes.ServiceRequestIsClosed, "Service request is no longer pending")));
+
+            var result = await _sut.CoachDecision(new ServiceRequestCoachDecisionViewModel { ServiceRequestId = 1, Decision = null });
+
+            ClassicAssert.IsInstanceOf<BadRequestObjectResult>(result);
+        }
+
+        [TestCase("\"Approved\"", ServiceRequestCoachDecision.Approved)]
+        [TestCase("\"Rejected\"", ServiceRequestCoachDecision.Rejected)]
+        [TestCase("null", null)]
+        public void CoachDecisionBody_ContractValues_Deserialize(string decision, ServiceRequestCoachDecision? expected)
+        {
+            var body = JsonConvert.DeserializeObject<ServiceRequestCoachDecisionViewModel>(
+                $"{{ \"serviceRequestId\": 5, \"decision\": {decision} }}",
+                ApiJsonSettings.Create());
+
+            ClassicAssert.AreEqual(5, body.ServiceRequestId);
+            ClassicAssert.AreEqual(expected, body.Decision);
+        }
+
+        [Test]
+        public void CoachDecisionBody_UndefinedDecision_FailsValidation()
+        {
+            var body = new ServiceRequestCoachDecisionViewModel { ServiceRequestId = 5, Decision = (ServiceRequestCoachDecision)5 };
+
+            ClassicAssert.IsFalse(System.ComponentModel.DataAnnotations.Validator.TryValidateObject(
+                body, new System.ComponentModel.DataAnnotations.ValidationContext(body), null, true));
+        }
+
         // The responses below are serialized with the API's own settings, so they
         // hold what a client gets. The requester used to be the ApplicationUser
         // entity itself, which put every requester's password hash and security
@@ -319,10 +533,10 @@ namespace Shrooms.Premium.Tests.Controllers.WebApi
         // The include list is the client's, and the repository loads any path on
         // the entity. Only what the response shows may be loaded; a nested user
         // graph would pull a manager's whole team or everyone in a room.
-        [TestCase("Priority, Status, Employee, KudosShopItem", "Priority, Status, Employee, KudosShopItem")]
-        [TestCase("Employee.Manager.ManagedUsers, Employee.JobPosition.Users, Employee.Room.ApplicationUsers", "")]
-        [TestCase("Employee, Employee.Organization, KudosShopItem.Organization", "Employee")]
-        [TestCase(null, "")]
+        [TestCase("Priority, Status, Employee, KudosShopItem", "Priority, Status, Employee, KudosShopItem, CoachDecisionBy")]
+        [TestCase("Employee.Manager.ManagedUsers, Employee.JobPosition.Users, Employee.Room.ApplicationUsers", "Status, Employee, CoachDecisionBy")]
+        [TestCase("Employee, Employee.Organization, KudosShopItem.Organization", "Employee, Status, CoachDecisionBy")]
+        [TestCase(null, "Status, Employee, CoachDecisionBy")]
         public async Task GetPagedFiltered_ClientChoosesIncludes_LoadsOnlyWhatTheResponseShows(string requested, string loaded)
         {
             await _sut.GetPagedFiltered(requested);
@@ -337,15 +551,17 @@ namespace Shrooms.Premium.Tests.Controllers.WebApi
         {
             await _sut.Get(1, "Priority, Status, Employee, ServiceRequestCategory, Employee.Manager.ManagedUsers");
 
-            ClassicAssert.AreEqual("Priority, Status, Employee", _loadedIncludes);
+            ClassicAssert.AreEqual("Priority, Status, Employee, CoachDecisionBy", _loadedIncludes);
         }
 
         // Opening a request by id follows the list's rule: admins see every request,
-        // anyone else their own and those in categories they are assigned to. The
-        // edit page relies on IsCloseable to let an assignee in and change the status.
+        // anyone else their own, those in categories they are assigned to and their
+        // reports' Additional Hardware requests. The edit page relies on IsCloseable
+        // to let an assignee in and change the status.
         [TestCase(Caller.Owner, false)]
         [TestCase(Caller.Assignee, true)]
         [TestCase(Caller.Admin, false)]
+        [TestCase(Caller.Coach, false)]
         public async Task Get_CallerMaySeeTheRequest_ReturnsItWithIsCloseable(Caller caller, bool isCloseable)
         {
             SignInAs(caller);
@@ -357,10 +573,12 @@ namespace Shrooms.Premium.Tests.Controllers.WebApi
         }
 
         // Same answer as a request that does not exist, so ids reveal nothing.
-        [Test]
-        public async Task Get_CallerMayNotSeeTheRequest_AnswersNotFound()
+        [TestCase(Caller.Stranger)]
+        [TestCase(Caller.CoachOfAnotherCategory)]
+        [TestCase(Caller.NotTheCoach)]
+        public async Task Get_CallerMayNotSeeTheRequest_AnswersNotFound(Caller caller)
         {
-            SignInAs(Caller.Stranger);
+            SignInAs(caller);
 
             ClassicAssert.IsInstanceOf<NotFoundResult>(await _sut.Get(1));
         }
@@ -375,6 +593,7 @@ namespace Shrooms.Premium.Tests.Controllers.WebApi
         [TestCase(Caller.Owner)]
         [TestCase(Caller.Assignee)]
         [TestCase(Caller.Admin)]
+        [TestCase(Caller.Coach)]
         public async Task GetComments_CallerMaySeeTheRequest_ReturnsComments(Caller caller)
         {
             SignInAs(caller);
@@ -384,10 +603,12 @@ namespace Shrooms.Premium.Tests.Controllers.WebApi
             ClassicAssert.AreEqual(new[] { "On it" }, comments.Select(c => c.Content).ToArray());
         }
 
-        [Test]
-        public async Task GetComments_CallerMayNotSeeTheRequest_ReturnsNone()
+        [TestCase(Caller.Stranger)]
+        [TestCase(Caller.CoachOfAnotherCategory)]
+        [TestCase(Caller.NotTheCoach)]
+        public async Task GetComments_CallerMayNotSeeTheRequest_ReturnsNone(Caller caller)
         {
-            SignInAs(Caller.Stranger);
+            SignInAs(caller);
 
             ClassicAssert.IsEmpty(await _sut.GetComments(1));
         }
@@ -426,6 +647,7 @@ namespace Shrooms.Premium.Tests.Controllers.WebApi
             await _permissionService.Received(1)
                 .UserHasPermissionAsync(Arg.Any<UserAndOrganizationDto>(), AdministrationPermissions.ServiceRequest, source.Token);
             await _serviceRequestService.Received(1).GetCategoriesAsync(source.Token);
+            await _serviceRequestService.Received(1).GetIdsNeedingMyApprovalAsync(Arg.Any<IEnumerable<int>>(), Arg.Any<UserAndOrganizationDto>(), source.Token);
         }
 
         private static readonly string[] IdentityFieldNames =
@@ -589,7 +811,10 @@ namespace Shrooms.Premium.Tests.Controllers.WebApi
             Owner,
             Assignee,
             Admin,
-            Stranger
+            Stranger,
+            Coach,
+            CoachOfAnotherCategory,
+            NotTheCoach
         }
 
         // Request 1 is Ann's, in the "Other" category. Admin is the fixture default.
@@ -607,7 +832,23 @@ namespace Shrooms.Premium.Tests.Controllers.WebApi
                 case Caller.Stranger:
                     SignInAsRegularUser("Hardware");
                     break;
+                case Caller.Coach:
+                    SignInAsManagerOfAnn(CurrentUserId, BusinessLayerConstants.AdditionalHardwareServiceCategory);
+                    break;
+                case Caller.CoachOfAnotherCategory:
+                    SignInAsManagerOfAnn(CurrentUserId, "Other");
+                    break;
+                case Caller.NotTheCoach:
+                    SignInAsManagerOfAnn("SomeoneElse", BusinessLayerConstants.AdditionalHardwareServiceCategory);
+                    break;
             }
+        }
+
+        private void SignInAsManagerOfAnn(string managerId, string category)
+        {
+            SignInAsRegularUser();
+            _requests[0].Employee.ManagerId = managerId;
+            _requests[0].CategoryName = category;
         }
 
         private void SeedRequestsOwnedByCurrentUser()

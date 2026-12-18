@@ -25,6 +25,8 @@ namespace Shrooms.Contracts.Constants
 
         #endregion
 
+        public const string AdditionalHardwareServiceCategory = "Additional Hardware";
+
         #region Kudos
         public const string KudosServiceCategory = "Kudos";
         public const string KudosServiceStatusDone = "Done";
