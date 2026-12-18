@@ -10,6 +10,6 @@ namespace Shrooms.Premium.Domain.Services.Email.ServiceRequest
         Task NotifyAboutNewCommentAsync(ServiceRequestCreatedCommentDto comment);
         Task NotifyAboutNewServiceRequestAsync(CreatedServiceRequestDto createdServiceRequest);
         Task NotifyAboutServiceRequestStatusUpdateAsync(UpdatedServiceRequestDto updatedRequest, UserAndOrganizationDto userAndOrganizationDto);
-        Task NotifyAboutCoachDecisionAsync(int serviceRequestId, ServiceRequestCoachDecision decision, string coachId);
+        Task NotifyAboutCoachDecisionAsync(int serviceRequestId, ServiceRequestCoachDecision? decision, string coachId);
     }
 }

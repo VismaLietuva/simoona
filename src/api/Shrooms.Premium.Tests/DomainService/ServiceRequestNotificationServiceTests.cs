@@ -28,6 +28,9 @@ namespace Shrooms.Premium.Tests.DomainService
         private const string Markdown = "**On** the way";
         private const string Html = "<p><strong>On</strong> the way</p>";
 
+        private IMailingService _mailingService;
+        private IMailTemplate _mailTemplate;
+
         [Test]
         public async Task NotifyAboutNewCommentAsync_RendersCommentAsMarkdown()
         {
@@ -64,78 +67,124 @@ namespace Shrooms.Premium.Tests.DomainService
                 EmailPremiumTemplateCacheKeys.ServiceRequestComment);
         }
 
-        [TestCase(BusinessLayerConstants.AdditionalHardwareServiceCategory, true)]
-        [TestCase("Office Supplies", false)]
-        public async Task NotifyAboutNewServiceRequestAsync_EmailsTheRequestersCoachOnlyForAdditionalHardware(string categoryName, bool coachIsEmailed)
+        [Test]
+        [SetCulture("en-US")]
+        public async Task NotifyAboutNewServiceRequestAsync_RequestAwaitsTheCoach_AsksTheCoachAndTellsAssigneesWhoApproves()
+        {
+            var sut = ServiceWith(BusinessLayerConstants.AdditionalHardwareServiceCategory);
+
+            await sut.NotifyAboutNewServiceRequestAsync(new CreatedServiceRequestDto { ServiceRequestId = 7 });
+
+            Assert.That(SentEmails(), Is.EqualTo(new[]
+            {
+                "assignee@example.com: New service request",
+                "coach@example.com: Tomas Kazlauskas's request needs your approval"
+            }));
+            await _mailTemplate.Received(1).GenerateAsync(
+                Arg.Is<NewServiceRequestEmailTemplateViewModel>(model => !model.IsForCoach && model.CoachFullName == "Rasa Petraitiene" && model.FullName == "Tomas Kazlauskas"),
+                EmailPremiumTemplateCacheKeys.ServiceRequest);
+            await _mailTemplate.Received(1).GenerateAsync(
+                Arg.Is<NewServiceRequestEmailTemplateViewModel>(model => model.IsForCoach && model.FullName == "Tomas Kazlauskas"),
+                EmailPremiumTemplateCacheKeys.ServiceRequest);
+        }
+
+        [Test]
+        [SetCulture("en-US")]
+        public async Task NotifyAboutNewServiceRequestAsync_CoachIsAlsoAnAssignee_GetsOnlyTheCoachEmail()
+        {
+            var sut = ServiceWith(BusinessLayerConstants.AdditionalHardwareServiceCategory, coachIsAssignee: true);
+
+            await sut.NotifyAboutNewServiceRequestAsync(new CreatedServiceRequestDto { ServiceRequestId = 7 });
+
+            Assert.That(SentEmails(), Is.EqualTo(new[]
+            {
+                "assignee@example.com: New service request",
+                "coach@example.com: Tomas Kazlauskas's request needs your approval"
+            }));
+        }
+
+        [TestCase("Office Supplies", "coach")]
+        [TestCase(BusinessLayerConstants.AdditionalHardwareServiceCategory, null)]
+        [SetCulture("en-US")]
+        public async Task NotifyAboutNewServiceRequestAsync_RequestDoesNotAwaitACoach_EmailsAssigneesAsBefore(string categoryName, string requestersCoachId)
+        {
+            var sut = ServiceWith(categoryName, requestersCoachId);
+
+            await sut.NotifyAboutNewServiceRequestAsync(new CreatedServiceRequestDto { ServiceRequestId = 7 });
+
+            Assert.That(SentEmails(), Is.EqualTo(new[] { "assignee@example.com: New service request" }));
+            await _mailTemplate.Received(1).GenerateAsync(
+                Arg.Is<NewServiceRequestEmailTemplateViewModel>(model => !model.IsForCoach && model.CoachFullName == null),
+                EmailPremiumTemplateCacheKeys.ServiceRequest);
+        }
+
+        [Test]
+        [SetCulture("lt-LT")]
+        public async Task NotifyAboutNewServiceRequestAsync_LithuanianCulture_TranslatesBothSubjects()
+        {
+            var sut = ServiceWith(BusinessLayerConstants.AdditionalHardwareServiceCategory);
+
+            await sut.NotifyAboutNewServiceRequestAsync(new CreatedServiceRequestDto { ServiceRequestId = 7 });
+
+            Assert.That(SentEmails(), Is.EqualTo(new[]
+            {
+                "assignee@example.com: Naujas užsakymas",
+                "coach@example.com: Tomas Kazlauskas pateikė užsakymą, laukiantį Jūsų patvirtinimo"
+            }));
+        }
+
+        [TestCase(ServiceRequestCoachDecision.Rejected, "Rasa Petraitiene has rejected Tomas Kazlauskas's request", "rejected")]
+        [TestCase(null, "Rasa Petraitiene has withdrawn their decision on Tomas Kazlauskas's request", null)]
+        public async Task NotifyAboutCoachDecisionAsync_EmailsTheRequesterAndAssigneesButNotTheCoach(ServiceRequestCoachDecision? decision, string subject, string decisionText)
+        {
+            var sut = ServiceWith(BusinessLayerConstants.AdditionalHardwareServiceCategory, coachIsAssignee: true);
+
+            await sut.NotifyAboutCoachDecisionAsync(7, decision, "coach");
+
+            Assert.That(SentEmails(), Is.EqualTo(new[] { $"requester@example.com, assignee@example.com: {subject}" }));
+            await _mailTemplate.Received(1).GenerateAsync(
+                Arg.Is<ServiceRequestCoachDecisionEmailTemplateViewModel>(model =>
+                    model.FullName == "Rasa Petraitiene" &&
+                    model.RequesterFullName == "Tomas Kazlauskas" &&
+                    model.Decision == decisionText &&
+                    model.ServiceRequestTitle == "Second monitor"),
+                EmailPremiumTemplateCacheKeys.ServiceRequestCoachDecision);
+        }
+
+        private ServiceRequestNotificationService ServiceWith(string categoryName, string requestersCoachId = "coach", bool coachIsAssignee = false)
         {
             var category = new List<ServiceRequestCategory> { new ServiceRequestCategory { Name = categoryName } };
             var uow = Substitute.For<IUnitOfWork2>();
             uow.MockDbSetForAsync(new List<Organization> { new Organization { Id = OrganizationId, ShortName = OrganizationShortName, Name = "Org" } });
             uow.MockDbSetForAsync(new List<ApplicationUser>
             {
-                new ApplicationUser { Id = "requester", Email = "requester@example.com", ManagerId = "coach", ServiceRequestCategoriesAssigned = new List<ServiceRequestCategory>() },
-                new ApplicationUser { Id = "coach", Email = "coach@example.com", ServiceRequestCategoriesAssigned = new List<ServiceRequestCategory>() },
+                new ApplicationUser { Id = "requester", Email = "requester@example.com", FirstName = "Tomas", LastName = "Kazlauskas", ManagerId = requestersCoachId, ServiceRequestCategoriesAssigned = new List<ServiceRequestCategory>() },
+                new ApplicationUser { Id = "coach", Email = "coach@example.com", FirstName = "Rasa", LastName = "Petraitiene", ServiceRequestCategoriesAssigned = coachIsAssignee ? category : new List<ServiceRequestCategory>() },
                 new ApplicationUser { Id = "assignee", Email = "assignee@example.com", ServiceRequestCategoriesAssigned = category },
                 new ApplicationUser { Id = "colleague", Email = "colleague@example.com", ServiceRequestCategoriesAssigned = new List<ServiceRequestCategory>() }
             });
             uow.MockDbSetForAsync(new List<ApplicationRole>());
             uow.MockDbSetForAsync(new List<IdentityUserRole<string>>());
             uow.MockDbSetForAsync(new List<ServiceRequestStatus>());
-            uow.MockDbSetForAsync(new List<ServiceRequest> { new ServiceRequest { Id = 7, OrganizationId = OrganizationId, EmployeeId = "requester", Title = "Docking station", CategoryName = categoryName } });
-            var mailingService = Substitute.For<IMailingService>();
-            var sut = new ServiceRequestNotificationService(
+            uow.MockDbSetForAsync(new List<ServiceRequest> { new ServiceRequest { Id = 7, OrganizationId = OrganizationId, EmployeeId = "requester", Title = "Second monitor", CategoryName = categoryName } });
+            _mailingService = Substitute.For<IMailingService>();
+            _mailTemplate = Substitute.For<IMailTemplate>();
+
+            return new ServiceRequestNotificationService(
                 uow,
-                mailingService,
-                Substitute.For<IMailTemplate>(),
+                _mailingService,
+                _mailTemplate,
                 Substitute.For<IApplicationSettings>(),
                 Substitute.For<IEmailMarkdownRenderer>());
-
-            await sut.NotifyAboutNewServiceRequestAsync(new CreatedServiceRequestDto { ServiceRequestId = 7 });
-
-            var expected = coachIsEmailed
-                ? new[] { "coach@example.com", "assignee@example.com" }
-                : new[] { "assignee@example.com" };
-            await mailingService.Received(1).SendEmailAsync(Arg.Is<EmailDto>(email => email.Receivers.SequenceEqual(expected)));
         }
 
-        [Test]
-        public async Task NotifyAboutCoachDecisionAsync_EmailsTheRequesterAndAssigneesButNotTheCoach()
+        private List<string> SentEmails()
         {
-            var category = new List<ServiceRequestCategory> { new ServiceRequestCategory { Name = BusinessLayerConstants.AdditionalHardwareServiceCategory } };
-            var uow = Substitute.For<IUnitOfWork2>();
-            uow.MockDbSetForAsync(new List<Organization> { new Organization { Id = OrganizationId, ShortName = OrganizationShortName, Name = "Org" } });
-            uow.MockDbSetForAsync(new List<ApplicationUser>
-            {
-                new ApplicationUser { Id = "requester", Email = "requester@example.com", FirstName = "Tomas", LastName = "Kazlauskas", ManagerId = "coach", ServiceRequestCategoriesAssigned = new List<ServiceRequestCategory>() },
-                new ApplicationUser { Id = "coach", Email = "coach@example.com", FirstName = "Rasa", LastName = "Petraitiene", ServiceRequestCategoriesAssigned = category },
-                new ApplicationUser { Id = "assignee", Email = "assignee@example.com", ServiceRequestCategoriesAssigned = category },
-                new ApplicationUser { Id = "colleague", Email = "colleague@example.com", ServiceRequestCategoriesAssigned = new List<ServiceRequestCategory>() }
-            });
-            uow.MockDbSetForAsync(new List<ApplicationRole>());
-            uow.MockDbSetForAsync(new List<IdentityUserRole<string>>());
-            uow.MockDbSetForAsync(new List<ServiceRequestStatus>());
-            uow.MockDbSetForAsync(new List<ServiceRequest> { new ServiceRequest { Id = 7, OrganizationId = OrganizationId, EmployeeId = "requester", Title = "Second monitor", CategoryName = BusinessLayerConstants.AdditionalHardwareServiceCategory } });
-            var mailingService = Substitute.For<IMailingService>();
-            var mailTemplate = Substitute.For<IMailTemplate>();
-            var sut = new ServiceRequestNotificationService(
-                uow,
-                mailingService,
-                mailTemplate,
-                Substitute.For<IApplicationSettings>(),
-                Substitute.For<IEmailMarkdownRenderer>());
-
-            await sut.NotifyAboutCoachDecisionAsync(7, ServiceRequestCoachDecision.Rejected, "coach");
-
-            await mailingService.Received(1).SendEmailAsync(Arg.Is<EmailDto>(email =>
-                email.Receivers.SequenceEqual(new[] { "requester@example.com", "assignee@example.com" }) &&
-                email.Subject == "Rasa Petraitiene has rejected Tomas Kazlauskas's request"));
-            await mailTemplate.Received(1).GenerateAsync(
-                Arg.Is<ServiceRequestCoachDecisionEmailTemplateViewModel>(model =>
-                    model.FullName == "Rasa Petraitiene" &&
-                    model.RequesterFullName == "Tomas Kazlauskas" &&
-                    model.Decision == "rejected" &&
-                    model.ServiceRequestTitle == "Second monitor"),
-                EmailPremiumTemplateCacheKeys.ServiceRequestCoachDecision);
+            return _mailingService.ReceivedCalls()
+                .Where(call => call.GetMethodInfo().Name == nameof(IMailingService.SendEmailAsync))
+                .Select(call => (EmailDto)call.GetArguments()[0])
+                .Select(email => $"{string.Join(", ", email.Receivers)}: {email.Subject}")
+                .ToList();
         }
     }
 }

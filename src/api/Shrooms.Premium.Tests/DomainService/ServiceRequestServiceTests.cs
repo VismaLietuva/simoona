@@ -339,13 +339,14 @@ namespace Shrooms.Premium.Tests.DomainService
         }
 
         [Test]
-        public async Task SetCoachDecisionAsync_CoachTakesTheDecisionBack_ClearsItWithoutNotifying()
+        public async Task SetCoachDecisionAsync_CoachTakesTheDecisionBack_ClearsItAndNotifiesThatItIsWithdrawn()
         {
             var request = CoacheeRequest();
             request.CoachDecision = ServiceRequestCoachDecision.Approved;
             request.CoachDecisionById = "CoachId";
             request.CoachDecisionAt = DateTime.UtcNow;
             _serviceRequestsDbSet.SetDbSetDataForAsync(new[] { request });
+            var notify = CaptureNotification();
 
             await _serviceRequestService.SetCoachDecisionAsync(1, null, Coach());
 
@@ -353,6 +354,18 @@ namespace Shrooms.Premium.Tests.DomainService
             ClassicAssert.IsNull(request.CoachDecisionById);
             ClassicAssert.IsNull(request.CoachDecisionAt);
             await _uow.Received(1).SaveChangesAsync(false);
+            var notifier = Substitute.For<IServiceRequestNotificationService>();
+            await notify()(notifier);
+            await notifier.Received(1).NotifyAboutCoachDecisionAsync(1, null, "CoachId");
+        }
+
+        [Test]
+        public async Task SetCoachDecisionAsync_NoDecisionToTakeBack_SendsNothing()
+        {
+            _serviceRequestsDbSet.SetDbSetDataForAsync(new[] { CoacheeRequest() });
+
+            await _serviceRequestService.SetCoachDecisionAsync(1, null, Coach());
+
             _asyncRunner.DidNotReceiveWithAnyArgs().Run<IServiceRequestNotificationService>(default, default);
         }
 
