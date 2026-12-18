@@ -24,6 +24,7 @@ using Shrooms.DataLayer.EntityModels.Models.Events;
 using Shrooms.DataLayer.EntityModels.Models.Multiwall;
 using Shrooms.Domain.Exceptions.Exceptions;
 using Shrooms.Domain.Services.Permissions;
+using Shrooms.Domain.Services.VideoLibrary;
 using MultiwallWall = Shrooms.DataLayer.EntityModels.Models.Multiwall.Wall;
 
 namespace Shrooms.Domain.Services.Wall
@@ -36,6 +37,7 @@ namespace Shrooms.Domain.Services.Wall
         private readonly IUnitOfWork2 _uow;
         private readonly IPermissionService _permissionService;
         private readonly ISharedEventSummaryService _sharedEventSummaryService;
+        private readonly ISharedVideoSummaryService _sharedVideoSummaryService;
 
         private readonly DbSet<Post> _postsDbSet;
         private readonly DbSet<Comment> _commentsDbSet;
@@ -46,12 +48,18 @@ namespace Shrooms.Domain.Services.Wall
         private readonly DbSet<PostWatcher> _postWatchers;
         private readonly DbSet<Event> _eventsDbSet;
 
-        public WallService(IMapper mapper, IUnitOfWork2 uow, IPermissionService permissionService, ISharedEventSummaryService sharedEventSummaryService)
+        public WallService(
+            IMapper mapper,
+            IUnitOfWork2 uow,
+            IPermissionService permissionService,
+            ISharedEventSummaryService sharedEventSummaryService,
+            ISharedVideoSummaryService sharedVideoSummaryService)
         {
             _uow = uow;
             _mapper = mapper;
             _permissionService = permissionService;
             _sharedEventSummaryService = sharedEventSummaryService;
+            _sharedVideoSummaryService = sharedVideoSummaryService;
 
             _postsDbSet = uow.GetDbSet<Post>();
             _commentsDbSet = uow.GetDbSet<Comment>();
@@ -285,6 +293,7 @@ namespace Shrooms.Domain.Services.Wall
 
             await AssignEventIdsAsync(posts, userOrg);
             await AssignSharedEventsAsync(posts, userOrg);
+            await AssignSharedVideosAsync(posts, userOrg);
 
             return posts.FirstOrDefault();
         }
@@ -780,6 +789,7 @@ namespace Shrooms.Domain.Services.Wall
 
             await AssignEventIdsAsync(mappedPosts, userOrg, cancellationToken);
             await AssignSharedEventsAsync(mappedPosts, userOrg, cancellationToken);
+            await AssignSharedVideosAsync(mappedPosts, userOrg, cancellationToken);
 
             return mappedPosts;
         }
@@ -806,6 +816,31 @@ namespace Shrooms.Domain.Services.Wall
                 if (Guid.TryParse(post.SharedEventId, out var eventId) && summaries.TryGetValue(eventId, out var summary))
                 {
                     post.SharedEvent = summary;
+                }
+            }
+        }
+
+        // The same for shared videos: one query for the page, and no card for a video that is gone.
+        private async Task AssignSharedVideosAsync(IList<PostDto> posts, UserAndOrganizationDto userOrg, CancellationToken cancellationToken = default)
+        {
+            var sharedVideoIds = posts
+                .Where(post => post.SharedVideoId.HasValue)
+                .Select(post => post.SharedVideoId.Value)
+                .Distinct()
+                .ToList();
+
+            if (sharedVideoIds.Count == 0)
+            {
+                return;
+            }
+
+            var summaries = await _sharedVideoSummaryService.GetSummariesAsync(sharedVideoIds, userOrg, cancellationToken);
+
+            foreach (var post in posts)
+            {
+                if (post.SharedVideoId.HasValue && summaries.TryGetValue(post.SharedVideoId.Value, out var summary))
+                {
+                    post.SharedVideo = summary;
                 }
             }
         }
@@ -938,6 +973,7 @@ namespace Shrooms.Domain.Services.Wall
                 postDto.IsLiked = post.IsLikedByUser(userId);
                 postDto.CanModerate = moderatedWallIds.Contains(post.WallId) || post.CreatedBy == userId;
                 postDto.SharedEventId = post.SharedEventId;
+                postDto.SharedVideoId = post.SharedVideoId;
                 postDto.Comments = post.Comments.Select(c => new CommentDto
                 {
                     Id = c.Id,

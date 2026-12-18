@@ -23,6 +23,7 @@ namespace Shrooms.Presentation.ModelMappings.Profiles
             config.NewConfig<PostDto, WallPostViewModel>();
             config.NewConfig<SharedEventSummaryDto, SharedEventSummaryViewModel>();
             config.NewConfig<SharedEventAttendeeDto, SharedEventAttendeeViewModel>();
+            config.NewConfig<SharedVideoSummaryDto, SharedVideoSummaryViewModel>();
         }
 
         private static void CreateViewModelToDtoMappings(TypeAdapterConfig config)

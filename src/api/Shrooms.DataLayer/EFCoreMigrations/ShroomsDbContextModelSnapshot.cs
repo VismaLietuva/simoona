@@ -17,7 +17,7 @@ namespace Shrooms.DataLayer.EFCoreMigrations
         {
 #pragma warning disable 612, 618
             modelBuilder
-                .HasAnnotation("ProductVersion", "10.0.11")
+                .HasAnnotation("ProductVersion", "10.0.16")
                 .HasAnnotation("Relational:MaxIdentifierLength", 128);
 
             SqlServerModelBuilderExtensions.UseIdentityColumns(modelBuilder);
@@ -2584,6 +2584,9 @@ namespace Shrooms.DataLayer.EFCoreMigrations
 
                     b.Property<string>("SharedEventId")
                         .HasColumnType("nvarchar(max)");
+
+                    b.Property<int?>("SharedVideoId")
+                        .HasColumnType("int");
 
                     b.Property<int>("WallId")
                         .HasColumnType("int");
