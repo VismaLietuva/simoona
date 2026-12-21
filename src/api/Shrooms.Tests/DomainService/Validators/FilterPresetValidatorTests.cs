@@ -8,6 +8,7 @@ using System;
 using System.Collections.Generic;
 using Microsoft.EntityFrameworkCore;
 using System.Linq;
+using System.Threading.Tasks;
 using Shrooms.Contracts.Exceptions;
 using Shrooms.Contracts.DataTransferObjects.FilterPresets;
 using Shrooms.Tests.Extensions;
@@ -253,7 +254,7 @@ namespace Shrooms.Tests.DomainService.Validators
         }
 
         [Test]
-        public void Should_Not_Throw_If_Given_Type_Exists()
+        public async Task Should_Not_Throw_If_Given_Type_Exists()
         {
             // Arrange
             var createPresets = new List<CreateFilterPresetDto>
@@ -315,11 +316,11 @@ namespace Shrooms.Tests.DomainService.Validators
             MockTypes();
 
             // Act
-            Assert.DoesNotThrowAsync(async () => await _filterPresetValidator.CheckIfProvidedTypesInFiltersAreValidAsync(manageDto));
+            await Assert.DoesNotThrowAsync(async () => await _filterPresetValidator.CheckIfProvidedTypesInFiltersAreValidAsync(manageDto));
         }
 
         [Test]
-        public void Should_Throw_If_Given_Type_Does_Not_Exist()
+        public async Task Should_Throw_If_Given_Type_Does_Not_Exist()
         {
             // Arrange
             var createPresets = new List<CreateFilterPresetDto>
@@ -381,7 +382,7 @@ namespace Shrooms.Tests.DomainService.Validators
             MockTypes();
 
             // Act
-            Assert.ThrowsAsync<ValidationException>(async () => await _filterPresetValidator.CheckIfProvidedTypesInFiltersAreValidAsync(manageDto));
+            await Assert.ThrowsAsync<ValidationException>(async () => await _filterPresetValidator.CheckIfProvidedTypesInFiltersAreValidAsync(manageDto));
         }
 
         [Test]
@@ -482,7 +483,7 @@ namespace Shrooms.Tests.DomainService.Validators
         }
 
         [Test]
-        public void Should_Throw_If_Presets_To_Add_And_Update_Contain_Duplicate_Names()
+        public async Task Should_Throw_If_Presets_To_Add_And_Update_Contain_Duplicate_Names()
         {
             // Arrange
             var presetsToAdd = new List<CreateFilterPresetDto>
@@ -510,13 +511,13 @@ namespace Shrooms.Tests.DomainService.Validators
             var removedPresets = Enumerable.Empty<FilterPresetDto>();
 
             // Assert
-            Assert.ThrowsAsync<ValidationException>(async () => await _filterPresetValidator
+            await Assert.ThrowsAsync<ValidationException>(async () => await _filterPresetValidator
                 .CheckIfUpdatedAndAddedPresetsHaveUniqueNamesExcludingDeletedPresetsAsync(manageDto, removedPresets));
         }
 
 
         [Test]
-        public void Should_Not_Throw_If_Presets_To_Add_And_Update_Does_Not_Contain_Duplicate_Names()
+        public async Task Should_Not_Throw_If_Presets_To_Add_And_Update_Does_Not_Contain_Duplicate_Names()
         {
             // Arrange
             var presetsToAdd = new List<CreateFilterPresetDto>
@@ -544,12 +545,12 @@ namespace Shrooms.Tests.DomainService.Validators
             var removedPresets = Enumerable.Empty<FilterPresetDto>();
 
             // Assert
-            Assert.DoesNotThrowAsync(async () => await _filterPresetValidator
+            await Assert.DoesNotThrowAsync(async () => await _filterPresetValidator
                 .CheckIfUpdatedAndAddedPresetsHaveUniqueNamesExcludingDeletedPresetsAsync(manageDto, removedPresets));
         }
 
         [Test]
-        public void Should_Not_Throw_If_Presets_To_Add_Contains_Duplicate_Name_But_That_Preset_Is_About_To_Be_Deleted()
+        public async Task Should_Not_Throw_If_Presets_To_Add_Contains_Duplicate_Name_But_That_Preset_Is_About_To_Be_Deleted()
         {
             // Arrange
             var removedPresets = new List<FilterPresetDto>
@@ -576,13 +577,13 @@ namespace Shrooms.Tests.DomainService.Validators
             };
 
             // Assert
-            Assert.DoesNotThrowAsync(async () =>
+            await Assert.DoesNotThrowAsync(async () =>
                 await _filterPresetValidator.CheckIfUpdatedAndAddedPresetsHaveUniqueNamesExcludingDeletedPresetsAsync(manageDto, removedPresets));
         }
 
 
         [Test]
-        public void Should_Not_Throw_If_Presets_To_Update_Contains_Duplicate_Name_But_That_Preset_Is_About_To_Be_Deleted()
+        public async Task Should_Not_Throw_If_Presets_To_Update_Contains_Duplicate_Name_But_That_Preset_Is_About_To_Be_Deleted()
         {
             // Arrange
             var removedPresets = new List<FilterPresetDto>
@@ -609,12 +610,12 @@ namespace Shrooms.Tests.DomainService.Validators
             };
 
             // Assert
-            Assert.DoesNotThrowAsync(async () =>
+            await Assert.DoesNotThrowAsync(async () =>
                 await _filterPresetValidator.CheckIfUpdatedAndAddedPresetsHaveUniqueNamesExcludingDeletedPresetsAsync(manageDto, removedPresets));
         }
 
         [Test]
-        public void Should_Throw_If_Presets_To_Add_Contain_Name_That_Is_Already_Created()
+        public async Task Should_Throw_If_Presets_To_Add_Contain_Name_That_Is_Already_Created()
         {
             // Arrange
             _filterPresetDbSet.SetDbSetDataForAsync(new List<FilterPreset>
@@ -642,12 +643,12 @@ namespace Shrooms.Tests.DomainService.Validators
             };
 
             // Assert
-            Assert.ThrowsAsync<ValidationException>(async () =>
+            await Assert.ThrowsAsync<ValidationException>(async () =>
                 await _filterPresetValidator.CheckIfUpdatedAndAddedPresetsHaveUniqueNamesExcludingDeletedPresetsAsync(updateDto, removedPresets));
         }
 
         [Test]
-        public void Should_Throw_If_Presets_To_Update_Contain_Name_That_Is_Already_Created()
+        public async Task Should_Throw_If_Presets_To_Update_Contain_Name_That_Is_Already_Created()
         {
             // Arrange
             _filterPresetDbSet.SetDbSetDataForAsync(new List<FilterPreset>
@@ -677,7 +678,7 @@ namespace Shrooms.Tests.DomainService.Validators
             };
 
             // Assert
-            Assert.ThrowsAsync<ValidationException>(async () =>
+            await Assert.ThrowsAsync<ValidationException>(async () =>
                 await _filterPresetValidator.CheckIfUpdatedAndAddedPresetsHaveUniqueNamesExcludingDeletedPresetsAsync(manageDto, removedPresets));
         }
 

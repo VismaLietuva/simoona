@@ -1,6 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using System.Threading.Tasks;
-using AutoMapper;
+using MapsterMapper;
 using Shrooms.Contracts.DAL;
 using Shrooms.Contracts.DataTransferObjects;
 using Shrooms.Contracts.DataTransferObjects.VacationPages;

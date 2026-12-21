@@ -100,7 +100,7 @@ namespace Shrooms.Tests.DomainService
         }
 
         [Test]
-        public void Should_Throw_If_No_Organization_When_Checking_Email_Domain_Restriction()
+        public async Task Should_Throw_If_No_Organization_When_Checking_Email_Domain_Restriction()
         {
             var organizations = new List<Organization>
             {
@@ -110,7 +110,7 @@ namespace Shrooms.Tests.DomainService
 
             _organizationsDbSet.SetDbSetDataForAsync(organizations);
 
-            Assert.ThrowsAsync<InvalidOrganizationException>(async () => await _organizationService.HasOrganizationEmailDomainRestrictionAsync("Organization2"));
+            await Assert.ThrowsAsync<InvalidOrganizationException>(async () => await _organizationService.HasOrganizationEmailDomainRestrictionAsync("Organization2"));
         }
 
         [Test]
@@ -192,12 +192,12 @@ namespace Shrooms.Tests.DomainService
         }
 
         [Test]
-        public void Should_Throw_Exception_If_User_Has_No_Permission_To_Set_Managing_Director()
+        public async Task Should_Throw_Exception_If_User_Has_No_Permission_To_Set_Managing_Director()
         {
             var userAndOrg = new UserAndOrganizationDto { OrganizationId = 1, UserId = "user1" };
             _ = _roleService.HasRoleAsync("user1", Roles.Manager).Returns(false);
 
-            Assert.ThrowsAsync<ValidationException>(async () => await _organizationService.SetManagingDirectorAsync("user1", userAndOrg));
+            await Assert.ThrowsAsync<ValidationException>(async () => await _organizationService.SetManagingDirectorAsync("user1", userAndOrg));
         }
 
         [Test]

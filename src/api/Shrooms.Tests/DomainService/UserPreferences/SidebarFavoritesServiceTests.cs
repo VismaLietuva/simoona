@@ -91,30 +91,30 @@ namespace Shrooms.Tests.DomainService.UserPreferences
         [TestCase("{not json")]
         [TestCase("{\"events\":true}")]
         [TestCase("[\"events\",42]")]
-        public void SaveAsync_NotAnArrayOfStrings_Throws(string favorites)
+        public async Task SaveAsync_NotAnArrayOfStrings_Throws(string favorites)
         {
-            var ex = Assert.ThrowsAsync<ValidationException>(async () => await _sut.SaveAsync(favorites, UserOrg()));
+            var ex = await Assert.ThrowsAsync<ValidationException>(async () => await _sut.SaveAsync(favorites, UserOrg()));
 
             Assert.That(ex.ErrorCode, Is.EqualTo(ErrorCodes.SidebarFavoritesInvalid));
             Assert.That(_user.Settings.Preferences, Is.Null);
         }
 
         [Test]
-        public void SaveAsync_TooLong_Throws()
+        public async Task SaveAsync_TooLong_Throws()
         {
             var favorites = "[\"" + new string('a', SidebarFavoritesService.MaxFavoritesLength) + "\"]";
 
-            var ex = Assert.ThrowsAsync<ValidationException>(async () => await _sut.SaveAsync(favorites, UserOrg()));
+            var ex = await Assert.ThrowsAsync<ValidationException>(async () => await _sut.SaveAsync(favorites, UserOrg()));
 
             Assert.That(ex.ErrorCode, Is.EqualTo(ErrorCodes.SidebarFavoritesInvalid));
         }
 
         [Test]
-        public void SaveAsync_UserInAnotherOrganization_Throws()
+        public async Task SaveAsync_UserInAnotherOrganization_Throws()
         {
             var otherOrg = new UserAndOrganizationDto { UserId = UserId, OrganizationId = OrganizationId + 1 };
 
-            var ex = Assert.ThrowsAsync<ValidationException>(async () => await _sut.SaveAsync("[\"events\"]", otherOrg));
+            var ex = await Assert.ThrowsAsync<ValidationException>(async () => await _sut.SaveAsync("[\"events\"]", otherOrg));
 
             Assert.That(ex.ErrorCode, Is.EqualTo(ErrorCodes.UserNotFound));
         }

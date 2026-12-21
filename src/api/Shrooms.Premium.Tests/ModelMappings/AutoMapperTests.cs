@@ -12,7 +12,7 @@ namespace Shrooms.Premium.Tests.ModelMappings
         [SetUp]
         public void TestInitialize()
         {
-            _mapper = ModelMapper.Create();
+            _mapper = ModelMapper.CreateAutoMapper();
         }
 
         [Test]

@@ -104,16 +104,73 @@ namespace Shrooms.Tests.DomainService
         }
 
         [Test]
-        public void Should_Reject_A_Second_Vote_From_The_Same_User()
+        public async Task Should_Reject_A_Second_Vote_From_The_Same_User()
         {
             var poll = AddPollAsync(isAnonymous: false).GetAwaiter().GetResult();
 
             _pollService.VoteAsync(BuildVote(poll)).GetAwaiter().GetResult();
 
-            var exception = Assert.ThrowsAsync<ArgumentException>(async () =>
+            var exception = await Assert.ThrowsAsync<ArgumentException>(async () =>
                 await _pollService.VoteAsync(BuildVote(poll)));
 
             Assert.That(exception.Message, Is.EqualTo("You have already voted in this poll."));
+        }
+
+        [Test]
+        public async Task Should_Replace_The_Previous_Answers_When_The_Poll_Allows_Vote_Changes()
+        {
+            var poll = await AddPollAsync(isAnonymous: false, allowVoteChange: true);
+            var question = poll.Questions.First();
+            var optionB = question.Options.Last();
+
+            await _pollService.VoteAsync(BuildVote(poll));
+            await _pollService.VoteAsync(BuildVote(poll, optionB.Id));
+
+            var answers = await _dbContext.Set<PollAnswer>().Where(a => a.PollId == poll.Id).ToListAsync();
+            var participants = await _dbContext.Set<PollParticipant>().CountAsync(p => p.PollId == poll.Id);
+
+            Assert.That(answers.Select(answer => answer.PollOptionId), Is.EqualTo(new[] { optionB.Id }));
+            Assert.That(participants, Is.EqualTo(1));
+            await _wallService.Received(1).AddMemberToWallsAsync(Voter, Arg.Any<List<int>>());
+        }
+
+        [Test]
+        public void Should_Reject_A_Second_Vote_On_An_Anonymous_Poll_Even_When_Vote_Changes_Are_Allowed()
+        {
+            var poll = AddPollAsync(isAnonymous: true, allowVoteChange: true).GetAwaiter().GetResult();
+
+            _pollService.VoteAsync(BuildVote(poll)).GetAwaiter().GetResult();
+
+            Assert.ThrowsAsync<ArgumentException>(async () => await _pollService.VoteAsync(BuildVote(poll)));
+        }
+
+        [Test]
+        public async Task Should_Not_Allow_Vote_Changes_On_An_Anonymous_Poll()
+        {
+            var created = await _pollService.CreateAsync(new CreatePollDto
+            {
+                Title = "Title",
+                IsAnonymous = true,
+                AllowVoteChange = true,
+                Deadline = DateTime.UtcNow.AddDays(1),
+                Publish = true,
+                UserId = "author",
+                OrganizationId = 1,
+                Questions = new List<CreatePollQuestionDto>
+                {
+                    new CreatePollQuestionDto
+                    {
+                        Text = "Question",
+                        Options = new List<CreatePollOptionDto>
+                        {
+                            new CreatePollOptionDto { Text = "A" },
+                            new CreatePollOptionDto { Text = "B" }
+                        }
+                    }
+                }
+            }, canManage: true);
+
+            Assert.That(created.AllowVoteChange, Is.False);
         }
 
         [Test]
@@ -171,7 +228,7 @@ namespace Shrooms.Tests.DomainService
         {
             var poll = await AddPollAsync(isAnonymous: false);
 
-            var exception = Assert.ThrowsAsync<ArgumentException>(async () =>
+            var exception = await Assert.ThrowsAsync<ArgumentException>(async () =>
                 await _pollService.UpdateAsync(BuildUpdate(poll, url, null), canManage: true));
 
             Assert.That(exception.Message, Is.EqualTo("An answer link must be a full http(s) address."));
@@ -184,7 +241,7 @@ namespace Shrooms.Tests.DomainService
             var update = BuildUpdate(poll, null, null);
             update.Questions[0].Options = null;
 
-            var exception = Assert.ThrowsAsync<ArgumentException>(async () =>
+            var exception = await Assert.ThrowsAsync<ArgumentException>(async () =>
                 await _pollService.UpdateAsync(update, canManage: true));
 
             Assert.That(exception.Message, Is.EqualTo("Every question needs at least two answers."));
@@ -207,6 +264,46 @@ namespace Shrooms.Tests.DomainService
                 Assert.That(options.Select(option => option.Url), Is.EqualTo(new[] { null, "https://example.com/b" }));
                 Assert.That(options.Select(option => option.ModifiedBy), Is.EqualTo(new[] { null, "author" }));
             });
+        }
+
+        [Test]
+        public async Task Should_Let_The_Owner_Allow_Vote_Changes_After_Voting_Has_Started()
+        {
+            var poll = await AddPollAsync(isAnonymous: false);
+            await _pollService.VoteAsync(BuildVote(poll));
+
+            var update = BuildUpdate(poll, null, null);
+            update.AllowVoteChange = true;
+            await _pollService.UpdateAsync(update, canManage: true);
+
+            await _pollService.VoteAsync(BuildVote(poll, poll.Questions.First().Options.Last().Id));
+
+            var saved = await _dbContext.Set<Poll>().SingleAsync(entity => entity.Id == poll.Id);
+            Assert.That(saved.AllowVoteChange, Is.True);
+        }
+
+        [Test]
+        public async Task Should_Keep_The_Vote_Change_Setting_When_An_Update_Leaves_It_Out()
+        {
+            var poll = await AddPollAsync(isAnonymous: false, allowVoteChange: true);
+
+            await _pollService.UpdateAsync(BuildUpdate(poll, null, null), canManage: true);
+
+            var saved = await _dbContext.Set<Poll>().SingleAsync(entity => entity.Id == poll.Id);
+            Assert.That(saved.AllowVoteChange, Is.True);
+        }
+
+        [Test]
+        public async Task Should_Not_Allow_Vote_Changes_When_An_Anonymous_Poll_Is_Updated()
+        {
+            var poll = await AddPollAsync(isAnonymous: true);
+
+            var update = BuildUpdate(poll, null, null);
+            update.AllowVoteChange = true;
+            await _pollService.UpdateAsync(update, canManage: true);
+
+            var saved = await _dbContext.Set<Poll>().SingleAsync(entity => entity.Id == poll.Id);
+            Assert.That(saved.AllowVoteChange, Is.False);
         }
 
         private static UpdatePollDto BuildUpdate(Poll poll, string urlA, string urlB)
@@ -243,7 +340,7 @@ namespace Shrooms.Tests.DomainService
                 .ToListAsync();
         }
 
-        private async Task<Poll> AddPollAsync(bool isAnonymous)
+        private async Task<Poll> AddPollAsync(bool isAnonymous, bool allowVoteChange = false)
         {
             var wall = new Wall
             {
@@ -261,6 +358,7 @@ namespace Shrooms.Tests.DomainService
                 OrganizationId = 1,
                 Title = "Title",
                 IsAnonymous = isAnonymous,
+                AllowVoteChange = allowVoteChange,
                 Deadline = DateTime.UtcNow.AddDays(1),
                 State = PollState.Published,
                 WallId = wall.Id,
@@ -286,7 +384,7 @@ namespace Shrooms.Tests.DomainService
             return poll;
         }
 
-        private static PollVoteDto BuildVote(Poll poll)
+        private static PollVoteDto BuildVote(Poll poll, int? optionId = null)
         {
             var question = poll.Questions.First();
 
@@ -300,7 +398,7 @@ namespace Shrooms.Tests.DomainService
                     new PollQuestionAnswerDto
                     {
                         QuestionId = question.Id,
-                        OptionIds = new List<int> { question.Options.First().Id }
+                        OptionIds = new List<int> { optionId ?? question.Options.First().Id }
                     }
                 }
             };
