@@ -1,3 +1,4 @@
+using System.Threading.Tasks;
 using System.Net;
 using ModelContextProtocol;
 using NUnit.Framework;
@@ -55,11 +56,11 @@ public class SimoonaApiClientTests
     }
 
     [Test]
-    public void Throws_An_McpException_The_Model_Can_Read()
+    public async Task Throws_An_McpException_The_Model_Can_Read()
     {
         var fake = new FakeSimoona().On("GET Role/Get", "\"roleId can't be empty\"", HttpStatusCode.BadRequest);
 
-        var error = Assert.ThrowsAsync<McpException>(() => fake.Client.GetAsync("Role/Get", null, CancellationToken.None));
+        var error = await Assert.ThrowsAsync<McpException>(() => fake.Client.GetAsync("Role/Get", null, CancellationToken.None));
 
         Assert.That(error!.Message, Does.Contain("roleId can't be empty"));
     }

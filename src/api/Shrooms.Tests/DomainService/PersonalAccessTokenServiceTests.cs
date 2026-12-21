@@ -83,9 +83,9 @@ namespace Shrooms.Tests.DomainService
         }
 
         [Test]
-        public void Create_Is_Refused_Without_Mcp_Access()
+        public async Task Create_Is_Refused_Without_Mcp_Access()
         {
-            var ex = Assert.ThrowsAsync<ValidationException>(() => _service.CreateAsync(NewToken(), Tenant, OwnerOrg));
+            var ex = await Assert.ThrowsAsync<ValidationException>(() => _service.CreateAsync(NewToken(), Tenant, OwnerOrg));
 
             Assert.That(ex.ErrorCode, Is.EqualTo(ErrorCodes.McpAccessNotGranted));
         }
@@ -96,7 +96,7 @@ namespace Shrooms.Tests.DomainService
             await GrantAccessAsync(Owner);
 
             Assert.That(await _service.CreateAsync(NewToken(), Tenant, OwnerOrg), Is.Not.Null);
-            var ex = Assert.ThrowsAsync<ValidationException>(() => _service.CreateAsync(NewToken(), Tenant, ColleagueOrg));
+            var ex = await Assert.ThrowsAsync<ValidationException>(() => _service.CreateAsync(NewToken(), Tenant, ColleagueOrg));
             Assert.That(ex.ErrorCode, Is.EqualTo(ErrorCodes.McpAccessNotGranted));
         }
 
@@ -106,7 +106,7 @@ namespace Shrooms.Tests.DomainService
         {
             await GrantAccessAsync(Owner, Colleague);
 
-            var ex = Assert.ThrowsAsync<ValidationException>(() => _service.CreateAsync(NewToken(days), Tenant, OwnerOrg));
+            var ex = await Assert.ThrowsAsync<ValidationException>(() => _service.CreateAsync(NewToken(days), Tenant, OwnerOrg));
 
             Assert.That(ex.ErrorCode, Is.EqualTo(ErrorCodes.PersonalAccessTokenInvalidExpiry));
         }
@@ -120,7 +120,7 @@ namespace Shrooms.Tests.DomainService
                 await _service.CreateAsync(NewToken(), Tenant, OwnerOrg);
             }
 
-            var ex = Assert.ThrowsAsync<ValidationException>(() => _service.CreateAsync(NewToken(), Tenant, OwnerOrg));
+            var ex = await Assert.ThrowsAsync<ValidationException>(() => _service.CreateAsync(NewToken(), Tenant, OwnerOrg));
             Assert.That(ex.ErrorCode, Is.EqualTo(ErrorCodes.PersonalAccessTokenLimitReached));
 
             var first = await _dbContext.Set<PersonalAccessToken>().FirstAsync();
@@ -276,7 +276,7 @@ namespace Shrooms.Tests.DomainService
             await GrantAccessAsync(Owner, Colleague);
             var created = await _service.CreateAsync(NewToken(), Tenant, OwnerOrg);
 
-            var ex = Assert.ThrowsAsync<ValidationException>(() => _service.RevokeAsync(created.Id, ColleagueOrg));
+            var ex = await Assert.ThrowsAsync<ValidationException>(() => _service.RevokeAsync(created.Id, ColleagueOrg));
 
             Assert.That(ex.ErrorCode, Is.EqualTo(ErrorCodes.PersonalAccessTokenNotFound));
             Assert.That(await _service.AuthenticateAsync(created.Token), Is.Not.Null);

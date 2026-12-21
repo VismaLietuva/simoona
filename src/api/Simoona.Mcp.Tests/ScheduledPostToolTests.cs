@@ -1,3 +1,4 @@
+using System.Threading.Tasks;
 using System.Globalization;
 using System.Net;
 using System.Reflection;
@@ -140,9 +141,9 @@ public class ScheduledPostToolTests
     [TestCase(null, 0, 20)]
     [TestCase(null, 1, 0)]
     [TestCase(null, 1, 101)]
-    public void ListMyScheduledPosts_Refuses_Bad_Arguments_Before_Calling_Simoona(int? wallId, int page, int pageSize)
+    public async Task ListMyScheduledPosts_Refuses_Bad_Arguments_Before_Calling_Simoona(int? wallId, int page, int pageSize)
     {
-        Assert.ThrowsAsync<McpException>(() => Tools().ListMyScheduledPosts(wallId, page, pageSize));
+        await Assert.ThrowsAsync<McpException>(() => Tools().ListMyScheduledPosts(wallId, page, pageSize));
         Assert.That(_fake.Requests, Is.Empty);
     }
 
@@ -204,32 +205,32 @@ public class ScheduledPostToolTests
     [TestCase("Hi @[](user:9f3e4c7a-1b2d-4e5f-8a9b-0c1d2e3f4a5b)", "will not recognise")]
     [TestCase("Hi @[Marketing](group:team)", "will not recognise")]
     [TestCase("Hi @[Marketing](group: 12)", "will not recognise")]
-    public void SchedulePost_Refuses_A_Malformed_Mention_Before_Calling_Simoona(string messageBody, string expected)
+    public async Task SchedulePost_Refuses_A_Malformed_Mention_Before_Calling_Simoona(string messageBody, string expected)
     {
-        var error = Assert.ThrowsAsync<McpException>(() => Tools().SchedulePost(3, messageBody, Utc(DateTimeOffset.UtcNow.AddDays(1))));
+        var error = await Assert.ThrowsAsync<McpException>(() => Tools().SchedulePost(3, messageBody, Utc(DateTimeOffset.UtcNow.AddDays(1))));
 
         Assert.That(error!.Message, Does.Contain(expected).And.Contain("find_mention_targets"));
         Assert.That(_fake.Requests, Is.Empty);
     }
 
     [Test]
-    public void SchedulePost_Refuses_More_Mentions_Than_Simoona_Notifies()
+    public async Task SchedulePost_Refuses_More_Mentions_Than_Simoona_Notifies()
     {
         var text = string.Join(" ", Enumerable.Repeat(UserToken, ScheduledPostTools.MaxMentions + 1));
 
-        var error = Assert.ThrowsAsync<McpException>(() => Tools().SchedulePost(3, text, Utc(DateTimeOffset.UtcNow.AddDays(1))));
+        var error = await Assert.ThrowsAsync<McpException>(() => Tools().SchedulePost(3, text, Utc(DateTimeOffset.UtcNow.AddDays(1))));
 
         Assert.That(error!.Message, Does.Contain($"{ScheduledPostTools.MaxMentions + 1} mentions"));
         Assert.That(_fake.Requests, Is.Empty);
     }
 
     [Test]
-    public void A_Us_Style_Date_Is_Read_By_The_Lenient_Parser_So_Only_The_Iso_Check_Stops_It()
+    public async Task A_Us_Style_Date_Is_Read_By_The_Lenient_Parser_So_Only_The_Iso_Check_Stops_It()
     {
         var usStyle = UsStyle(DateTimeOffset.UtcNow.AddDays(30));
 
         Assert.That(ToolArgs.Moment(usStyle, "scheduledFor"), Is.Not.Null, "without the ISO check this would be scheduled");
-        var error = Assert.ThrowsAsync<McpException>(() => Tools().SchedulePost(3, "Hello", usStyle));
+        var error = await Assert.ThrowsAsync<McpException>(() => Tools().SchedulePost(3, "Hello", usStyle));
 
         Assert.That(error!.Message, Does.Contain("ISO 8601"));
         Assert.That(_fake.Requests, Is.Empty);
@@ -247,9 +248,9 @@ public class ScheduledPostToolTests
     }
 
     [TestCaseSource(nameof(BadSchedules))]
-    public void SchedulePost_Refuses_Bad_Arguments_Before_Calling_Simoona(int wallId, string messageBody, string scheduledFor)
+    public async Task SchedulePost_Refuses_Bad_Arguments_Before_Calling_Simoona(int wallId, string messageBody, string scheduledFor)
     {
-        var error = Assert.ThrowsAsync<McpException>(() => Tools().SchedulePost(wallId, messageBody, scheduledFor));
+        var error = await Assert.ThrowsAsync<McpException>(() => Tools().SchedulePost(wallId, messageBody, scheduledFor));
 
         Assert.That(error!.Message, Is.Not.Empty);
         Assert.That(_fake.Requests, Is.Empty);
@@ -257,31 +258,31 @@ public class ScheduledPostToolTests
 
     [TestCase("")]
     [TestCase("""{"type":"https://tools.ietf.org/html/rfc9110#section-15.5.4","title":"Forbidden","status":403,"traceId":"00-1"}""")]
-    public void SchedulePost_Explains_A_Plain_403_As_The_Wall_Type_Rule(string body)
+    public async Task SchedulePost_Explains_A_Plain_403_As_The_Wall_Type_Rule(string body)
     {
         _fake.On("POST ScheduledPost/Create", body, HttpStatusCode.Forbidden);
 
-        var error = Assert.ThrowsAsync<McpException>(() => Tools().SchedulePost(1, "Hello", Utc(DateTimeOffset.UtcNow.AddDays(1))));
+        var error = await Assert.ThrowsAsync<McpException>(() => Tools().SchedulePost(1, "Hello", Utc(DateTimeOffset.UtcNow.AddDays(1))));
 
         Assert.That(error!.Message, Does.Contain("HTTP 403").And.Contain("only on event and poll walls"));
     }
 
     [Test]
-    public void SchedulePost_Passes_On_A_403_That_Has_Its_Own_Message()
+    public async Task SchedulePost_Passes_On_A_403_That_Has_Its_Own_Message()
     {
         _fake.On("POST ScheduledPost/Create", """{"errorCode":2204,"errorMessage":"This personal access token is read-only"}""", HttpStatusCode.Forbidden);
 
-        var error = Assert.ThrowsAsync<McpException>(() => Tools().SchedulePost(1, "Hello", Utc(DateTimeOffset.UtcNow.AddDays(1))));
+        var error = await Assert.ThrowsAsync<McpException>(() => Tools().SchedulePost(1, "Hello", Utc(DateTimeOffset.UtcNow.AddDays(1))));
 
         Assert.That(error!.Message, Does.Contain("read-only").And.Not.Contain("event and poll walls"));
     }
 
     [Test]
-    public void SchedulePost_Passes_On_Simoona_Validation_Errors()
+    public async Task SchedulePost_Passes_On_Simoona_Validation_Errors()
     {
         _fake.On("POST ScheduledPost/Create", """{"errorCode":602,"errorMessage":"Wall not found"}""", HttpStatusCode.BadRequest);
 
-        var error = Assert.ThrowsAsync<McpException>(() => Tools().SchedulePost(999, "Hello", Utc(DateTimeOffset.UtcNow.AddDays(1))));
+        var error = await Assert.ThrowsAsync<McpException>(() => Tools().SchedulePost(999, "Hello", Utc(DateTimeOffset.UtcNow.AddDays(1))));
 
         Assert.That(error!.Message, Does.Contain("Wall not found"));
     }
@@ -349,32 +350,32 @@ public class ScheduledPostToolTests
     }
 
     [Test]
-    public void UpdateScheduledPost_Changes_Nothing_When_The_Post_Is_Not_Pending()
+    public async Task UpdateScheduledPost_Changes_Nothing_When_The_Post_Is_Not_Pending()
     {
         _fake.On("GET ScheduledPost/List", TwoPosts);
 
-        var error = Assert.ThrowsAsync<McpException>(() => Tools().UpdateScheduledPost(70, messageBody: "Hello"));
+        var error = await Assert.ThrowsAsync<McpException>(() => Tools().UpdateScheduledPost(70, messageBody: "Hello"));
 
         Assert.That(error!.Message, Does.Contain("no pending scheduled post with id 70").And.Contain("its wall was deleted"));
         Assert.That(_fake.Requests.Select(r => r.Method), Is.EqualTo(new[] { HttpMethod.Get }));
     }
 
     [TestCaseSource(nameof(BadUpdates))]
-    public void UpdateScheduledPost_Refuses_Bad_Arguments_Before_Calling_Simoona(int id, string? messageBody, string? scheduledFor)
+    public async Task UpdateScheduledPost_Refuses_Bad_Arguments_Before_Calling_Simoona(int id, string? messageBody, string? scheduledFor)
     {
         _fake.On("GET ScheduledPost/List", TwoPosts);
 
-        Assert.ThrowsAsync<McpException>(() => Tools().UpdateScheduledPost(id, messageBody, scheduledFor));
+        await Assert.ThrowsAsync<McpException>(() => Tools().UpdateScheduledPost(id, messageBody, scheduledFor));
         Assert.That(_fake.Requests, Is.Empty);
     }
 
     [Test]
-    public void UpdateScheduledPost_Passes_On_A_Conflict_With_The_Publisher()
+    public async Task UpdateScheduledPost_Passes_On_A_Conflict_With_The_Publisher()
     {
         _fake.On("GET ScheduledPost/List", TwoPosts)
             .On("PUT ScheduledPost/Edit", """{"errorCode":603,"errorMessage":"The scheduled post was changed or published in the meantime"}""", HttpStatusCode.BadRequest);
 
-        var error = Assert.ThrowsAsync<McpException>(() => Tools().UpdateScheduledPost(7, messageBody: "Hello"));
+        var error = await Assert.ThrowsAsync<McpException>(() => Tools().UpdateScheduledPost(7, messageBody: "Hello"));
 
         Assert.That(error!.Message, Does.Contain("changed or published in the meantime"));
     }
@@ -399,23 +400,23 @@ public class ScheduledPostToolTests
     }
 
     [Test]
-    public void CancelScheduledPost_Deletes_Nothing_When_The_Post_Is_Not_Pending()
+    public async Task CancelScheduledPost_Deletes_Nothing_When_The_Post_Is_Not_Pending()
     {
         _fake.On("GET ScheduledPost/List", TwoPosts).On("DELETE ScheduledPost/Delete", string.Empty);
 
-        var error = Assert.ThrowsAsync<McpException>(() => Tools().CancelScheduledPost(70));
+        var error = await Assert.ThrowsAsync<McpException>(() => Tools().CancelScheduledPost(70));
 
         Assert.That(error!.Message, Does.Contain("published or cancelled already"));
         Assert.That(_fake.Requests.Select(r => r.Method), Is.EqualTo(new[] { HttpMethod.Get }));
     }
 
     [Test]
-    public void CancelScheduledPost_Passes_On_Losing_A_Race_With_The_Publisher()
+    public async Task CancelScheduledPost_Passes_On_Losing_A_Race_With_The_Publisher()
     {
         _fake.On("GET ScheduledPost/List", TwoPosts)
             .On("DELETE ScheduledPost/Delete", """{"errorCode":602,"errorMessage":"Scheduled post not found"}""", HttpStatusCode.BadRequest);
 
-        var error = Assert.ThrowsAsync<McpException>(() => Tools().CancelScheduledPost(8));
+        var error = await Assert.ThrowsAsync<McpException>(() => Tools().CancelScheduledPost(8));
 
         Assert.That(error!.Message, Does.Contain("Scheduled post not found"));
     }
@@ -438,31 +439,31 @@ public class ScheduledPostToolTests
     }
 
     [Test]
-    public void PublishScheduledPostNow_Publishes_Nothing_When_The_Post_Is_Not_Pending()
+    public async Task PublishScheduledPostNow_Publishes_Nothing_When_The_Post_Is_Not_Pending()
     {
         _fake.On("GET ScheduledPost/List", "[]").On("POST ScheduledPost/SendNow", string.Empty);
 
-        Assert.ThrowsAsync<McpException>(() => Tools().PublishScheduledPostNow(7));
+        await Assert.ThrowsAsync<McpException>(() => Tools().PublishScheduledPostNow(7));
         Assert.That(_fake.Requests.Select(r => r.Method), Is.EqualTo(new[] { HttpMethod.Get }));
     }
 
     [Test]
-    public void PublishScheduledPostNow_Passes_On_A_Deleted_Wall()
+    public async Task PublishScheduledPostNow_Passes_On_A_Deleted_Wall()
     {
         _fake.On("GET ScheduledPost/List", TwoPosts)
             .On("POST ScheduledPost/SendNow", """{"errorCode":602,"errorMessage":"Wall not found"}""", HttpStatusCode.BadRequest);
 
-        var error = Assert.ThrowsAsync<McpException>(() => Tools().PublishScheduledPostNow(7));
+        var error = await Assert.ThrowsAsync<McpException>(() => Tools().PublishScheduledPostNow(7));
 
         Assert.That(error!.Message, Does.Contain("Wall not found"));
     }
 
     [TestCase(0)]
     [TestCase(-1)]
-    public void Cancel_And_Publish_Refuse_A_Bad_Id_Before_Calling_Simoona(int id)
+    public async Task Cancel_And_Publish_Refuse_A_Bad_Id_Before_Calling_Simoona(int id)
     {
-        Assert.ThrowsAsync<McpException>(() => Tools().CancelScheduledPost(id));
-        Assert.ThrowsAsync<McpException>(() => Tools().PublishScheduledPostNow(id));
+        await Assert.ThrowsAsync<McpException>(() => Tools().CancelScheduledPost(id));
+        await Assert.ThrowsAsync<McpException>(() => Tools().PublishScheduledPostNow(id));
         Assert.That(_fake.Requests, Is.Empty);
     }
 

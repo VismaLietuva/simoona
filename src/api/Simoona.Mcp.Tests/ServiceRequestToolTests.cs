@@ -1,3 +1,4 @@
+using System.Threading.Tasks;
 using System.Net;
 using System.Reflection;
 using System.Text;
@@ -236,9 +237,9 @@ public class ServiceRequestToolTests
     }
 
     [Test]
-    public void ListServiceRequests_Pending_Refuses_To_Page_Past_500_Requests()
+    public async Task ListServiceRequests_Pending_Refuses_To_Page_Past_500_Requests()
     {
-        Assert.ThrowsAsync<McpException>(() => Tools().ListServiceRequests(status: "pending", page: 6, pageSize: 100));
+        await Assert.ThrowsAsync<McpException>(() => Tools().ListServiceRequests(status: "pending", page: 6, pageSize: 100));
         Assert.That(_fake.Requests, Is.Empty);
     }
 
@@ -250,17 +251,17 @@ public class ServiceRequestToolTests
     [TestCase("Open", null, null, "created", "desc", 1, 101)]
     [TestCase("Open", null, null, "created", "desc", 200_000_000, 20)]
     [TestCase("all", null, null, "created", "desc", int.MaxValue, 2)]
-    public void ListServiceRequests_Refuses_Bad_Arguments_Before_Calling_Simoona(string status, string? priority, string? category, string sortBy, string sortOrder, int page, int pageSize)
+    public async Task ListServiceRequests_Refuses_Bad_Arguments_Before_Calling_Simoona(string status, string? priority, string? category, string sortBy, string sortOrder, int page, int pageSize)
     {
-        Assert.ThrowsAsync<McpException>(() => Tools().ListServiceRequests(status, priority, category, null, sortBy, sortOrder, page, pageSize));
+        await Assert.ThrowsAsync<McpException>(() => Tools().ListServiceRequests(status, priority, category, null, sortBy, sortOrder, page, pageSize));
         Assert.That(_fake.Requests, Is.Empty);
     }
 
     [Test]
-    public void ListServiceRequests_Refuses_Overlong_Search_And_Category()
+    public async Task ListServiceRequests_Refuses_Overlong_Search_And_Category()
     {
-        Assert.ThrowsAsync<McpException>(() => Tools().ListServiceRequests(search: new string('s', ServiceRequestTools.MaxSearchLength + 1)));
-        Assert.ThrowsAsync<McpException>(() => Tools().ListServiceRequests(category: new string('c', ServiceRequestTools.MaxCategoryFilterLength + 1)));
+        await Assert.ThrowsAsync<McpException>(() => Tools().ListServiceRequests(search: new string('s', ServiceRequestTools.MaxSearchLength + 1)));
+        await Assert.ThrowsAsync<McpException>(() => Tools().ListServiceRequests(category: new string('c', ServiceRequestTools.MaxCategoryFilterLength + 1)));
         Assert.That(_fake.Requests, Is.Empty);
     }
 
@@ -344,20 +345,20 @@ public class ServiceRequestToolTests
 
     [TestCase("")]
     [TestCase("""{"type":"https://tools.ietf.org/html/rfc9110#section-15.5.5","title":"Not Found","status":404}""")]
-    public void GetServiceRequest_Explains_Not_Found_And_Does_Not_Read_Comments(string body)
+    public async Task GetServiceRequest_Explains_Not_Found_And_Does_Not_Read_Comments(string body)
     {
         _fake.On("GET ServiceRequests/Get", body, HttpStatusCode.NotFound);
 
-        var e = Assert.ThrowsAsync<McpException>(() => Tools().GetServiceRequest(7));
+        var e = await Assert.ThrowsAsync<McpException>(() => Tools().GetServiceRequest(7));
 
         Assert.That(e!.Message, Does.Contain("does not exist, or the user may not see it"));
         Assert.That(_fake.Requests, Has.Count.EqualTo(1));
     }
 
     [Test]
-    public void GetServiceRequest_Needs_A_Positive_Id()
+    public async Task GetServiceRequest_Needs_A_Positive_Id()
     {
-        Assert.ThrowsAsync<McpException>(() => Tools().GetServiceRequest(0));
+        await Assert.ThrowsAsync<McpException>(() => Tools().GetServiceRequest(0));
         Assert.That(_fake.Requests, Is.Empty);
     }
 
@@ -572,14 +573,14 @@ public class ServiceRequestToolTests
     }
 
     [Test]
-    public void CreateServiceRequest_Refuses_A_Shop_Item_That_Costs_No_Kudos()
+    public async Task CreateServiceRequest_Refuses_A_Shop_Item_That_Costs_No_Kudos()
     {
         _fake.On("GET ServiceRequests/GetCategories", CategoriesJson)
             .On("GET ServiceRequests/GetPriorities", PrioritiesJson)
             .On("GET ServiceRequests/GetKudosShopItems", """[{"id":4,"name":"Sticker","price":0,"description":"Free"}]""")
             .On("POST ServiceRequests/Create", string.Empty);
 
-        var e = Assert.ThrowsAsync<McpException>(() => Tools().CreateServiceRequest("Kudos", kudosShopItemId: 4));
+        var e = await Assert.ThrowsAsync<McpException>(() => Tools().CreateServiceRequest("Kudos", kudosShopItemId: 4));
 
         Assert.That(e!.Message, Does.Contain("costs 0 kudos"));
         Assert.That(_fake.Requests.Select(r => r.Method), Is.All.EqualTo(HttpMethod.Get));
@@ -595,51 +596,51 @@ public class ServiceRequestToolTests
     [TestCase("IT", "Broken chair", null, "Usual", 4, null, false)]
     [TestCase("IT", "Broken chair", null, "Usual", null, 10, false)]
     [TestCase("IT", "Broken chair", null, "Usual", null, null, true)]
-    public void CreateServiceRequest_Refuses_Bad_Arguments_Before_Calling_Simoona(
+    public async Task CreateServiceRequest_Refuses_Bad_Arguments_Before_Calling_Simoona(
         string category, string? title, string? description, string priority, int? kudosShopItemId, int? kudosAmount, bool hideKudosComment)
     {
-        Assert.ThrowsAsync<McpException>(() => Tools().CreateServiceRequest(category, title, description, priority, kudosShopItemId, kudosAmount, hideKudosComment));
+        await Assert.ThrowsAsync<McpException>(() => Tools().CreateServiceRequest(category, title, description, priority, kudosShopItemId, kudosAmount, hideKudosComment));
         Assert.That(_fake.Requests, Is.Empty);
     }
 
     [Test]
-    public void CreateServiceRequest_Refuses_Overlong_Texts_Before_Calling_Simoona()
+    public async Task CreateServiceRequest_Refuses_Overlong_Texts_Before_Calling_Simoona()
     {
-        Assert.ThrowsAsync<McpException>(() => Tools().CreateServiceRequest("IT", new string('t', ServiceRequestTools.MaxTitleLength + 1)));
-        Assert.ThrowsAsync<McpException>(() => Tools().CreateServiceRequest("IT", "Chair", new string('d', ServiceRequestTools.MaxDescriptionLength + 1)));
-        Assert.ThrowsAsync<McpException>(() => Tools().CreateServiceRequest(new string('c', ServiceRequestTools.MaxCategoryNameLength + 1), "Chair"));
+        await Assert.ThrowsAsync<McpException>(() => Tools().CreateServiceRequest("IT", new string('t', ServiceRequestTools.MaxTitleLength + 1)));
+        await Assert.ThrowsAsync<McpException>(() => Tools().CreateServiceRequest("IT", "Chair", new string('d', ServiceRequestTools.MaxDescriptionLength + 1)));
+        await Assert.ThrowsAsync<McpException>(() => Tools().CreateServiceRequest(new string('c', ServiceRequestTools.MaxCategoryNameLength + 1), "Chair"));
         Assert.That(_fake.Requests, Is.Empty);
     }
 
     [Test]
-    public void CreateServiceRequest_Refuses_An_Unknown_Category_Without_Creating_Anything()
+    public async Task CreateServiceRequest_Refuses_An_Unknown_Category_Without_Creating_Anything()
     {
         _fake.On("GET ServiceRequests/GetCategories", CategoriesJson);
 
-        var e = Assert.ThrowsAsync<McpException>(() => Tools().CreateServiceRequest("Facilities", "Broken chair"));
+        var e = await Assert.ThrowsAsync<McpException>(() => Tools().CreateServiceRequest("Facilities", "Broken chair"));
 
         Assert.That(e!.Message, Does.Contain("IT, Kudos"));
         Assert.That(_fake.Requests.Select(r => r.Method), Is.EqualTo(new[] { HttpMethod.Get }));
     }
 
     [Test]
-    public void CreateServiceRequest_Refuses_An_Unknown_Shop_Item_Instead_Of_Letting_Simoona_Fail()
+    public async Task CreateServiceRequest_Refuses_An_Unknown_Shop_Item_Instead_Of_Letting_Simoona_Fail()
     {
         _fake.On("GET ServiceRequests/GetCategories", CategoriesJson)
             .On("GET ServiceRequests/GetPriorities", PrioritiesJson)
             .On("GET ServiceRequests/GetKudosShopItems", """[{"id":4,"name":"Hoodie","price":50}]""");
 
-        Assert.ThrowsAsync<McpException>(() => Tools().CreateServiceRequest("Kudos", kudosShopItemId: 9));
+        await Assert.ThrowsAsync<McpException>(() => Tools().CreateServiceRequest("Kudos", kudosShopItemId: 9));
         Assert.That(_fake.Requests.Select(r => r.Method), Is.All.EqualTo(HttpMethod.Get));
     }
 
     [Test]
-    public void CreateServiceRequest_Refuses_A_Priority_Simoona_Does_Not_Have()
+    public async Task CreateServiceRequest_Refuses_A_Priority_Simoona_Does_Not_Have()
     {
         _fake.On("GET ServiceRequests/GetCategories", CategoriesJson)
             .On("GET ServiceRequests/GetPriorities", """[{"id":1,"title":"Low"}]""");
 
-        Assert.ThrowsAsync<McpException>(() => Tools().CreateServiceRequest("IT", "Chair", priority: "High"));
+        await Assert.ThrowsAsync<McpException>(() => Tools().CreateServiceRequest("IT", "Chair", priority: "High"));
         Assert.That(_fake.Requests.Select(r => r.Method), Is.All.EqualTo(HttpMethod.Get));
     }
 
@@ -661,32 +662,32 @@ public class ServiceRequestToolTests
     }
 
     [Test]
-    public void CommentOnServiceRequest_Explains_Who_May_Comment_When_Simoona_Refuses()
+    public async Task CommentOnServiceRequest_Explains_Who_May_Comment_When_Simoona_Refuses()
     {
         _fake.On("POST ServiceRequests/PostComment", string.Empty, HttpStatusCode.Forbidden);
 
-        var e = Assert.ThrowsAsync<McpException>(() => Tools().CommentOnServiceRequest(7, "Any news?"));
+        var e = await Assert.ThrowsAsync<McpException>(() => Tools().CommentOnServiceRequest(7, "Any news?"));
 
         Assert.That(e!.Message, Does.StartWith("The user cannot comment on service request 7"));
         Assert.That(e.Message, Does.Contain("only its requester, the handlers of its category and service request administrators"));
     }
 
     [Test]
-    public void CommentOnServiceRequest_Passes_A_Missing_Permission_On_Unchanged()
+    public async Task CommentOnServiceRequest_Passes_A_Missing_Permission_On_Unchanged()
     {
         _fake.On("POST ServiceRequests/PostComment", """{"errorMessage":"Missing permission"}""", HttpStatusCode.Forbidden);
 
-        var e = Assert.ThrowsAsync<McpException>(() => Tools().CommentOnServiceRequest(7, "Any news?"));
+        var e = await Assert.ThrowsAsync<McpException>(() => Tools().CommentOnServiceRequest(7, "Any news?"));
 
         Assert.That(e!.Message, Does.Contain("lacks the Simoona permission"));
     }
 
     [Test]
-    public void CommentOnServiceRequest_Refuses_Bad_Arguments_Before_Calling_Simoona()
+    public async Task CommentOnServiceRequest_Refuses_Bad_Arguments_Before_Calling_Simoona()
     {
-        Assert.ThrowsAsync<McpException>(() => Tools().CommentOnServiceRequest(0, "Hi"));
-        Assert.ThrowsAsync<McpException>(() => Tools().CommentOnServiceRequest(7, "   "));
-        Assert.ThrowsAsync<McpException>(() => Tools().CommentOnServiceRequest(7, new string('c', ServiceRequestTools.MaxCommentLength + 1)));
+        await Assert.ThrowsAsync<McpException>(() => Tools().CommentOnServiceRequest(0, "Hi"));
+        await Assert.ThrowsAsync<McpException>(() => Tools().CommentOnServiceRequest(7, "   "));
+        await Assert.ThrowsAsync<McpException>(() => Tools().CommentOnServiceRequest(7, new string('c', ServiceRequestTools.MaxCommentLength + 1)));
         Assert.That(_fake.Requests, Is.Empty);
     }
 
@@ -764,11 +765,11 @@ public class ServiceRequestToolTests
     }
 
     [Test]
-    public void SetServiceRequestStatus_Refuses_A_Requester_Who_Does_Not_Handle_The_Category()
+    public async Task SetServiceRequestStatus_Refuses_A_Requester_Who_Does_Not_Handle_The_Category()
     {
         _fake.On("GET ServiceRequests/Get", Request(employeeId: Me, isCloseable: false).ToJsonString());
 
-        var e = Assert.ThrowsAsync<McpException>(() => Tools().SetServiceRequestStatus(7, "Cancelled"));
+        var e = await Assert.ThrowsAsync<McpException>(() => Tools().SetServiceRequestStatus(7, "Cancelled"));
 
         Assert.That(e!.Message, Does.Contain("Only service request administrators and the handlers"));
         Assert.That(_fake.Requests, Has.Count.EqualTo(1));
@@ -786,38 +787,38 @@ public class ServiceRequestToolTests
     }
 
     [Test]
-    public void SetServiceRequestStatus_Refuses_A_Done_Kudos_Request()
+    public async Task SetServiceRequestStatus_Refuses_A_Done_Kudos_Request()
     {
         _fake.On("GET ServiceRequests/Get", Request(category: "Kudos", status: "Done").ToJsonString());
 
-        Assert.ThrowsAsync<McpException>(() => Tools(admin: true).SetServiceRequestStatus(7, "Open"));
+        await Assert.ThrowsAsync<McpException>(() => Tools(admin: true).SetServiceRequestStatus(7, "Open"));
         Assert.That(_fake.Requests, Has.Count.EqualTo(1));
     }
 
     [TestCase("Done", "close_service_request")]
     [TestCase("Purchased", "Open, In Progress, Cancelled")]
     [TestCase("closed", "Open, In Progress, Cancelled")]
-    public void SetServiceRequestStatus_Refuses_Other_Statuses_Before_Calling_Simoona(string status, string hint)
+    public async Task SetServiceRequestStatus_Refuses_Other_Statuses_Before_Calling_Simoona(string status, string hint)
     {
-        var e = Assert.ThrowsAsync<McpException>(() => Tools(admin: true).SetServiceRequestStatus(7, status));
+        var e = await Assert.ThrowsAsync<McpException>(() => Tools(admin: true).SetServiceRequestStatus(7, status));
 
         Assert.That(e!.Message, Does.Contain(hint));
         Assert.That(_fake.Requests, Is.Empty);
     }
 
     [Test]
-    public void SetServiceRequestStatus_Needs_A_Positive_Id()
+    public async Task SetServiceRequestStatus_Needs_A_Positive_Id()
     {
-        Assert.ThrowsAsync<McpException>(() => Tools(admin: true).SetServiceRequestStatus(-1, "Open"));
+        await Assert.ThrowsAsync<McpException>(() => Tools(admin: true).SetServiceRequestStatus(-1, "Open"));
         Assert.That(_fake.Requests, Is.Empty);
     }
 
     [Test]
-    public void SetServiceRequestStatus_Refuses_A_Status_Simoona_Does_Not_Have()
+    public async Task SetServiceRequestStatus_Refuses_A_Status_Simoona_Does_Not_Have()
     {
         _fake.On("GET ServiceRequests/Get", Request().ToJsonString()).On("GET ServiceRequests/GetStatuses", """[{"id":1,"title":"Open"}]""");
 
-        Assert.ThrowsAsync<McpException>(() => Tools(admin: true).SetServiceRequestStatus(7, "Cancelled"));
+        await Assert.ThrowsAsync<McpException>(() => Tools(admin: true).SetServiceRequestStatus(7, "Cancelled"));
         Assert.That(_fake.Requests.Select(r => r.Method), Is.All.EqualTo(HttpMethod.Get));
     }
 
@@ -861,55 +862,55 @@ public class ServiceRequestToolTests
     }
 
     [Test]
-    public void CloseServiceRequest_Refuses_Kudos_Requests_Because_It_Cannot_Deduct_The_Kudos()
+    public async Task CloseServiceRequest_Refuses_Kudos_Requests_Because_It_Cannot_Deduct_The_Kudos()
     {
         _fake.On("GET ServiceRequests/Get", Request(category: "Kudos").ToJsonString());
 
-        var e = Assert.ThrowsAsync<McpException>(() => Tools(admin: true).CloseServiceRequest(7, "Bought it"));
+        var e = await Assert.ThrowsAsync<McpException>(() => Tools(admin: true).CloseServiceRequest(7, "Bought it"));
 
         Assert.That(e!.Message, Does.Contain("Kudos request"));
         Assert.That(_fake.Requests, Has.Count.EqualTo(1));
     }
 
     [Test]
-    public void CloseServiceRequest_Refuses_A_Request_That_Is_Already_Done()
+    public async Task CloseServiceRequest_Refuses_A_Request_That_Is_Already_Done()
     {
         _fake.On("GET ServiceRequests/Get", Request(status: "Done").ToJsonString());
 
-        var e = Assert.ThrowsAsync<McpException>(() => Tools(admin: true).CloseServiceRequest(7, "Again"));
+        var e = await Assert.ThrowsAsync<McpException>(() => Tools(admin: true).CloseServiceRequest(7, "Again"));
 
         Assert.That(e!.Message, Does.Contain("already Done"));
         Assert.That(_fake.Requests, Has.Count.EqualTo(1));
     }
 
     [Test]
-    public void CloseServiceRequest_Refuses_Someone_Who_Neither_Handles_Nor_Administers()
+    public async Task CloseServiceRequest_Refuses_Someone_Who_Neither_Handles_Nor_Administers()
     {
         _fake.On("GET ServiceRequests/Get", Request(employeeId: Me, isCloseable: false).ToJsonString());
 
-        Assert.ThrowsAsync<McpException>(() => Tools().CloseServiceRequest(7));
+        await Assert.ThrowsAsync<McpException>(() => Tools().CloseServiceRequest(7));
         Assert.That(_fake.Requests, Has.Count.EqualTo(1));
     }
 
     [Test]
-    public void CloseServiceRequest_Stops_Before_Closing_When_The_Comment_Fails()
+    public async Task CloseServiceRequest_Stops_Before_Closing_When_The_Comment_Fails()
     {
         _fake.On("GET ServiceRequests/Get", Request(isCloseable: true).ToJsonString())
             .On("POST ServiceRequests/PostComment", string.Empty, HttpStatusCode.Forbidden)
             .On("PUT ServiceRequests/MarkAsDone", string.Empty);
 
-        Assert.ThrowsAsync<McpException>(() => Tools().CloseServiceRequest(7, "Done"));
+        await Assert.ThrowsAsync<McpException>(() => Tools().CloseServiceRequest(7, "Done"));
         Assert.That(_fake.Requests.Select(r => r.Method), Is.EqualTo(new[] { HttpMethod.Get, HttpMethod.Post }));
     }
 
     [Test]
-    public void CloseServiceRequest_Says_The_Comment_Was_Posted_When_Closing_Then_Fails()
+    public async Task CloseServiceRequest_Says_The_Comment_Was_Posted_When_Closing_Then_Fails()
     {
         _fake.On("GET ServiceRequests/Get", Request(isCloseable: true).ToJsonString())
             .On("POST ServiceRequests/PostComment", string.Empty)
             .On("PUT ServiceRequests/MarkAsDone", string.Empty, HttpStatusCode.Forbidden);
 
-        var e = Assert.ThrowsAsync<McpException>(() => Tools().CloseServiceRequest(7, "Fixed"));
+        var e = await Assert.ThrowsAsync<McpException>(() => Tools().CloseServiceRequest(7, "Fixed"));
 
         Assert.That(e!.Message, Does.StartWith("The closing comment was posted, but closing service request 7 failed"));
         Assert.That(e.Message, Does.EndWith("Do not post the comment again."));
@@ -917,12 +918,12 @@ public class ServiceRequestToolTests
 
     [TestCase("connection")]
     [TestCase("timeout")]
-    public void CloseServiceRequest_Says_The_Comment_Was_Posted_When_Closing_Gets_No_Answer(string failure)
+    public async Task CloseServiceRequest_Says_The_Comment_Was_Posted_When_Closing_Gets_No_Answer(string failure)
     {
         _fake.On("GET ServiceRequests/Get", Request(isCloseable: true).ToJsonString())
             .On("POST ServiceRequests/PostComment", string.Empty);
 
-        var e = Assert.ThrowsAsync<McpException>(() => ToolsFailingOn("PUT ServiceRequests/MarkAsDone", Failure(failure)).CloseServiceRequest(7, "Fixed"));
+        var e = await Assert.ThrowsAsync<McpException>(() => ToolsFailingOn("PUT ServiceRequests/MarkAsDone", Failure(failure)).CloseServiceRequest(7, "Fixed"));
 
         Assert.That(e!.Message, Does.StartWith("The closing comment was posted, but closing service request 7 failed"));
         Assert.That(e.Message, Does.Contain("may have closed it anyway: check get_service_request"));
@@ -930,10 +931,10 @@ public class ServiceRequestToolTests
     }
 
     [Test]
-    public void CloseServiceRequest_Refuses_Bad_Arguments_Before_Calling_Simoona()
+    public async Task CloseServiceRequest_Refuses_Bad_Arguments_Before_Calling_Simoona()
     {
-        Assert.ThrowsAsync<McpException>(() => Tools(admin: true).CloseServiceRequest(0));
-        Assert.ThrowsAsync<McpException>(() => Tools(admin: true).CloseServiceRequest(7, new string('c', ServiceRequestTools.MaxCommentLength + 1)));
+        await Assert.ThrowsAsync<McpException>(() => Tools(admin: true).CloseServiceRequest(0));
+        await Assert.ThrowsAsync<McpException>(() => Tools(admin: true).CloseServiceRequest(7, new string('c', ServiceRequestTools.MaxCommentLength + 1)));
         Assert.That(_fake.Requests, Is.Empty);
     }
 
@@ -1004,25 +1005,25 @@ public class ServiceRequestToolTests
     }
 
     [Test]
-    public void CreateServiceRequestCategory_Lets_A_Cancellation_The_Caller_Asked_For_Through()
+    public async Task CreateServiceRequestCategory_Lets_A_Cancellation_The_Caller_Asked_For_Through()
     {
         using var cancellation = new CancellationTokenSource();
         _fake.On("POST ServiceRequests/CreateCategory", string.Empty);
         var tools = ToolsFailingOn("GET ServiceRequests/GetServiceRequestCategories", new TaskCanceledException(), admin: true, beforeFailing: cancellation.Cancel);
 
-        Assert.CatchAsync<OperationCanceledException>(() => tools.CreateServiceRequestCategory("Facilities", cancellationToken: cancellation.Token));
+        await Assert.CatchAsync<OperationCanceledException>(() => tools.CreateServiceRequestCategory("Facilities", cancellationToken: cancellation.Token));
     }
 
     [Test]
-    public void CreateServiceRequestCategory_Refuses_Bad_Arguments_Before_Calling_Simoona()
+    public async Task CreateServiceRequestCategory_Refuses_Bad_Arguments_Before_Calling_Simoona()
     {
         var tools = Tools(admin: true);
 
-        Assert.ThrowsAsync<McpException>(() => tools.CreateServiceRequestCategory("  "));
-        Assert.ThrowsAsync<McpException>(() => tools.CreateServiceRequestCategory(new string('n', ServiceRequestTools.MaxCategoryNameLength + 1)));
-        Assert.ThrowsAsync<McpException>(() => tools.CreateServiceRequestCategory("Facilities", ["u5", " "]));
-        Assert.ThrowsAsync<McpException>(() => tools.CreateServiceRequestCategory("Facilities", Enumerable.Range(0, ServiceRequestTools.MaxAssignees + 1).Select(i => $"u{i}").ToArray()));
-        Assert.ThrowsAsync<McpException>(() => tools.CreateServiceRequestCategory("Facilities", [new string('u', ServiceRequestTools.MaxUserIdLength + 1)]));
+        await Assert.ThrowsAsync<McpException>(() => tools.CreateServiceRequestCategory("  "));
+        await Assert.ThrowsAsync<McpException>(() => tools.CreateServiceRequestCategory(new string('n', ServiceRequestTools.MaxCategoryNameLength + 1)));
+        await Assert.ThrowsAsync<McpException>(() => tools.CreateServiceRequestCategory("Facilities", ["u5", " "]));
+        await Assert.ThrowsAsync<McpException>(() => tools.CreateServiceRequestCategory("Facilities", Enumerable.Range(0, ServiceRequestTools.MaxAssignees + 1).Select(i => $"u{i}").ToArray()));
+        await Assert.ThrowsAsync<McpException>(() => tools.CreateServiceRequestCategory("Facilities", [new string('u', ServiceRequestTools.MaxUserIdLength + 1)]));
         Assert.That(_fake.Requests, Is.Empty);
     }
 

@@ -1,3 +1,4 @@
+using System.Threading.Tasks;
 using System.Globalization;
 using System.Net;
 using System.Reflection;
@@ -122,9 +123,9 @@ public class VideoToolTests
     }
 
     [TestCaseSource(nameof(InvalidListArguments))]
-    public void ListVideos_Refuses_Bad_Arguments_Before_Calling_Simoona(string? search, int? videoTypeId, bool uncategorised, string? from, string? to, int page, int pageSize)
+    public async Task ListVideos_Refuses_Bad_Arguments_Before_Calling_Simoona(string? search, int? videoTypeId, bool uncategorised, string? from, string? to, int page, int pageSize)
     {
-        Assert.ThrowsAsync<McpException>(() => Tools().ListVideos(search, videoTypeId, uncategorised, recordedFrom: from, recordedTo: to, page: page, pageSize: pageSize));
+        await Assert.ThrowsAsync<McpException>(() => Tools().ListVideos(search, videoTypeId, uncategorised, recordedFrom: from, recordedTo: to, page: page, pageSize: pageSize));
         Assert.That(_fake.Requests, Is.Empty);
     }
 
@@ -182,11 +183,11 @@ public class VideoToolTests
     }
 
     [Test]
-    public void GetVideo_Reads_Every_Page_Then_Says_The_Video_Does_Not_Exist()
+    public async Task GetVideo_Reads_Every_Page_Then_Says_The_Video_Does_Not_Exist()
     {
         _fake.On("GET VideoLibrary/List", OneVideoPage);
 
-        var error = Assert.ThrowsAsync<McpException>(() => Tools().GetVideo(99));
+        var error = await Assert.ThrowsAsync<McpException>(() => Tools().GetVideo(99));
 
         Assert.That(error!.Message, Does.Contain("no video with id 99"));
         Assert.That(_fake.Requests.All(r => r.Method == HttpMethod.Get), Is.True);
@@ -196,11 +197,11 @@ public class VideoToolTests
     }
 
     [Test]
-    public void GetVideo_Gives_Up_After_The_Page_Limit_And_Suggests_A_Hint()
+    public async Task GetVideo_Gives_Up_After_The_Page_Limit_And_Suggests_A_Hint()
     {
         _fake.On("GET VideoLibrary/List", """{"pagedList":[{"id":1,"title":"a"}],"pageCount":500,"itemCount":50000,"pageSize":100}""");
 
-        var error = Assert.ThrowsAsync<McpException>(() => Tools().GetVideo(99));
+        var error = await Assert.ThrowsAsync<McpException>(() => Tools().GetVideo(99));
 
         Assert.That(_fake.Requests, Has.Count.EqualTo(VideoTools.MaxScanPages));
         Assert.That(error!.Message, Does.Contain("titleHint"));
@@ -217,22 +218,22 @@ public class VideoToolTests
     }
 
     [Test]
-    public void GetVideo_With_A_Wrong_Hint_Says_So()
+    public async Task GetVideo_With_A_Wrong_Hint_Says_So()
     {
         _fake.On("GET VideoLibrary/List", EmptyPage);
 
-        var error = Assert.ThrowsAsync<McpException>(() => Tools().GetVideo(5, titleHint: "nothing like it"));
+        var error = await Assert.ThrowsAsync<McpException>(() => Tools().GetVideo(5, titleHint: "nothing like it"));
 
         Assert.That(error!.Message, Does.Contain("without titleHint"));
         Assert.That(_fake.Requests, Has.Count.EqualTo(1));
     }
 
     [Test]
-    public void GetVideo_Refuses_Bad_Arguments_Before_Calling_Simoona()
+    public async Task GetVideo_Refuses_Bad_Arguments_Before_Calling_Simoona()
     {
-        Assert.ThrowsAsync<McpException>(() => Tools().GetVideo(0));
-        Assert.ThrowsAsync<McpException>(() => Tools().GetVideo(-3));
-        Assert.ThrowsAsync<McpException>(() => Tools().GetVideo(5, titleHint: new string('x', VideoTools.MaxSearchLength + 1)));
+        await Assert.ThrowsAsync<McpException>(() => Tools().GetVideo(0));
+        await Assert.ThrowsAsync<McpException>(() => Tools().GetVideo(-3));
+        await Assert.ThrowsAsync<McpException>(() => Tools().GetVideo(5, titleHint: new string('x', VideoTools.MaxSearchLength + 1)));
         Assert.That(_fake.Requests, Is.Empty);
     }
 
@@ -269,11 +270,11 @@ public class VideoToolTests
     }
 
     [Test]
-    public void GetVideoLibrarySummary_Refuses_Bad_Arguments_Before_Calling_Simoona()
+    public async Task GetVideoLibrarySummary_Refuses_Bad_Arguments_Before_Calling_Simoona()
     {
-        Assert.ThrowsAsync<McpException>(() => Tools().GetVideoLibrarySummary(search: new string('x', VideoTools.MaxSearchLength + 1)));
-        Assert.ThrowsAsync<McpException>(() => Tools().GetVideoLibrarySummary(recordedFrom: "2026-13-01"));
-        Assert.ThrowsAsync<McpException>(() => Tools().GetVideoLibrarySummary(recordedFrom: "2026-05-02", recordedTo: "2026-05-01"));
+        await Assert.ThrowsAsync<McpException>(() => Tools().GetVideoLibrarySummary(search: new string('x', VideoTools.MaxSearchLength + 1)));
+        await Assert.ThrowsAsync<McpException>(() => Tools().GetVideoLibrarySummary(recordedFrom: "2026-13-01"));
+        await Assert.ThrowsAsync<McpException>(() => Tools().GetVideoLibrarySummary(recordedFrom: "2026-05-02", recordedTo: "2026-05-01"));
         Assert.That(_fake.Requests, Is.Empty);
     }
 
@@ -398,7 +399,7 @@ public class VideoToolTests
         var tools = Tools(At("2026-12-09T22:30:00Z"));
 
         await tools.CreateVideo("Retro", "https://youtu.be/x", recordedOn: "2026-12-10");
-        var error = Assert.ThrowsAsync<McpException>(() => tools.CreateVideo("Retro", "https://youtu.be/x", recordedOn: "2026-12-11"));
+        var error = await Assert.ThrowsAsync<McpException>(() => tools.CreateVideo("Retro", "https://youtu.be/x", recordedOn: "2026-12-11"));
 
         Assert.That(JsonNode.Parse(_fake.Requests[0].Body!)!["recordedOn"]!.GetValue<string>(), Is.EqualTo("2026-12-10"));
         Assert.That(error!.Message, Does.Contain("2026-12-10"), "names the latest day allowed");
@@ -430,9 +431,9 @@ public class VideoToolTests
     }
 
     [TestCaseSource(nameof(InvalidVideos))]
-    public void CreateVideo_Refuses_Bad_Arguments_Before_Calling_Simoona(string title, string url, string? description, string? recordedOn, int? videoTypeId, VideoMaterialInput[]? materials)
+    public async Task CreateVideo_Refuses_Bad_Arguments_Before_Calling_Simoona(string title, string url, string? description, string? recordedOn, int? videoTypeId, VideoMaterialInput[]? materials)
     {
-        Assert.ThrowsAsync<McpException>(() => Tools().CreateVideo(title, url, description, recordedOn, videoTypeId, materials));
+        await Assert.ThrowsAsync<McpException>(() => Tools().CreateVideo(title, url, description, recordedOn, videoTypeId, materials));
         Assert.That(_fake.Requests, Is.Empty);
     }
 
@@ -451,9 +452,9 @@ public class VideoToolTests
     }
 
     [Test]
-    public void CreateVideo_Names_The_Material_Row_That_Is_Wrong()
+    public async Task CreateVideo_Names_The_Material_Row_That_Is_Wrong()
     {
-        var error = Assert.ThrowsAsync<McpException>(() => Tools().CreateVideo(
+        var error = await Assert.ThrowsAsync<McpException>(() => Tools().CreateVideo(
             "Retro",
             "https://youtu.be/x",
             materials: [new VideoMaterialInput(), new VideoMaterialInput { Title = "Slides", Url = "nope" }]));
@@ -514,21 +515,21 @@ public class VideoToolTests
     }
 
     [Test]
-    public void CreateVideo_Stops_When_The_Caller_Cancels_During_The_Lookup()
+    public async Task CreateVideo_Stops_When_The_Caller_Cancels_During_The_Lookup()
     {
         using var cancel = new CancellationTokenSource();
         var simoona = ScriptedSimoona.AnswersPostThenHangs(EmptyPage, onHang: cancel.Cancel);
 
-        Assert.CatchAsync<OperationCanceledException>(() => new VideoTools(simoona.Client()).CreateVideo("Retro", "https://youtu.be/x", cancellationToken: cancel.Token));
+        await Assert.CatchAsync<OperationCanceledException>(() => new VideoTools(simoona.Client()).CreateVideo("Retro", "https://youtu.be/x", cancellationToken: cancel.Token));
         Assert.That(simoona.Requests, Has.Count.EqualTo(2));
     }
 
     [Test]
-    public void CreateVideo_Passes_On_Simoonas_Reason_And_Does_Not_Look_Up()
+    public async Task CreateVideo_Passes_On_Simoonas_Reason_And_Does_Not_Look_Up()
     {
         _fake.On("POST VideoLibrary/Create", """{"errorCode":602,"errorMessage":"Video type not found"}""", HttpStatusCode.BadRequest);
 
-        var error = Assert.ThrowsAsync<McpException>(() => Tools().CreateVideo("Retro", "https://youtu.be/x", videoTypeId: 99));
+        var error = await Assert.ThrowsAsync<McpException>(() => Tools().CreateVideo("Retro", "https://youtu.be/x", videoTypeId: 99));
 
         Assert.That(error!.Message, Does.Contain("Video type not found"));
         Assert.That(_fake.Requests.Select(r => r.Method), Is.EqualTo(new[] { HttpMethod.Post }));
@@ -557,18 +558,18 @@ public class VideoToolTests
     [TestCase("")]
     [TestCase("   ")]
     [TestCase("This video type name is far longer than fifty chars")]
-    public void CreateVideoType_Refuses_A_Bad_Title_Before_Calling_Simoona(string title)
+    public async Task CreateVideoType_Refuses_A_Bad_Title_Before_Calling_Simoona(string title)
     {
-        Assert.ThrowsAsync<McpException>(() => Tools().CreateVideoType(title));
+        await Assert.ThrowsAsync<McpException>(() => Tools().CreateVideoType(title));
         Assert.That(_fake.Requests, Is.Empty);
     }
 
     [Test]
-    public void CreateVideoType_Passes_On_A_Duplicate_Name_And_Does_Not_Look_Up()
+    public async Task CreateVideoType_Passes_On_A_Duplicate_Name_And_Does_Not_Look_Up()
     {
         _fake.On("POST VideoType/Create", """{"errorCode":600,"errorMessage":"Video type with that title already exists"}""", HttpStatusCode.BadRequest);
 
-        var error = Assert.ThrowsAsync<McpException>(() => Tools().CreateVideoType("Tech talks"));
+        var error = await Assert.ThrowsAsync<McpException>(() => Tools().CreateVideoType("Tech talks"));
 
         Assert.That(error!.Message, Does.Contain("already exists"));
         Assert.That(_fake.Requests, Has.Count.EqualTo(1));

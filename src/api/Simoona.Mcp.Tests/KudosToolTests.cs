@@ -1,3 +1,4 @@
+using System.Threading.Tasks;
 using System.Net;
 using System.Text;
 using System.Text.Json.Nodes;
@@ -74,19 +75,19 @@ public class KudosToolTests
     }
 
     [Test]
-    public void GetKudosBalance_Explains_An_Unknown_User_Instead_Of_A_Bare_500()
+    public async Task GetKudosBalance_Explains_An_Unknown_User_Instead_Of_A_Bare_500()
     {
         _fake.On("GET Kudos/GetUserKudosInformationById", string.Empty, HttpStatusCode.InternalServerError);
 
-        var error = Assert.ThrowsAsync<McpException>(() => Tools().GetKudosBalance("nope"));
+        var error = await Assert.ThrowsAsync<McpException>(() => Tools().GetKudosBalance("nope"));
 
         Assert.That(error!.Message, Does.Contain("'nope'").And.Contain("find_users").And.Contain("get_kudos_leaderboard"), "find_users may not be offered");
     }
 
     [Test]
-    public void GetKudosBalance_Refuses_Something_That_Is_Not_A_User_Id()
+    public async Task GetKudosBalance_Refuses_Something_That_Is_Not_A_User_Id()
     {
-        Assert.ThrowsAsync<McpException>(() => Tools().GetKudosBalance(new string('x', KudosTools.MaxUserIdLength + 1)));
+        await Assert.ThrowsAsync<McpException>(() => Tools().GetKudosBalance(new string('x', KudosTools.MaxUserIdLength + 1)));
         Assert.That(_fake.Requests, Is.Empty);
     }
 
@@ -239,28 +240,28 @@ public class KudosToolTests
 
     [TestCase(0)]
     [TestCase(KudosTools.MaxHistoryPage + 1)]
-    public void ListKudosHistory_Refuses_A_Page_Simoona_Cannot_Serve(int page)
+    public async Task ListKudosHistory_Refuses_A_Page_Simoona_Cannot_Serve(int page)
     {
-        Assert.ThrowsAsync<McpException>(() => Tools().ListKudosHistory("u-2", page: page));
+        await Assert.ThrowsAsync<McpException>(() => Tools().ListKudosHistory("u-2", page: page));
         Assert.That(_fake.Requests, Is.Empty);
     }
 
     [Test]
-    public void ListKudosHistory_Refuses_Too_Many_Or_Too_Long_Type_Names()
+    public async Task ListKudosHistory_Refuses_Too_Many_Or_Too_Long_Type_Names()
     {
         var tooMany = Enumerable.Range(1, KudosTools.MaxTypeFilters + 1).Select(i => $"Type{i}").ToArray();
 
-        Assert.ThrowsAsync<McpException>(() => Tools().ListKudosHistory("u-2", tooMany));
-        Assert.ThrowsAsync<McpException>(() => Tools().ListKudosHistory("u-2", [new string('x', KudosTools.MaxTypeFilterLength + 1)]));
+        await Assert.ThrowsAsync<McpException>(() => Tools().ListKudosHistory("u-2", tooMany));
+        await Assert.ThrowsAsync<McpException>(() => Tools().ListKudosHistory("u-2", [new string('x', KudosTools.MaxTypeFilterLength + 1)]));
         Assert.That(_fake.Requests, Is.Empty);
     }
 
     [Test]
-    public void ListKudosHistory_Explains_An_Unknown_Colleague()
+    public async Task ListKudosHistory_Explains_An_Unknown_Colleague()
     {
         _fake.On("GET Kudos/GetUserKudosLogs", string.Empty, HttpStatusCode.InternalServerError);
 
-        var error = Assert.ThrowsAsync<McpException>(() => Tools().ListKudosHistory("nope"));
+        var error = await Assert.ThrowsAsync<McpException>(() => Tools().ListKudosHistory("nope"));
 
         Assert.That(error!.Message, Does.Contain("'nope'"));
     }
@@ -319,9 +320,9 @@ public class KudosToolTests
     [TestCase(0, null)]
     [TestCase(KudosTools.MaxRecentKudos + 1, null)]
     [TestCase(10, 0)]
-    public void ListRecentKudos_Refuses_Arguments_Outside_The_Limits(int take, int? beforeId)
+    public async Task ListRecentKudos_Refuses_Arguments_Outside_The_Limits(int take, int? beforeId)
     {
-        Assert.ThrowsAsync<McpException>(() => Tools().ListRecentKudos(take, beforeId));
+        await Assert.ThrowsAsync<McpException>(() => Tools().ListRecentKudos(take, beforeId));
         Assert.That(_fake.Requests, Is.Empty);
     }
 
@@ -363,9 +364,9 @@ public class KudosToolTests
     [TestCase(KudosTools.MaxLeaderboardMonths + 1, 10)]
     [TestCase(3, 0)]
     [TestCase(3, KudosTools.MaxLeaderboardSize + 1)]
-    public void GetKudosLeaderboard_Refuses_Values_Simoona_Answers_With_A_500(int months, int top)
+    public async Task GetKudosLeaderboard_Refuses_Values_Simoona_Answers_With_A_500(int months, int top)
     {
-        Assert.ThrowsAsync<McpException>(() => Tools().GetKudosLeaderboard(months, top));
+        await Assert.ThrowsAsync<McpException>(() => Tools().GetKudosLeaderboard(months, top));
         Assert.That(_fake.Requests, Is.Empty);
     }
 
@@ -387,11 +388,11 @@ public class KudosToolTests
     }
 
     [Test]
-    public void GetKudosByType_For_A_Colleague_Sends_The_Id_And_Explains_An_Unknown_One()
+    public async Task GetKudosByType_For_A_Colleague_Sends_The_Id_And_Explains_An_Unknown_One()
     {
         _fake.On("GET Kudos/KudosPieChartData", string.Empty, HttpStatusCode.InternalServerError);
 
-        var error = Assert.ThrowsAsync<McpException>(() => Tools().GetKudosByType(" nope "));
+        var error = await Assert.ThrowsAsync<McpException>(() => Tools().GetKudosByType(" nope "));
 
         Assert.That(Query(0, "userId"), Is.EqualTo(new[] { "nope" }));
         Assert.That(error!.Message, Does.Contain("'nope'"));
@@ -434,12 +435,12 @@ public class KudosToolTests
     }
 
     [Test]
-    public void GiveKudos_Refuses_More_Than_Is_Left_This_Month_Before_Sending_Anything()
+    public async Task GiveKudos_Refuses_More_Than_Is_Left_This_Month_Before_Sending_Anything()
     {
         _fake.On("GET Kudos/GetSendKudosType", """{"id":1,"name":"Send","value":"2","type":2}""")
             .On("GET Kudos/GetUserKudosInformationById", UserKudos);
 
-        var error = Assert.ThrowsAsync<McpException>(() => Tools().GiveKudos(["u1", "u2"], 4, "Thanks"));
+        var error = await Assert.ThrowsAsync<McpException>(() => Tools().GiveKudos(["u1", "u2"], 4, "Thanks"));
 
         Assert.That(error!.Message, Does.Contain("needs 16").And.Contain("only 15"));
         Assert.That(error.Message, Does.Contain("monthly giving allowance is the limit").And.Contain("1st (UTC)"), "balance 80 is not what is short");
@@ -447,12 +448,12 @@ public class KudosToolTests
     }
 
     [Test]
-    public void GiveKudos_Says_When_The_Balance_Rather_Than_The_Allowance_Is_Short()
+    public async Task GiveKudos_Says_When_The_Balance_Rather_Than_The_Allowance_Is_Short()
     {
         _fake.On("GET Kudos/GetSendKudosType", """{"id":1,"name":"Send","value":"1","type":2}""")
             .On("GET Kudos/GetUserKudosInformationById", """{"firstName":"Ona","lastName":"Onaite","remainingKudos":"4","sentKudos":"0","availableKudos":"4"}""");
 
-        var error = Assert.ThrowsAsync<McpException>(() => Tools().GiveKudos(["u1"], 5, "Thanks"));
+        var error = await Assert.ThrowsAsync<McpException>(() => Tools().GiveKudos(["u1"], 5, "Thanks"));
 
         Assert.That(error!.Message, Does.Contain("only 4").And.Contain("balance is the limit"));
         Assert.That(error.Message, Does.Not.Contain("1st (UTC)"), "waiting for the next month would not help");
@@ -474,7 +475,7 @@ public class KudosToolTests
     }
 
     [Test]
-    public void GiveKudos_Stops_At_An_Unknown_Receiver_Before_Giving_Anything()
+    public async Task GiveKudos_Stops_At_An_Unknown_Receiver_Before_Giving_Anything()
     {
         var simoona = new QueryAwareSimoona()
             .On("GET Kudos/GetSendKudosType", """{"id":1,"name":"Send","value":"1","type":2}""")
@@ -483,7 +484,7 @@ public class KudosToolTests
             .On("GET Kudos/GetUserKudosInformationById?id=ghost", string.Empty, HttpStatusCode.InternalServerError)
             .On("POST Kudos/AddKudosLog", string.Empty);
 
-        var error = Assert.ThrowsAsync<McpException>(() => new KudosTools(simoona.Client).GiveKudos(["u1", "ghost"], 1, "Thanks"));
+        var error = await Assert.ThrowsAsync<McpException>(() => new KudosTools(simoona.Client).GiveKudos(["u1", "ghost"], 1, "Thanks"));
 
         Assert.That(error!.Message, Does.Contain("'ghost'").And.Contain("find_users"));
         Assert.That(simoona.Requests, Is.EqualTo(new[]
@@ -494,41 +495,41 @@ public class KudosToolTests
     }
 
     [Test]
-    public void GiveKudos_Explains_A_Missing_Send_Type()
+    public async Task GiveKudos_Explains_A_Missing_Send_Type()
     {
         _fake.On("GET Kudos/GetSendKudosType", string.Empty, HttpStatusCode.InternalServerError);
 
-        var error = Assert.ThrowsAsync<McpException>(() => Tools().GiveKudos(["u1"], 1, "Thanks"));
+        var error = await Assert.ThrowsAsync<McpException>(() => Tools().GiveKudos(["u1"], 1, "Thanks"));
 
         Assert.That(error!.Message, Does.Contain("no Send kudos type"));
         Assert.That(_fake.Requests.Select(r => r.Method), Is.All.EqualTo(HttpMethod.Get));
     }
 
     [Test]
-    public void GiveKudos_Passes_On_Simoona_Refusing_A_Gift_To_Yourself()
+    public async Task GiveKudos_Passes_On_Simoona_Refusing_A_Gift_To_Yourself()
     {
         _fake.On("GET Kudos/GetSendKudosType", """{"id":1,"value":"1","type":2}""")
             .On("GET Kudos/GetUserKudosInformationById", UserKudos)
             .On("POST Kudos/AddKudosLog", """{"errorCode":302,"errorMessage":"Kudos receiver can not be a sender"}""", HttpStatusCode.BadRequest);
 
-        var error = Assert.ThrowsAsync<McpException>(() => Tools().GiveKudos(["me"], 1, "Me!"));
+        var error = await Assert.ThrowsAsync<McpException>(() => Tools().GiveKudos(["me"], 1, "Me!"));
 
         Assert.That(error!.Message, Does.Contain("Kudos receiver can not be a sender"));
     }
 
     [Test]
-    public void GiveKudos_Validates_Its_Arguments_Before_Calling_Simoona()
+    public async Task GiveKudos_Validates_Its_Arguments_Before_Calling_Simoona()
     {
         var tooMany = Enumerable.Range(1, KudosTools.MaxReceivers + 1).Select(i => $"u{i}").ToArray();
 
-        Assert.ThrowsAsync<McpException>(() => Tools().GiveKudos([], 1, "Thanks"));
-        Assert.ThrowsAsync<McpException>(() => Tools().GiveKudos(null!, 1, "Thanks"));
-        Assert.ThrowsAsync<McpException>(() => Tools().GiveKudos(["  "], 1, "Thanks"));
-        Assert.ThrowsAsync<McpException>(() => Tools().GiveKudos(tooMany, 1, "Thanks"));
-        Assert.ThrowsAsync<McpException>(() => Tools().GiveKudos(["u1"], 0, "Thanks"));
-        Assert.ThrowsAsync<McpException>(() => Tools().GiveKudos(["u1"], KudosTools.MaxUnits + 1, "Thanks"));
-        Assert.ThrowsAsync<McpException>(() => Tools().GiveKudos(["u1"], 1, "   "));
-        Assert.ThrowsAsync<McpException>(() => Tools().GiveKudos(["u1"], 1, new string('x', KudosTools.MaxCommentLength + 1)));
+        await Assert.ThrowsAsync<McpException>(() => Tools().GiveKudos([], 1, "Thanks"));
+        await Assert.ThrowsAsync<McpException>(() => Tools().GiveKudos(null!, 1, "Thanks"));
+        await Assert.ThrowsAsync<McpException>(() => Tools().GiveKudos(["  "], 1, "Thanks"));
+        await Assert.ThrowsAsync<McpException>(() => Tools().GiveKudos(tooMany, 1, "Thanks"));
+        await Assert.ThrowsAsync<McpException>(() => Tools().GiveKudos(["u1"], 0, "Thanks"));
+        await Assert.ThrowsAsync<McpException>(() => Tools().GiveKudos(["u1"], KudosTools.MaxUnits + 1, "Thanks"));
+        await Assert.ThrowsAsync<McpException>(() => Tools().GiveKudos(["u1"], 1, "   "));
+        await Assert.ThrowsAsync<McpException>(() => Tools().GiveKudos(["u1"], 1, new string('x', KudosTools.MaxCommentLength + 1)));
         Assert.That(_fake.Requests, Is.Empty);
     }
 
@@ -582,11 +583,11 @@ public class KudosToolTests
     [TestCase(4, "cannot be requested")]
     [TestCase(5, "cannot be requested")]
     [TestCase(99, "list_kudos_types")]
-    public void RequestKudos_Refuses_Types_That_Are_Not_For_Requests(int kudosTypeId, string hint)
+    public async Task RequestKudos_Refuses_Types_That_Are_Not_For_Requests(int kudosTypeId, string hint)
     {
         _fake.On("GET Kudos/GetKudosTypes", KudosTypes);
 
-        var error = Assert.ThrowsAsync<McpException>(() => Tools().RequestKudos(["u1"], kudosTypeId, "Thanks"));
+        var error = await Assert.ThrowsAsync<McpException>(() => Tools().RequestKudos(["u1"], kudosTypeId, "Thanks"));
 
         Assert.That(error!.Message, Does.Contain(hint));
         Assert.That(Sent(), Is.EqualTo(new[] { "GET Kudos/GetKudosTypes" }));
@@ -605,11 +606,11 @@ public class KudosToolTests
     }
 
     [Test]
-    public void RequestKudos_Refuses_An_Inactive_Type_To_Someone_Who_Is_Not_A_Kudos_Administrator()
+    public async Task RequestKudos_Refuses_An_Inactive_Type_To_Someone_Who_Is_Not_A_Kudos_Administrator()
     {
         _fake.On("GET Kudos/GetKudosTypes", KudosTypes).On("GET Account/UserInfo", UserInfo);
 
-        var error = Assert.ThrowsAsync<McpException>(() => Tools().RequestKudos(["u1"], 8, "Thanks"));
+        var error = await Assert.ThrowsAsync<McpException>(() => Tools().RequestKudos(["u1"], 8, "Thanks"));
 
         Assert.That(error!.Message, Does.Contain("inactive"));
         Assert.That(Sent(), Is.EqualTo(new[] { "GET Kudos/GetKudosTypes", "GET Account/UserInfo" }));
@@ -631,51 +632,51 @@ public class KudosToolTests
     }
 
     [Test]
-    public void RequestKudos_Refuses_A_Point_Override_Simoona_Would_Silently_Ignore()
+    public async Task RequestKudos_Refuses_A_Point_Override_Simoona_Would_Silently_Ignore()
     {
         _fake.On("GET Kudos/GetKudosTypes", KudosTypes).On("GET Account/UserInfo", UserInfo);
 
-        var error = Assert.ThrowsAsync<McpException>(() => Tools().RequestKudos(["u1"], 7, "Thanks", totalPointsPerReceiver: 50));
+        var error = await Assert.ThrowsAsync<McpException>(() => Tools().RequestKudos(["u1"], 7, "Thanks", totalPointsPerReceiver: 50));
 
         Assert.That(error!.Message, Does.Contain("administrators only"));
         Assert.That(_fake.Requests.Select(r => r.Method), Is.All.EqualTo(HttpMethod.Get));
     }
 
     [Test]
-    public void RequestKudos_Explains_A_Refusal_That_Comes_Without_A_Message()
+    public async Task RequestKudos_Explains_A_Refusal_That_Comes_Without_A_Message()
     {
         _fake.On("GET Kudos/GetKudosTypes", KudosTypes)
             .On("GET Kudos/GetUserKudosInformationById", UserKudos)
             .On("POST Kudos/AddKudosLog", """{"errorCode":303,"errorMessage":null}""", HttpStatusCode.BadRequest);
 
-        var error = Assert.ThrowsAsync<McpException>(() => Tools().RequestKudos(["u1"], 7, "Thanks"));
+        var error = await Assert.ThrowsAsync<McpException>(() => Tools().RequestKudos(["u1"], 7, "Thanks"));
 
         Assert.That(error!.Message, Does.Contain("kudos type 7").And.Contain("list_kudos_types"));
     }
 
     [Test]
-    public void RequestKudos_Stops_At_An_Unknown_Receiver_Before_Filing_Anything()
+    public async Task RequestKudos_Stops_At_An_Unknown_Receiver_Before_Filing_Anything()
     {
         _fake.On("GET Kudos/GetKudosTypes", KudosTypes)
             .On("GET Kudos/GetUserKudosInformationById", string.Empty, HttpStatusCode.InternalServerError);
 
-        var error = Assert.ThrowsAsync<McpException>(() => Tools().RequestKudos(["ghost"], 7, "Thanks"));
+        var error = await Assert.ThrowsAsync<McpException>(() => Tools().RequestKudos(["ghost"], 7, "Thanks"));
 
         Assert.That(error!.Message, Does.Contain("'ghost'").And.Contain("find_users"));
         Assert.That(_fake.Requests.Select(r => r.Method), Is.All.EqualTo(HttpMethod.Get));
     }
 
     [Test]
-    public void RequestKudos_Validates_Its_Arguments_Before_Calling_Simoona()
+    public async Task RequestKudos_Validates_Its_Arguments_Before_Calling_Simoona()
     {
-        Assert.ThrowsAsync<McpException>(() => Tools().RequestKudos([], 7, "Thanks"));
-        Assert.ThrowsAsync<McpException>(() => Tools().RequestKudos(["u1"], 0, "Thanks"));
-        Assert.ThrowsAsync<McpException>(() => Tools().RequestKudos(["u1"], 7, "Thanks", multiplier: 0));
-        Assert.ThrowsAsync<McpException>(() => Tools().RequestKudos(["u1"], 7, "Thanks", multiplier: KudosTools.MaxUnits + 1));
-        Assert.ThrowsAsync<McpException>(() => Tools().RequestKudos(["u1"], 7, "Thanks", totalPointsPerReceiver: 0));
-        Assert.ThrowsAsync<McpException>(() => Tools().RequestKudos(["u1"], 7, "Thanks", totalPointsPerReceiver: KudosTools.MaxUnits + 1));
-        Assert.ThrowsAsync<McpException>(() => Tools().RequestKudos(["u1"], 7, ""));
-        Assert.ThrowsAsync<McpException>(() => Tools().RequestKudos(["u1"], 7, new string('x', KudosTools.MaxCommentLength + 1)));
+        await Assert.ThrowsAsync<McpException>(() => Tools().RequestKudos([], 7, "Thanks"));
+        await Assert.ThrowsAsync<McpException>(() => Tools().RequestKudos(["u1"], 0, "Thanks"));
+        await Assert.ThrowsAsync<McpException>(() => Tools().RequestKudos(["u1"], 7, "Thanks", multiplier: 0));
+        await Assert.ThrowsAsync<McpException>(() => Tools().RequestKudos(["u1"], 7, "Thanks", multiplier: KudosTools.MaxUnits + 1));
+        await Assert.ThrowsAsync<McpException>(() => Tools().RequestKudos(["u1"], 7, "Thanks", totalPointsPerReceiver: 0));
+        await Assert.ThrowsAsync<McpException>(() => Tools().RequestKudos(["u1"], 7, "Thanks", totalPointsPerReceiver: KudosTools.MaxUnits + 1));
+        await Assert.ThrowsAsync<McpException>(() => Tools().RequestKudos(["u1"], 7, ""));
+        await Assert.ThrowsAsync<McpException>(() => Tools().RequestKudos(["u1"], 7, new string('x', KudosTools.MaxCommentLength + 1)));
         Assert.That(_fake.Requests, Is.Empty);
     }
 
@@ -733,24 +734,24 @@ public class KudosToolTests
     }
 
     [Test]
-    public void CreateKudosType_Passes_On_A_Duplicate_Name_And_Looks_Nothing_Up()
+    public async Task CreateKudosType_Passes_On_A_Duplicate_Name_And_Looks_Nothing_Up()
     {
         _fake.On("POST Kudos/CreateType", """{"errorCode":308,"errorMessage":"Kudos type name should be unique"}""", HttpStatusCode.BadRequest);
 
-        var error = Assert.ThrowsAsync<McpException>(() => Tools().CreateKudosType("Help", 10));
+        var error = await Assert.ThrowsAsync<McpException>(() => Tools().CreateKudosType("Help", 10));
 
         Assert.That(error!.Message, Does.Contain("should be unique"));
         Assert.That(Sent(), Is.EqualTo(new[] { "POST Kudos/CreateType" }));
     }
 
     [Test]
-    public void CreateKudosType_Validates_Its_Arguments_Before_Calling_Simoona()
+    public async Task CreateKudosType_Validates_Its_Arguments_Before_Calling_Simoona()
     {
-        Assert.ThrowsAsync<McpException>(() => Tools().CreateKudosType("  ", 10));
-        Assert.ThrowsAsync<McpException>(() => Tools().CreateKudosType(new string('x', KudosTools.MaxTypeNameLength + 1), 10));
-        Assert.ThrowsAsync<McpException>(() => Tools().CreateKudosType("Mentoring", 0));
-        Assert.ThrowsAsync<McpException>(() => Tools().CreateKudosType("Mentoring", KudosTools.MaxTypePointsPerUnit + 1));
-        Assert.ThrowsAsync<McpException>(() => Tools().CreateKudosType("Mentoring", 10, new string('x', KudosTools.MaxTypeDescriptionLength + 1)));
+        await Assert.ThrowsAsync<McpException>(() => Tools().CreateKudosType("  ", 10));
+        await Assert.ThrowsAsync<McpException>(() => Tools().CreateKudosType(new string('x', KudosTools.MaxTypeNameLength + 1), 10));
+        await Assert.ThrowsAsync<McpException>(() => Tools().CreateKudosType("Mentoring", 0));
+        await Assert.ThrowsAsync<McpException>(() => Tools().CreateKudosType("Mentoring", KudosTools.MaxTypePointsPerUnit + 1));
+        await Assert.ThrowsAsync<McpException>(() => Tools().CreateKudosType("Mentoring", 10, new string('x', KudosTools.MaxTypeDescriptionLength + 1)));
         Assert.That(_fake.Requests, Is.Empty);
     }
 
@@ -800,32 +801,32 @@ public class KudosToolTests
     }
 
     [Test]
-    public void DonateToKudosBasket_Refuses_When_There_Is_No_Active_Basket()
+    public async Task DonateToKudosBasket_Refuses_When_There_Is_No_Active_Basket()
     {
         _fake.On("GET KudosBasket/GetKudosBasketWidget", string.Empty);
 
-        var error = Assert.ThrowsAsync<McpException>(() => Tools().DonateToKudosBasket(5));
+        var error = await Assert.ThrowsAsync<McpException>(() => Tools().DonateToKudosBasket(5));
 
         Assert.That(error!.Message, Does.Contain("no active kudos basket"));
         Assert.That(Sent(), Is.EqualTo(new[] { "GET KudosBasket/GetKudosBasketWidget" }));
     }
 
     [Test]
-    public void DonateToKudosBasket_Passes_On_A_Balance_That_Is_Too_Low()
+    public async Task DonateToKudosBasket_Passes_On_A_Balance_That_Is_Too_Low()
     {
         _fake.On("GET KudosBasket/GetKudosBasketWidget", """{"title":"Charity","kudosDonated":"0"}""")
             .On("POST KudosBasket/MakeDonation", "\"You do not have enough kudos points\"", HttpStatusCode.BadRequest);
 
-        var error = Assert.ThrowsAsync<McpException>(() => Tools().DonateToKudosBasket(500));
+        var error = await Assert.ThrowsAsync<McpException>(() => Tools().DonateToKudosBasket(500));
 
         Assert.That(error!.Message, Does.Contain("You do not have enough kudos points"));
     }
 
     [TestCase(0)]
     [TestCase(KudosTools.MaxUnits + 1)]
-    public void DonateToKudosBasket_Refuses_An_Amount_Outside_The_Limits(int amount)
+    public async Task DonateToKudosBasket_Refuses_An_Amount_Outside_The_Limits(int amount)
     {
-        Assert.ThrowsAsync<McpException>(() => Tools().DonateToKudosBasket(amount));
+        await Assert.ThrowsAsync<McpException>(() => Tools().DonateToKudosBasket(amount));
         Assert.That(_fake.Requests, Is.Empty);
     }
 

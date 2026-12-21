@@ -1,3 +1,4 @@
+using System.Threading.Tasks;
 using System.Net;
 using System.Reflection;
 using System.Text.Json.Nodes;
@@ -70,10 +71,10 @@ public class PostToolTests
     [TestCase("None")]
     [TestCase("")]
     [TestCase("mine")]
-    public void ListWalls_Refuses_A_Filter_Simoona_Fails_On(string filter)
+    public async Task ListWalls_Refuses_A_Filter_Simoona_Fails_On(string filter)
     {
-        Assert.ThrowsAsync<McpException>(() => Tools().ListWalls(filter: filter));
-        Assert.ThrowsAsync<McpException>(() => Tools().ListWalls(nameContains: new string('x', PostTools.MaxWallNameFilterLength + 1)));
+        await Assert.ThrowsAsync<McpException>(() => Tools().ListWalls(filter: filter));
+        await Assert.ThrowsAsync<McpException>(() => Tools().ListWalls(nameContains: new string('x', PostTools.MaxWallNameFilterLength + 1)));
         Assert.That(_fake.Requests, Is.Empty);
     }
 
@@ -195,18 +196,18 @@ public class PostToolTests
     [TestCase(5, PostTools.MaxPage + 1, 3)]
     [TestCase(5, 1, -1)]
     [TestCase(5, 1, PostTools.MaxCommentsPerPost + 1)]
-    public void ListWallPosts_Refuses_Arguments_Simoona_Fails_On(int wallId, int page, int commentsPerPost)
+    public async Task ListWallPosts_Refuses_Arguments_Simoona_Fails_On(int wallId, int page, int commentsPerPost)
     {
-        Assert.ThrowsAsync<McpException>(() => Tools().ListWallPosts(wallId, page, commentsPerPost));
+        await Assert.ThrowsAsync<McpException>(() => Tools().ListWallPosts(wallId, page, commentsPerPost));
         Assert.That(_fake.Requests, Is.Empty);
     }
 
     [Test]
-    public void ListWallPosts_Passes_On_Simoona_Errors()
+    public async Task ListWallPosts_Passes_On_Simoona_Errors()
     {
         _fake.On("GET Wall/Posts", """{"errorCode":602,"errorMessage":"Wall not found"}""", HttpStatusCode.BadRequest);
 
-        var error = Assert.ThrowsAsync<McpException>(() => Tools().ListWallPosts(wallId: 404));
+        var error = await Assert.ThrowsAsync<McpException>(() => Tools().ListWallPosts(wallId: 404));
 
         Assert.That(error!.Message, Does.Contain("Wall not found"));
     }
@@ -279,12 +280,12 @@ public class PostToolTests
 
     [TestCase("None")]
     [TestCase("Everything")]
-    public void ListFeedPosts_Refuses_Unknown_Filters_And_Pages(string filter)
+    public async Task ListFeedPosts_Refuses_Unknown_Filters_And_Pages(string filter)
     {
-        Assert.ThrowsAsync<McpException>(() => Tools().ListFeedPosts(filter: filter));
-        Assert.ThrowsAsync<McpException>(() => Tools().ListFeedPosts(page: 0));
-        Assert.ThrowsAsync<McpException>(() => Tools().ListFeedPosts(page: PostTools.MaxPage + 1));
-        Assert.ThrowsAsync<McpException>(() => Tools().ListFeedPosts(commentsPerPost: 21));
+        await Assert.ThrowsAsync<McpException>(() => Tools().ListFeedPosts(filter: filter));
+        await Assert.ThrowsAsync<McpException>(() => Tools().ListFeedPosts(page: 0));
+        await Assert.ThrowsAsync<McpException>(() => Tools().ListFeedPosts(page: PostTools.MaxPage + 1));
+        await Assert.ThrowsAsync<McpException>(() => Tools().ListFeedPosts(commentsPerPost: 21));
         Assert.That(_fake.Requests, Is.Empty);
     }
 
@@ -358,12 +359,12 @@ public class PostToolTests
     [TestCase("")]
     [TestCase("   ")]
     [TestCase(null)]
-    public void SearchPosts_Needs_Words_Of_At_Most_50_Characters(string? query)
+    public async Task SearchPosts_Needs_Words_Of_At_Most_50_Characters(string? query)
     {
-        Assert.ThrowsAsync<McpException>(() => Tools().SearchPosts(query!));
-        Assert.ThrowsAsync<McpException>(() => Tools().SearchPosts(new string('x', PostTools.MaxSearchLength + 1)));
-        Assert.ThrowsAsync<McpException>(() => Tools().SearchPosts("ok", page: 0));
-        Assert.ThrowsAsync<McpException>(() => Tools().SearchPosts("ok", page: PostTools.MaxPage + 1));
+        await Assert.ThrowsAsync<McpException>(() => Tools().SearchPosts(query!));
+        await Assert.ThrowsAsync<McpException>(() => Tools().SearchPosts(new string('x', PostTools.MaxSearchLength + 1)));
+        await Assert.ThrowsAsync<McpException>(() => Tools().SearchPosts("ok", page: 0));
+        await Assert.ThrowsAsync<McpException>(() => Tools().SearchPosts("ok", page: PostTools.MaxPage + 1));
         Assert.That(_fake.Requests, Is.Empty);
     }
 
@@ -407,18 +408,18 @@ public class PostToolTests
     [TestCase(-1, 50)]
     [TestCase(7, -1)]
     [TestCase(7, PostTools.MaxCommentsOnPost + 1)]
-    public void GetPost_Refuses_Bad_Arguments(int postId, int maxComments)
+    public async Task GetPost_Refuses_Bad_Arguments(int postId, int maxComments)
     {
-        Assert.ThrowsAsync<McpException>(() => Tools().GetPost(postId, maxComments));
+        await Assert.ThrowsAsync<McpException>(() => Tools().GetPost(postId, maxComments));
         Assert.That(_fake.Requests, Is.Empty);
     }
 
     [Test]
-    public void GetPost_Says_When_The_Post_Does_Not_Exist()
+    public async Task GetPost_Says_When_The_Post_Does_Not_Exist()
     {
         _fake.On("GET Post/GetPost", """{"errorCode":602,"errorMessage":"Post not found"}""", HttpStatusCode.BadRequest);
 
-        var error = Assert.ThrowsAsync<McpException>(() => Tools().GetPost(404));
+        var error = await Assert.ThrowsAsync<McpException>(() => Tools().GetPost(404));
 
         Assert.That(error!.Message, Does.Contain("Post not found"));
     }
@@ -483,10 +484,10 @@ public class PostToolTests
     [TestCase("")]
     [TestCase("  ")]
     [TestCase(null)]
-    public void FindMentionTargets_Needs_A_Name_Of_At_Most_40_Characters(string? query)
+    public async Task FindMentionTargets_Needs_A_Name_Of_At_Most_40_Characters(string? query)
     {
-        Assert.ThrowsAsync<McpException>(() => Tools().FindMentionTargets(query!));
-        Assert.ThrowsAsync<McpException>(() => Tools().FindMentionTargets(new string('x', PostTools.MaxMentionQueryLength + 1)));
+        await Assert.ThrowsAsync<McpException>(() => Tools().FindMentionTargets(query!));
+        await Assert.ThrowsAsync<McpException>(() => Tools().FindMentionTargets(new string('x', PostTools.MaxMentionQueryLength + 1)));
         Assert.That(_fake.Requests, Is.Empty);
     }
 
@@ -542,31 +543,31 @@ public class PostToolTests
     [TestCase(5, "Hi @[x](group:\u0661)")]
     [TestCase(5, "Hi @[Runners](group:\u0661\u0662)")]
     [TestCase(5, "Hi @[Runners](group:\uFF11\uFF12)")]
-    public void CreatePost_Refuses_Text_Simoona_Would_Mishandle(int wallId, string? messageBody)
+    public async Task CreatePost_Refuses_Text_Simoona_Would_Mishandle(int wallId, string? messageBody)
     {
-        Assert.ThrowsAsync<McpException>(() => Tools().CreatePost(wallId, messageBody!));
+        await Assert.ThrowsAsync<McpException>(() => Tools().CreatePost(wallId, messageBody!));
         Assert.That(_fake.Requests, Is.Empty);
     }
 
     [Test]
-    public void CreatePost_Refuses_Too_Long_Text_And_Too_Many_Mentions()
+    public async Task CreatePost_Refuses_Too_Long_Text_And_Too_Many_Mentions()
     {
         var tooMany = string.Join(" ", Enumerable.Repeat($"@[Rita](user:{UserB})", PostTools.MaxMentions + 1));
         var longLabel = $"@[{new string('l', 101)}](user:{UserB})";
 
-        Assert.ThrowsAsync<McpException>(() => Tools().CreatePost(5, new string('x', PostTools.MaxMessageLength + 1)));
-        var error = Assert.ThrowsAsync<McpException>(() => Tools().CreatePost(5, tooMany));
+        await Assert.ThrowsAsync<McpException>(() => Tools().CreatePost(5, new string('x', PostTools.MaxMessageLength + 1)));
+        var error = await Assert.ThrowsAsync<McpException>(() => Tools().CreatePost(5, tooMany));
         Assert.That(error!.Message, Does.Contain("21 mentions"));
-        Assert.ThrowsAsync<McpException>(() => Tools().CreatePost(5, longLabel));
+        await Assert.ThrowsAsync<McpException>(() => Tools().CreatePost(5, longLabel));
         Assert.That(_fake.Requests, Is.Empty);
     }
 
     [Test]
-    public void CreatePost_Passes_On_A_Refusal()
+    public async Task CreatePost_Passes_On_A_Refusal()
     {
         _fake.On("POST Post/Create", string.Empty, HttpStatusCode.Forbidden);
 
-        var error = Assert.ThrowsAsync<McpException>(() => Tools().CreatePost(5, "Hello"));
+        var error = await Assert.ThrowsAsync<McpException>(() => Tools().CreatePost(5, "Hello"));
 
         Assert.That(error!.Message, Does.Contain("403"));
     }
@@ -599,25 +600,25 @@ public class PostToolTests
     }
 
     [Test]
-    public void AddComment_Does_Not_Comment_When_The_Post_Does_Not_Exist()
+    public async Task AddComment_Does_Not_Comment_When_The_Post_Does_Not_Exist()
     {
         // Comment/Create itself would answer 500 for an unknown post.
         _fake.On("GET Post/GetPost", """{"errorCode":602,"errorMessage":"Post not found"}""", HttpStatusCode.BadRequest)
             .On("POST Comment/Create", string.Empty, HttpStatusCode.InternalServerError);
 
-        var error = Assert.ThrowsAsync<McpException>(() => Tools().AddComment(404, "Hello"));
+        var error = await Assert.ThrowsAsync<McpException>(() => Tools().AddComment(404, "Hello"));
 
         Assert.That(error!.Message, Does.Contain("Post not found"));
         Assert.That(_fake.Requests.Select(r => r.Method), Is.EqualTo(new[] { HttpMethod.Get }));
     }
 
     [Test]
-    public void AddComment_Refuses_A_Deleted_Post()
+    public async Task AddComment_Refuses_A_Deleted_Post()
     {
         _fake.On("GET Post/GetPost", Post(id: 7, hidden: true).ToJsonString())
             .On("POST Comment/Create", """{"commentId":1}""");
 
-        var error = Assert.ThrowsAsync<McpException>(() => Tools().AddComment(7, "Hello"));
+        var error = await Assert.ThrowsAsync<McpException>(() => Tools().AddComment(7, "Hello"));
 
         Assert.That(error!.Message, Does.Contain("deleted"));
         Assert.That(_fake.Requests.Select(r => r.Method), Is.EqualTo(new[] { HttpMethod.Get }));
@@ -657,12 +658,12 @@ public class PostToolTests
     }
 
     [Test]
-    public void AddComment_With_Comment_And_Event_Permission_Still_Checks_A_Readable_Post()
+    public async Task AddComment_With_Comment_And_Event_Permission_Still_Checks_A_Readable_Post()
     {
         _fake.On("GET Post/GetPost", Post(id: 7, hidden: true).ToJsonString())
             .On("POST Comment/Create", """{"commentId":1}""");
 
-        var error = Assert.ThrowsAsync<McpException>(() => Tools(Access.Permissions.Basic.Comment, Access.Permissions.Basic.Event).AddComment(7, "Hello"));
+        var error = await Assert.ThrowsAsync<McpException>(() => Tools(Access.Permissions.Basic.Comment, Access.Permissions.Basic.Event).AddComment(7, "Hello"));
 
         Assert.That(error!.Message, Does.Contain("deleted"));
         Assert.That(_fake.Requests.Select(r => r.Method), Is.EqualTo(new[] { HttpMethod.Get }));
@@ -670,7 +671,7 @@ public class PostToolTests
 
     [TestCase(false)]
     [TestCase(true)]
-    public void AddComment_Passes_On_A_Refused_Read_When_Simoona_Would_Refuse_The_Comment_Too(bool canReadEveryPost)
+    public async Task AddComment_Passes_On_A_Refused_Read_When_Simoona_Would_Refuse_The_Comment_Too(bool canReadEveryPost)
     {
         // EVENT_BASIC alone may comment only where it may read; with POST_BASIC every post can be read, so a 403 is real.
         _fake.On("GET Post/GetPost", string.Empty, HttpStatusCode.Forbidden)
@@ -679,18 +680,18 @@ public class PostToolTests
             ? Tools(Access.Permissions.Basic.Post, Access.Permissions.Basic.Comment)
             : Tools(Access.Permissions.Basic.Event);
 
-        var error = Assert.ThrowsAsync<McpException>(() => tools.AddComment(7, "Hello"));
+        var error = await Assert.ThrowsAsync<McpException>(() => tools.AddComment(7, "Hello"));
 
         Assert.That(error!.Message, Does.Contain("403"));
         Assert.That(_fake.Requests.Select(r => r.Method), Is.EqualTo(new[] { HttpMethod.Get }));
     }
 
     [Test]
-    public void AddComment_Explains_A_Server_Failure_When_The_Post_Could_Not_Be_Read()
+    public async Task AddComment_Explains_A_Server_Failure_When_The_Post_Could_Not_Be_Read()
     {
         _fake.On("POST Comment/Create", string.Empty, HttpStatusCode.InternalServerError);
 
-        var error = Assert.ThrowsAsync<McpException>(() => Tools(Access.Permissions.Basic.Comment).AddComment(404, "Hello"));
+        var error = await Assert.ThrowsAsync<McpException>(() => Tools(Access.Permissions.Basic.Comment).AddComment(404, "Hello"));
 
         Assert.That(error!.Message, Does.Contain("HTTP 500").And.Contain("could not be read first").And.Contain("check postId"));
         Assert.That(_fake.Requests.Select(r => r.Method), Is.EqualTo(new[] { HttpMethod.Post }));
@@ -701,10 +702,10 @@ public class PostToolTests
     [TestCase(7, "  ")]
     [TestCase(7, "Hi @[Rita](user:rita)")]
     [TestCase(7, "Hi @[Runners](group:\u0661\u0662)")]
-    public void AddComment_Refuses_Bad_Arguments_Before_Calling_Simoona(int postId, string messageBody)
+    public async Task AddComment_Refuses_Bad_Arguments_Before_Calling_Simoona(int postId, string messageBody)
     {
-        Assert.ThrowsAsync<McpException>(() => Tools().AddComment(postId, messageBody));
-        Assert.ThrowsAsync<McpException>(() => Tools().AddComment(7, new string('x', PostTools.MaxMessageLength + 1)));
+        await Assert.ThrowsAsync<McpException>(() => Tools().AddComment(postId, messageBody));
+        await Assert.ThrowsAsync<McpException>(() => Tools().AddComment(7, new string('x', PostTools.MaxMessageLength + 1)));
         Assert.That(_fake.Requests, Is.Empty);
     }
 

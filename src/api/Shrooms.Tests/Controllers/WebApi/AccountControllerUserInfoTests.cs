@@ -3,7 +3,6 @@ using System.Collections.Generic;
 using System.Security.Claims;
 using System.Threading;
 using System.Threading.Tasks;
-using AutoMapper;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Identity;
@@ -61,7 +60,7 @@ namespace Shrooms.Tests.Controllers.WebApi
                 .Returns(Task.FromResult<IEnumerable<string>>(new[] { "WALL_BASIC", "KUDOS_BASIC" }));
 
             _controller = new AccountController(
-                Substitute.For<IMapper>(),
+                Substitute.For<MapsterMapper.IMapper>(),
                 userManager,
                 permissions,
                 Substitute.For<IOrganizationService>(),

@@ -1,3 +1,4 @@
+using System.Threading.Tasks;
 using System.Net;
 using System.Reflection;
 using System.Text.Json.Nodes;
@@ -52,9 +53,9 @@ public class ToolTests
     [TestCase(0, 10)]
     [TestCase(1, 0)]
     [TestCase(1, 101)]
-    public void Paging_Outside_The_Limits_Is_Refused_Before_Calling_Simoona(int page, int pageSize)
+    public async Task Paging_Outside_The_Limits_Is_Refused_Before_Calling_Simoona(int page, int pageSize)
     {
-        Assert.ThrowsAsync<McpException>(() => Read().FindUsers(page: page, pageSize: pageSize));
+        await Assert.ThrowsAsync<McpException>(() => Read().FindUsers(page: page, pageSize: pageSize));
         Assert.That(_fake.Requests, Is.Empty);
     }
 
@@ -81,9 +82,9 @@ public class ToolTests
     }
 
     [Test]
-    public void ListKudos_Refuses_An_Unknown_Status_Instead_Of_Letting_Simoona_Fail()
+    public async Task ListKudos_Refuses_An_Unknown_Status_Instead_Of_Letting_Simoona_Fail()
     {
-        Assert.ThrowsAsync<McpException>(() => Read().ListKudos(status: "waiting"));
+        await Assert.ThrowsAsync<McpException>(() => Read().ListKudos(status: "waiting"));
         Assert.That(_fake.Requests, Is.Empty);
     }
 
@@ -96,7 +97,7 @@ public class ToolTests
 
         Assert.That(_fake.LastQuery("status"), Is.EqualTo("<absent>"));
         Assert.That(_fake.LastQuery("from"), Is.EqualTo("2026-12-01"));
-        Assert.ThrowsAsync<McpException>(() => Read().ListVacationRequests(from: "01/12/2026"));
+        await Assert.ThrowsAsync<McpException>(() => Read().ListVacationRequests(from: "01/12/2026"));
     }
 
     [Test]
@@ -126,10 +127,10 @@ public class ToolTests
 
     [TestCase("")]
     [TestCase("   ")]
-    public void RejectKudos_Needs_A_Reason(string reason)
+    public async Task RejectKudos_Needs_A_Reason(string reason)
     {
-        Assert.ThrowsAsync<McpException>(() => Write().RejectKudos(7, reason));
-        Assert.ThrowsAsync<McpException>(() => Write().RejectKudos(7, new string('x', AdminWriteTools.MaxRejectionReasonLength + 1)));
+        await Assert.ThrowsAsync<McpException>(() => Write().RejectKudos(7, reason));
+        await Assert.ThrowsAsync<McpException>(() => Write().RejectKudos(7, new string('x', AdminWriteTools.MaxRejectionReasonLength + 1)));
         Assert.That(_fake.Requests, Is.Empty);
     }
 
@@ -160,11 +161,11 @@ public class ToolTests
     }
 
     [Test]
-    public void SetFeatureFlag_Refuses_An_Unknown_Flag_Without_Changing_Anything()
+    public async Task SetFeatureFlag_Refuses_An_Unknown_Flag_Without_Changing_Anything()
     {
         _fake.On("GET FeatureFlag/List", "[]");
 
-        Assert.ThrowsAsync<McpException>(() => Write().SetFeatureFlag("Nope", true));
+        await Assert.ThrowsAsync<McpException>(() => Write().SetFeatureFlag("Nope", true));
         Assert.That(_fake.Requests.Select(r => r.Method), Is.EqualTo(new[] { HttpMethod.Get }));
     }
 

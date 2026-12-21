@@ -1,3 +1,4 @@
+using System.Threading.Tasks;
 using System.Net;
 using System.Reflection;
 using System.Text.Json.Nodes;
@@ -113,11 +114,11 @@ public class ProjectToolTests
     [TestCase(0, 10, null)]
     [TestCase(1, 101, null)]
     [TestCase(1, 10, "long")]
-    public void ListProjects_Refuses_Bad_Arguments_Before_Calling_Simoona(int page, int pageSize, string? search)
+    public async Task ListProjects_Refuses_Bad_Arguments_Before_Calling_Simoona(int page, int pageSize, string? search)
     {
         var text = search == null ? null : new string('x', ProjectTools.MaxSearchLength + 1);
 
-        Assert.ThrowsAsync<McpException>(() => Tools().ListProjects(search: text, page: page, pageSize: pageSize));
+        await Assert.ThrowsAsync<McpException>(() => Tools().ListProjects(search: text, page: page, pageSize: pageSize));
         Assert.That(_fake.Requests, Is.Empty);
     }
 
@@ -167,19 +168,19 @@ public class ProjectToolTests
     }
 
     [Test]
-    public void GetProject_Says_When_The_Project_Does_Not_Exist()
+    public async Task GetProject_Says_When_The_Project_Does_Not_Exist()
     {
         _fake.On("GET Project/Details", """{"errorCode":602,"errorMessage":null}""", HttpStatusCode.BadRequest);
 
-        var error = Assert.ThrowsAsync<McpException>(() => Tools().GetProject(5));
+        var error = await Assert.ThrowsAsync<McpException>(() => Tools().GetProject(5));
 
         Assert.That(error!.Message, Does.Contain("no project with id 5"));
     }
 
     [Test]
-    public void GetProject_Needs_A_Positive_Id()
+    public async Task GetProject_Needs_A_Positive_Id()
     {
-        Assert.ThrowsAsync<McpException>(() => Tools().GetProject(0));
+        await Assert.ThrowsAsync<McpException>(() => Tools().GetProject(0));
         Assert.That(_fake.Requests, Is.Empty);
     }
 
@@ -289,19 +290,19 @@ public class ProjectToolTests
     }
 
     [Test]
-    public void CreateProject_Refuses_Bad_Arguments_Before_Calling_Simoona()
+    public async Task CreateProject_Refuses_Bad_Arguments_Before_Calling_Simoona()
     {
         var tooManyAttributes = Enumerable.Range(0, ProjectTools.MaxAttributes + 1).Select(i => $"a{i}").ToArray();
         var tooManyMembers = Enumerable.Range(0, ProjectTools.MaxMembersOnCreate + 1).Select(i => $"u{i}").ToArray();
 
-        Assert.ThrowsAsync<McpException>(() => Tools().CreateProject("  ", "o1"));
-        Assert.ThrowsAsync<McpException>(() => Tools().CreateProject(new string('x', ProjectTools.MaxTitleLength + 1), "o1"));
-        Assert.ThrowsAsync<McpException>(() => Tools().CreateProject("Alpha", " "));
-        Assert.ThrowsAsync<McpException>(() => Tools().CreateProject("Alpha", "o1", memberUserIds: ["u1", " "]));
-        Assert.ThrowsAsync<McpException>(() => Tools().CreateProject("Alpha", "o1", memberUserIds: tooManyMembers));
-        Assert.ThrowsAsync<McpException>(() => Tools().CreateProject("Alpha", "o1", attributes: tooManyAttributes));
-        Assert.ThrowsAsync<McpException>(() => Tools().CreateProject("Alpha", "o1", attributes: [new string('x', ProjectTools.MaxAttributeLength + 1)]));
-        Assert.ThrowsAsync<McpException>(() => Tools().CreateProject("Alpha", "o1", description: new string('x', ProjectTools.MaxDescriptionLength + 1)));
+        await Assert.ThrowsAsync<McpException>(() => Tools().CreateProject("  ", "o1"));
+        await Assert.ThrowsAsync<McpException>(() => Tools().CreateProject(new string('x', ProjectTools.MaxTitleLength + 1), "o1"));
+        await Assert.ThrowsAsync<McpException>(() => Tools().CreateProject("Alpha", " "));
+        await Assert.ThrowsAsync<McpException>(() => Tools().CreateProject("Alpha", "o1", memberUserIds: ["u1", " "]));
+        await Assert.ThrowsAsync<McpException>(() => Tools().CreateProject("Alpha", "o1", memberUserIds: tooManyMembers));
+        await Assert.ThrowsAsync<McpException>(() => Tools().CreateProject("Alpha", "o1", attributes: tooManyAttributes));
+        await Assert.ThrowsAsync<McpException>(() => Tools().CreateProject("Alpha", "o1", attributes: [new string('x', ProjectTools.MaxAttributeLength + 1)]));
+        await Assert.ThrowsAsync<McpException>(() => Tools().CreateProject("Alpha", "o1", description: new string('x', ProjectTools.MaxDescriptionLength + 1)));
         Assert.That(_fake.Requests, Is.Empty);
     }
 
@@ -356,7 +357,7 @@ public class ProjectToolTests
     }
 
     [Test]
-    public void AddProjectMembers_Changes_Nothing_When_The_Save_Would_Drop_Wall_Followers_Or_Moderators()
+    public async Task AddProjectMembers_Changes_Nothing_When_The_Save_Would_Drop_Wall_Followers_Or_Moderators()
     {
         _fake.On("GET Project/Details", Details).On("GET Wall/Members", """
             [{"id":"o1","fullName":"Olga Owner","isModerator":true},
@@ -366,7 +367,7 @@ public class ProjectToolTests
              {"id":"m1","fullName":"Max Moderator","isModerator":true}]
             """);
 
-        var error = Assert.ThrowsAsync<McpException>(() => Tools().AddProjectMembers(5, ["u2"]));
+        var error = await Assert.ThrowsAsync<McpException>(() => Tools().AddProjectMembers(5, ["u2"]));
 
         Assert.That(error!.Message, Does.Contain("stop following it: Fay Follower").And.Contain("Max Moderator").And.Contain("confirmWallChanges"));
         Assert.That(error.Message, Does.Not.Contain("Rita Receiver"), "a follower who is being added stays");
@@ -417,12 +418,12 @@ public class ProjectToolTests
     }
 
     [Test]
-    public void AddProjectMembers_Explains_A_Refusal_That_Changed_Nothing()
+    public async Task AddProjectMembers_Explains_A_Refusal_That_Changed_Nothing()
     {
         _fake.On("GET Project/Details", Details).On("GET Wall/Members", WallMembers).On("PUT Project/Edit", string.Empty, HttpStatusCode.Forbidden);
         Me("u9");
 
-        var error = Assert.ThrowsAsync<McpException>(() => Tools().AddProjectMembers(5, ["u2"]));
+        var error = await Assert.ThrowsAsync<McpException>(() => Tools().AddProjectMembers(5, ["u2"]));
 
         Assert.That(error!.Message, Does.Contain("owner or a PROJECT_ADMINISTRATION holder").And.Contain("Nothing was changed"));
         Assert.That(Calls(), Is.EqualTo(new[]
@@ -466,13 +467,13 @@ public class ProjectToolTests
     }
 
     [Test]
-    public void AddProjectMembers_Passes_On_Other_Failures()
+    public async Task AddProjectMembers_Passes_On_Other_Failures()
     {
         _fake.On("GET Project/Details", Details)
             .On("GET Wall/Members", WallMembers)
             .On("PUT Project/Edit", """{"errorCode":602,"errorMessage":"User not found"}""", HttpStatusCode.BadRequest);
 
-        var error = Assert.ThrowsAsync<McpException>(() => Tools().AddProjectMembers(5, ["u2"]));
+        var error = await Assert.ThrowsAsync<McpException>(() => Tools().AddProjectMembers(5, ["u2"]));
 
         Assert.That(error!.Message, Does.Contain("User not found"));
         Assert.That(Calls(), Is.EqualTo(new[] { "GET Project/Details?projectId=5", "GET Wall/Members?wallId=44", "PUT Project/Edit", "GET Project/Details?projectId=5" }));
@@ -494,34 +495,34 @@ public class ProjectToolTests
     }
 
     [Test]
-    public void AddProjectMembers_Changes_Nothing_When_Simoona_Reports_No_Owner()
+    public async Task AddProjectMembers_Changes_Nothing_When_Simoona_Reports_No_Owner()
     {
         _fake.On("GET Project/Details", """{"name":"Alpha","owner":{"id":null},"members":[]}""");
 
-        Assert.ThrowsAsync<McpException>(() => Tools().AddProjectMembers(5, ["u2"]));
+        await Assert.ThrowsAsync<McpException>(() => Tools().AddProjectMembers(5, ["u2"]));
         Assert.That(_fake.Requests.Select(request => request.Method), Is.EqualTo(new[] { HttpMethod.Get }));
     }
 
     [Test]
-    public void AddProjectMembers_Says_When_The_Project_Does_Not_Exist()
+    public async Task AddProjectMembers_Says_When_The_Project_Does_Not_Exist()
     {
         _fake.On("GET Project/Details", """{"errorCode":602,"errorMessage":null}""", HttpStatusCode.BadRequest);
 
-        var error = Assert.ThrowsAsync<McpException>(() => Tools().AddProjectMembers(5, ["u2"]));
+        var error = await Assert.ThrowsAsync<McpException>(() => Tools().AddProjectMembers(5, ["u2"]));
 
         Assert.That(error!.Message, Does.Contain("no project with id 5"));
         Assert.That(_fake.Requests.Select(request => request.Method), Is.EqualTo(new[] { HttpMethod.Get }));
     }
 
     [Test]
-    public void AddProjectMembers_Refuses_Bad_Arguments_Before_Calling_Simoona()
+    public async Task AddProjectMembers_Refuses_Bad_Arguments_Before_Calling_Simoona()
     {
         var tooMany = Enumerable.Range(0, ProjectTools.MaxMembersToAdd + 1).Select(i => $"u{i}").ToArray();
 
-        Assert.ThrowsAsync<McpException>(() => Tools().AddProjectMembers(0, ["u1"]));
-        Assert.ThrowsAsync<McpException>(() => Tools().AddProjectMembers(5, []));
-        Assert.ThrowsAsync<McpException>(() => Tools().AddProjectMembers(5, ["u1", ""]));
-        Assert.ThrowsAsync<McpException>(() => Tools().AddProjectMembers(5, tooMany));
+        await Assert.ThrowsAsync<McpException>(() => Tools().AddProjectMembers(0, ["u1"]));
+        await Assert.ThrowsAsync<McpException>(() => Tools().AddProjectMembers(5, []));
+        await Assert.ThrowsAsync<McpException>(() => Tools().AddProjectMembers(5, ["u1", ""]));
+        await Assert.ThrowsAsync<McpException>(() => Tools().AddProjectMembers(5, tooMany));
         Assert.That(_fake.Requests, Is.Empty);
     }
 

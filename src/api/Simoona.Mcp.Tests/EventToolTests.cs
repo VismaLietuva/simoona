@@ -1,3 +1,4 @@
+using System.Threading.Tasks;
 using System.Globalization;
 using System.Net;
 using System.Reflection;
@@ -161,9 +162,9 @@ public class EventToolTests
     [TestCase(0, false, null, null, 1, 20, TestName = "typeId zero")]
     [TestCase(null, false, null, null, 0, 20, TestName = "Page zero")]
     [TestCase(null, false, null, null, 1, 101, TestName = "Page too large")]
-    public void ListUpcomingEvents_Refuses_Bad_Arguments_Before_Calling_Simoona(int? typeId, bool main, string? from, string? to, int page, int pageSize)
+    public async Task ListUpcomingEvents_Refuses_Bad_Arguments_Before_Calling_Simoona(int? typeId, bool main, string? from, string? to, int page, int pageSize)
     {
-        Assert.ThrowsAsync<McpException>(() => Tools().ListUpcomingEvents(typeId: typeId, mainTypesOnly: main, from: from, to: to, page: page, pageSize: pageSize));
+        await Assert.ThrowsAsync<McpException>(() => Tools().ListUpcomingEvents(typeId: typeId, mainTypesOnly: main, from: from, to: to, page: page, pageSize: pageSize));
         Assert.That(_fake.Requests, Is.Empty);
     }
 
@@ -178,11 +179,11 @@ public class EventToolTests
     }
 
     [Test]
-    public void ListUpcomingEvents_Explains_A_Bare_Error_Code()
+    public async Task ListUpcomingEvents_Explains_A_Bare_Error_Code()
     {
         _fake.On("GET Events", "\"226\"", HttpStatusCode.BadRequest);
 
-        var error = Assert.ThrowsAsync<McpException>(() => Tools().ListUpcomingEvents(from: "2026-01-01T00:00:00Z", to: "2026-01-02T00:00:00Z"));
+        var error = await Assert.ThrowsAsync<McpException>(() => Tools().ListUpcomingEvents(from: "2026-01-01T00:00:00Z", to: "2026-01-02T00:00:00Z"));
 
         Assert.That(error!.Message, Does.Contain("100 days").And.Contain("226"));
     }
@@ -218,13 +219,13 @@ public class EventToolTests
     }
 
     [Test]
-    public void SearchEvents_Refuses_Bad_Arguments_Before_Calling_Simoona()
+    public async Task SearchEvents_Refuses_Bad_Arguments_Before_Calling_Simoona()
     {
-        Assert.ThrowsAsync<McpException>(() => Tools().SearchEvents(" q "));
-        Assert.ThrowsAsync<McpException>(() => Tools().SearchEvents("   "));
-        Assert.ThrowsAsync<McpException>(() => Tools().SearchEvents(new string('x', EventTools.MaxSearchLength + 1)));
-        Assert.ThrowsAsync<McpException>(() => Tools().SearchEvents("quiz", timeFrame: "future"));
-        Assert.ThrowsAsync<McpException>(() => Tools().SearchEvents("quiz", pageSize: 0));
+        await Assert.ThrowsAsync<McpException>(() => Tools().SearchEvents(" q "));
+        await Assert.ThrowsAsync<McpException>(() => Tools().SearchEvents("   "));
+        await Assert.ThrowsAsync<McpException>(() => Tools().SearchEvents(new string('x', EventTools.MaxSearchLength + 1)));
+        await Assert.ThrowsAsync<McpException>(() => Tools().SearchEvents("quiz", timeFrame: "future"));
+        await Assert.ThrowsAsync<McpException>(() => Tools().SearchEvents("quiz", pageSize: 0));
         Assert.That(_fake.Requests, Is.Empty);
     }
 
@@ -258,10 +259,10 @@ public class EventToolTests
     }
 
     [Test]
-    public void ListMyEvents_Refuses_An_Unknown_Role_Instead_Of_Letting_Simoona_Fail()
+    public async Task ListMyEvents_Refuses_An_Unknown_Role_Instead_Of_Letting_Simoona_Fail()
     {
-        Assert.ThrowsAsync<McpException>(() => Tools().ListMyEvents(role: "guest"));
-        Assert.ThrowsAsync<McpException>(() => Tools().ListMyEvents(officeId: 0));
+        await Assert.ThrowsAsync<McpException>(() => Tools().ListMyEvents(role: "guest"));
+        await Assert.ThrowsAsync<McpException>(() => Tools().ListMyEvents(officeId: 0));
         Assert.That(_fake.Requests, Is.Empty);
     }
 
@@ -319,11 +320,11 @@ public class EventToolTests
     }
 
     [Test]
-    public void GetEvent_Explains_That_The_Event_Was_Not_Found()
+    public async Task GetEvent_Explains_That_The_Event_Was_Not_Found()
     {
         _fake.On("GET Events/Details", "\"206\"", HttpStatusCode.BadRequest);
 
-        var error = Assert.ThrowsAsync<McpException>(() => Tools().GetEvent(EventId));
+        var error = await Assert.ThrowsAsync<McpException>(() => Tools().GetEvent(EventId));
 
         Assert.That(error!.Message, Does.Contain("not found").And.Contain("206"));
     }
@@ -331,9 +332,9 @@ public class EventToolTests
     [TestCase("")]
     [TestCase("abc")]
     [TestCase("00000000-0000-0000-0000-000000000000")]
-    public void GetEvent_Needs_An_Event_Guid(string eventId)
+    public async Task GetEvent_Needs_An_Event_Guid(string eventId)
     {
-        Assert.ThrowsAsync<McpException>(() => Tools().GetEvent(eventId));
+        await Assert.ThrowsAsync<McpException>(() => Tools().GetEvent(eventId));
         Assert.That(_fake.Requests, Is.Empty);
     }
 
@@ -543,7 +544,7 @@ public class EventToolTests
     }
 
     [Test]
-    public void CreateEvent_Refuses_Bad_Arguments_Before_Calling_Simoona()
+    public async Task CreateEvent_Refuses_Bad_Arguments_Before_Calling_Simoona()
     {
         const string start = "2099-01-10T18:00:00Z";
         const string end = "2099-01-10T19:00:00Z";
@@ -569,58 +570,58 @@ public class EventToolTests
                 recurrence: recurrence, remindDaysBeforeStart: remindDaysBeforeStart, remindDaysBeforeDeadline: remindDaysBeforeDeadline,
                 signUpQuestions: signUpQuestions);
 
-        Assert.ThrowsAsync<McpException>(() => Create(name: "  "));
-        Assert.ThrowsAsync<McpException>(() => Create(name: new string('x', EventTools.MaxNameLength + 1)));
-        Assert.ThrowsAsync<McpException>(() => Create(location: new string('x', EventTools.MaxLocationLength + 1)));
-        Assert.ThrowsAsync<McpException>(() => Create(description: new string('x', EventTools.MaxDescriptionLength + 1)));
-        Assert.ThrowsAsync<McpException>(() => Create(typeId: 0));
-        Assert.ThrowsAsync<McpException>(() => Create(startsAt: "2000-01-10T18:00:00Z", endsAt: "2000-01-10T19:00:00Z"));
-        Assert.ThrowsAsync<McpException>(() => Create(startsAt: "2099-01-10T18:00:00"));
-        Assert.ThrowsAsync<McpException>(() => Create(endsAt: "2099-01-10T17:00:00Z"));
-        Assert.ThrowsAsync<McpException>(() => Create(registrationDeadline: "2099-01-10T20:00:00Z"));
-        Assert.ThrowsAsync<McpException>(() => Create(registrationDeadline: "2000-01-10T20:00:00Z"));
-        Assert.ThrowsAsync<McpException>(() => Create(maxParticipants: 0));
-        Assert.ThrowsAsync<McpException>(() => Create(maxParticipants: EventTools.MaxCapacity + 1));
-        Assert.ThrowsAsync<McpException>(() => Create(maxVirtualParticipants: -1));
-        Assert.ThrowsAsync<McpException>(() => Create(officeIds: []));
-        Assert.ThrowsAsync<McpException>(() => Create(recurrence: "yearly"));
-        Assert.ThrowsAsync<McpException>(() => Create(recurrence: "weekly", remindDaysBeforeStart: 1));
-        Assert.ThrowsAsync<McpException>(() => Create(remindDaysBeforeStart: 0));
-        Assert.ThrowsAsync<McpException>(() => Create(remindDaysBeforeStart: EventTools.MaxReminderDays + 1));
-        Assert.ThrowsAsync<McpException>(() => Create(remindDaysBeforeDeadline: 1), "Simoona would drop it silently: the deadline is the start");
-        Assert.ThrowsAsync<McpException>(() => Create(signUpQuestions: Enumerable.Range(0, EventTools.MaxQuestions + 1).Select(_ => Question()).ToArray()));
-        Assert.ThrowsAsync<McpException>(() => Create(signUpQuestions: [new() { Title = "Empty" }]));
-        Assert.ThrowsAsync<McpException>(() => Create(signUpQuestions: [Question(title: " ")]));
-        Assert.ThrowsAsync<McpException>(() => Create(signUpQuestions: [Question(title: new string('x', EventTools.MaxQuestionTextLength + 1))]));
-        Assert.ThrowsAsync<McpException>(() => Create(signUpQuestions: [new() { Title = "Q", Options = [new() { Name = "" }] }]));
-        Assert.ThrowsAsync<McpException>(() => Create(signUpQuestions: [new() { Title = "Q", Options = Enumerable.Range(0, EventTools.MaxQuestionOptions + 1).Select(i => new EventTools.SignUpOptionInput { Name = $"o{i}" }).ToList() }]));
-        Assert.ThrowsAsync<McpException>(() => Create(signUpQuestions: [Question(selectType: "dropdown")]));
-        Assert.ThrowsAsync<McpException>(() => Create(signUpQuestions: [Question(showIf: new() { QuestionIndex = 0, OptionIndex = 0 })]), "a question cannot depend on itself");
-        Assert.ThrowsAsync<McpException>(() => Create(signUpQuestions: [Question(), Question(showIf: new() { QuestionIndex = 0, OptionIndex = 5 })]));
-        Assert.ThrowsAsync<McpException>(() => Create(signUpQuestions: Enumerable.Range(0, EventTools.MaxConditionDepth + 2)
+        await Assert.ThrowsAsync<McpException>(() => Create(name: "  "));
+        await Assert.ThrowsAsync<McpException>(() => Create(name: new string('x', EventTools.MaxNameLength + 1)));
+        await Assert.ThrowsAsync<McpException>(() => Create(location: new string('x', EventTools.MaxLocationLength + 1)));
+        await Assert.ThrowsAsync<McpException>(() => Create(description: new string('x', EventTools.MaxDescriptionLength + 1)));
+        await Assert.ThrowsAsync<McpException>(() => Create(typeId: 0));
+        await Assert.ThrowsAsync<McpException>(() => Create(startsAt: "2000-01-10T18:00:00Z", endsAt: "2000-01-10T19:00:00Z"));
+        await Assert.ThrowsAsync<McpException>(() => Create(startsAt: "2099-01-10T18:00:00"));
+        await Assert.ThrowsAsync<McpException>(() => Create(endsAt: "2099-01-10T17:00:00Z"));
+        await Assert.ThrowsAsync<McpException>(() => Create(registrationDeadline: "2099-01-10T20:00:00Z"));
+        await Assert.ThrowsAsync<McpException>(() => Create(registrationDeadline: "2000-01-10T20:00:00Z"));
+        await Assert.ThrowsAsync<McpException>(() => Create(maxParticipants: 0));
+        await Assert.ThrowsAsync<McpException>(() => Create(maxParticipants: EventTools.MaxCapacity + 1));
+        await Assert.ThrowsAsync<McpException>(() => Create(maxVirtualParticipants: -1));
+        await Assert.ThrowsAsync<McpException>(() => Create(officeIds: []));
+        await Assert.ThrowsAsync<McpException>(() => Create(recurrence: "yearly"));
+        await Assert.ThrowsAsync<McpException>(() => Create(recurrence: "weekly", remindDaysBeforeStart: 1));
+        await Assert.ThrowsAsync<McpException>(() => Create(remindDaysBeforeStart: 0));
+        await Assert.ThrowsAsync<McpException>(() => Create(remindDaysBeforeStart: EventTools.MaxReminderDays + 1));
+        await Assert.ThrowsAsync<McpException>(() => Create(remindDaysBeforeDeadline: 1), "Simoona would drop it silently: the deadline is the start");
+        await Assert.ThrowsAsync<McpException>(() => Create(signUpQuestions: Enumerable.Range(0, EventTools.MaxQuestions + 1).Select(_ => Question()).ToArray()));
+        await Assert.ThrowsAsync<McpException>(() => Create(signUpQuestions: [new() { Title = "Empty" }]));
+        await Assert.ThrowsAsync<McpException>(() => Create(signUpQuestions: [Question(title: " ")]));
+        await Assert.ThrowsAsync<McpException>(() => Create(signUpQuestions: [Question(title: new string('x', EventTools.MaxQuestionTextLength + 1))]));
+        await Assert.ThrowsAsync<McpException>(() => Create(signUpQuestions: [new() { Title = "Q", Options = [new() { Name = "" }] }]));
+        await Assert.ThrowsAsync<McpException>(() => Create(signUpQuestions: [new() { Title = "Q", Options = Enumerable.Range(0, EventTools.MaxQuestionOptions + 1).Select(i => new EventTools.SignUpOptionInput { Name = $"o{i}" }).ToList() }]));
+        await Assert.ThrowsAsync<McpException>(() => Create(signUpQuestions: [Question(selectType: "dropdown")]));
+        await Assert.ThrowsAsync<McpException>(() => Create(signUpQuestions: [Question(showIf: new() { QuestionIndex = 0, OptionIndex = 0 })]), "a question cannot depend on itself");
+        await Assert.ThrowsAsync<McpException>(() => Create(signUpQuestions: [Question(), Question(showIf: new() { QuestionIndex = 0, OptionIndex = 5 })]));
+        await Assert.ThrowsAsync<McpException>(() => Create(signUpQuestions: Enumerable.Range(0, EventTools.MaxConditionDepth + 2)
             .Select(i => Question(showIf: i == 0 ? null : new() { QuestionIndex = i - 1, OptionIndex = 0 })).ToArray()));
 
         Assert.That(_fake.Requests, Is.Empty);
     }
 
     [Test]
-    public void CreateEvent_Refuses_A_Type_Or_Office_Of_Another_Organization_Without_Creating_Anything()
+    public async Task CreateEvent_Refuses_A_Type_Or_Office_Of_Another_Organization_Without_Creating_Anything()
     {
         SetUpCreate();
 
-        Assert.ThrowsAsync<McpException>(() => Tools().CreateEvent("Run", 9, "2099-01-10T18:00:00Z", "2099-01-10T19:00:00Z", "Park"));
-        Assert.ThrowsAsync<McpException>(() => Tools().CreateEvent("Run", 3, "2099-01-10T18:00:00Z", "2099-01-10T19:00:00Z", "Park", officeIds: [1, 7]));
+        await Assert.ThrowsAsync<McpException>(() => Tools().CreateEvent("Run", 9, "2099-01-10T18:00:00Z", "2099-01-10T19:00:00Z", "Park"));
+        await Assert.ThrowsAsync<McpException>(() => Tools().CreateEvent("Run", 3, "2099-01-10T18:00:00Z", "2099-01-10T19:00:00Z", "Park", officeIds: [1, 7]));
 
         Assert.That(_fake.Requests.Select(r => r.Method), Has.All.EqualTo(HttpMethod.Get));
     }
 
     [Test]
-    public void CreateEvent_Explains_Simoona_Error_Codes()
+    public async Task CreateEvent_Explains_Simoona_Error_Codes()
     {
         SetUpCreate();
         _fake.On("POST Events/Create", "\"202\"", HttpStatusCode.BadRequest);
 
-        var error = Assert.ThrowsAsync<McpException>(() => Tools().CreateEvent("Run", 3, "2099-01-10T18:00:00Z", "2099-01-10T19:00:00Z", "Park", hostUserId: "ghost"));
+        var error = await Assert.ThrowsAsync<McpException>(() => Tools().CreateEvent("Run", 3, "2099-01-10T18:00:00Z", "2099-01-10T19:00:00Z", "Park", hostUserId: "ghost"));
 
         Assert.That(error!.Message, Does.Contain("host user does not exist").And.Contain("202"));
     }
@@ -723,11 +724,11 @@ public class EventToolTests
     // UpdateAttendStatus checks no seats, so the tool does.
     [TestCase(2, "in_person", 10, 0, "in-person", TestName = "Maybe to going in person, every in-person seat taken")]
     [TestCase(1, "virtual", 3, 5, "virtual", TestName = "In person to virtual, every virtual seat taken")]
-    public void JoinEvent_Status_Change_Refuses_A_Full_Event_Before_Sending_Anything(int current, string attendance, int going, int goingVirtually, string kind)
+    public async Task JoinEvent_Status_Change_Refuses_A_Full_Event_Before_Sending_Anything(int current, string attendance, int going, int goingVirtually, string kind)
     {
         _fake.On("GET Events/Details", ExistingRowDetails(current, going, goingVirtually));
 
-        var error = Assert.ThrowsAsync<McpException>(() => Tools().JoinEvent(EventId, attendance: attendance));
+        var error = await Assert.ThrowsAsync<McpException>(() => Tools().JoinEvent(EventId, attendance: attendance));
 
         Assert.That(error!.Message, Does.Contain($"every {kind} seat").And.Contain("Nothing was sent"));
         Assert.That(_fake.Requests.Count, Is.EqualTo(1));
@@ -746,13 +747,13 @@ public class EventToolTests
     }
 
     [Test]
-    public void JoinEvent_Status_Change_Explains_The_Answers_Error_Whose_Body_The_Client_Cannot_Read()
+    public async Task JoinEvent_Status_Change_Explains_The_Answers_Error_Whose_Body_The_Client_Cannot_Read()
     {
         _fake.On("GET Events/Details", ExistingRowDetails(2, going: 0, goingVirtually: 0))
             .On("GET Events/Options", ConditionalFormJson)
             .On("POST Events/UpdateAttendStatus", """{"code":"241","message":"241","errors":[{"questionId":20,"reason":"RequiredAnswerMissing"}]}""", HttpStatusCode.BadRequest);
 
-        var error = Assert.ThrowsAsync<McpException>(() => Tools().JoinEvent(EventId));
+        var error = await Assert.ThrowsAsync<McpException>(() => Tools().JoinEvent(EventId));
 
         Assert.That(error!.Message, Does.Contain("241").And.Contain("get_event_sign_up_form"));
     }
@@ -766,23 +767,23 @@ public class EventToolTests
     [TestCase("menu", new[] { 11 }, null, "menu options", TestName = "Missing menu choice")]
     [TestCase("menu", new[] { 11 }, new[] { 5, 6 }, "at most 1", TestName = "Too many menu choices")]
     [TestCase("menu", new[] { 11 }, new[] { 11 }, "11 is not a menu option", TestName = "Answer id given as a menu choice")]
-    public void JoinEvent_Refuses_Choices_That_Do_Not_Fit_The_Form_Without_Joining(string form, int[] answers, int[]? menu, string expected)
+    public async Task JoinEvent_Refuses_Choices_That_Do_Not_Fit_The_Form_Without_Joining(string form, int[] answers, int[]? menu, string expected)
     {
         _fake.On("GET Events/Details", JoinableDetailsJson)
             .On("GET Events/Options", form == "menu" ? FormJson : ConditionalFormJson);
 
-        var error = Assert.ThrowsAsync<McpException>(() => Tools().JoinEvent(EventId, answerOptionIds: answers, menuOptionIds: menu));
+        var error = await Assert.ThrowsAsync<McpException>(() => Tools().JoinEvent(EventId, answerOptionIds: answers, menuOptionIds: menu));
 
         Assert.That(error!.Message, Does.Contain(expected).And.Contain("Nothing was sent"));
         Assert.That(_fake.Requests.Select(r => r.Method), Has.All.EqualTo(HttpMethod.Get));
     }
 
     [Test]
-    public void JoinEvent_Does_Not_Join_Again_When_Already_Going_That_Way()
+    public async Task JoinEvent_Does_Not_Join_Again_When_Already_Going_That_Way()
     {
         _fake.On("GET Events/Details", """{"participatingStatus":1,"maxParticipants":10,"maxVirtualParticipants":5,"registrationDeadlineDate":"2099-01-01T00:00:00"}""");
 
-        var error = Assert.ThrowsAsync<McpException>(() => Tools().JoinEvent(EventId));
+        var error = await Assert.ThrowsAsync<McpException>(() => Tools().JoinEvent(EventId));
 
         Assert.That(error!.Message, Does.Contain("already going").And.Contain("update_my_event_choices"));
         Assert.That(_fake.Requests.Count, Is.EqualTo(1));
@@ -791,45 +792,45 @@ public class EventToolTests
     [TestCase("""{"participatingStatus":3,"maxParticipants":10,"maxVirtualParticipants":0,"registrationDeadlineDate":"2099-01-01T00:00:00"}""", "virtual", "no virtual seats")]
     [TestCase("""{"participatingStatus":3,"maxParticipants":0,"maxVirtualParticipants":5,"registrationDeadlineDate":"2099-01-01T00:00:00"}""", "in_person", "no in-person seats")]
     [TestCase("""{"participatingStatus":2,"maxParticipants":10,"maxVirtualParticipants":5,"registrationDeadlineDate":"2000-01-01T00:00:00"}""", "in_person", "deadline has passed")]
-    public void JoinEvent_Says_Why_The_Event_Cannot_Be_Joined(string details, string attendance, string expected)
+    public async Task JoinEvent_Says_Why_The_Event_Cannot_Be_Joined(string details, string attendance, string expected)
     {
         _fake.On("GET Events/Details", details);
 
-        var error = Assert.ThrowsAsync<McpException>(() => Tools().JoinEvent(EventId, attendance: attendance));
+        var error = await Assert.ThrowsAsync<McpException>(() => Tools().JoinEvent(EventId, attendance: attendance));
 
         Assert.That(error!.Message, Does.Contain(expected));
         Assert.That(_fake.Requests.Count, Is.EqualTo(1));
     }
 
     [Test]
-    public void JoinEvent_Refuses_Bad_Arguments_Before_Calling_Simoona()
+    public async Task JoinEvent_Refuses_Bad_Arguments_Before_Calling_Simoona()
     {
-        Assert.ThrowsAsync<McpException>(() => Tools().JoinEvent("not-a-guid"));
-        Assert.ThrowsAsync<McpException>(() => Tools().JoinEvent(EventId, attendance: "remote"));
-        Assert.ThrowsAsync<McpException>(() => Tools().JoinEvent(EventId, answerOptionIds: [0]));
+        await Assert.ThrowsAsync<McpException>(() => Tools().JoinEvent("not-a-guid"));
+        await Assert.ThrowsAsync<McpException>(() => Tools().JoinEvent(EventId, attendance: "remote"));
+        await Assert.ThrowsAsync<McpException>(() => Tools().JoinEvent(EventId, answerOptionIds: [0]));
         Assert.That(_fake.Requests, Is.Empty);
     }
 
     [Test]
-    public void JoinEvent_Explains_A_Full_Event()
+    public async Task JoinEvent_Explains_A_Full_Event()
     {
         _fake.On("GET Events/Details", JoinableDetailsJson)
             .On("GET Events/Options", ConditionalFormJson)
             .On("POST Events/Join", "\"211\"", HttpStatusCode.BadRequest);
 
-        var error = Assert.ThrowsAsync<McpException>(() => Tools().JoinEvent(EventId));
+        var error = await Assert.ThrowsAsync<McpException>(() => Tools().JoinEvent(EventId));
 
         Assert.That(error!.Message, Does.Contain("full").And.Contain("211"));
     }
 
     [Test]
-    public void JoinEvent_Explains_The_Answers_Error_Whose_Body_The_Client_Cannot_Read()
+    public async Task JoinEvent_Explains_The_Answers_Error_Whose_Body_The_Client_Cannot_Read()
     {
         _fake.On("GET Events/Details", JoinableDetailsJson)
             .On("GET Events/Options", ConditionalFormJson)
             .On("POST Events/Join", """{"code":"241","message":"241","errors":[{"questionId":20,"reason":"RequiredAnswerMissing"}]}""", HttpStatusCode.BadRequest);
 
-        var error = Assert.ThrowsAsync<McpException>(() => Tools().JoinEvent(EventId));
+        var error = await Assert.ThrowsAsync<McpException>(() => Tools().JoinEvent(EventId));
 
         Assert.That(error!.Message, Does.Contain("241").And.Contain("get_event_sign_up_form"));
     }
@@ -866,20 +867,20 @@ public class EventToolTests
     }
 
     [Test]
-    public void SetEventRsvp_Refuses_Going_And_Long_Comments_Before_Calling_Simoona()
+    public async Task SetEventRsvp_Refuses_Going_And_Long_Comments_Before_Calling_Simoona()
     {
-        Assert.ThrowsAsync<McpException>(() => Tools().SetEventRsvp(EventId, "going"));
-        Assert.ThrowsAsync<McpException>(() => Tools().SetEventRsvp(EventId, "maybe", new string('x', EventTools.MaxCommentLength + 1)));
-        Assert.ThrowsAsync<McpException>(() => Tools().SetEventRsvp("", "maybe"));
+        await Assert.ThrowsAsync<McpException>(() => Tools().SetEventRsvp(EventId, "going"));
+        await Assert.ThrowsAsync<McpException>(() => Tools().SetEventRsvp(EventId, "maybe", new string('x', EventTools.MaxCommentLength + 1)));
+        await Assert.ThrowsAsync<McpException>(() => Tools().SetEventRsvp("", "maybe"));
         Assert.That(_fake.Requests, Is.Empty);
     }
 
     [Test]
-    public void SetEventRsvp_Explains_An_Answer_The_Event_Does_Not_Allow()
+    public async Task SetEventRsvp_Explains_An_Answer_The_Event_Does_Not_Allow()
     {
         _fake.On("POST Events/UpdateAttendStatus", "\"227\"", HttpStatusCode.BadRequest);
 
-        var error = Assert.ThrowsAsync<McpException>(() => Tools().SetEventRsvp(EventId, "maybe"));
+        var error = await Assert.ThrowsAsync<McpException>(() => Tools().SetEventRsvp(EventId, "maybe"));
 
         Assert.That(error!.Message, Does.Contain("turned off").And.Contain("227"));
     }
@@ -917,30 +918,30 @@ public class EventToolTests
     }
 
     [Test]
-    public void UpdateMyEventChoices_Refuses_Bad_Choices_Without_Changing_Anything()
+    public async Task UpdateMyEventChoices_Refuses_Bad_Choices_Without_Changing_Anything()
     {
         _fake.On("GET Events/Options", FormJson);
 
-        Assert.ThrowsAsync<McpException>(() => Tools().UpdateMyEventChoices(EventId, answerOptionIds: []), "the question is required");
-        Assert.ThrowsAsync<McpException>(() => Tools().UpdateMyEventChoices(EventId, menuOptionIds: [5, 6]));
+        await Assert.ThrowsAsync<McpException>(() => Tools().UpdateMyEventChoices(EventId, answerOptionIds: []), "the question is required");
+        await Assert.ThrowsAsync<McpException>(() => Tools().UpdateMyEventChoices(EventId, menuOptionIds: [5, 6]));
 
         Assert.That(_fake.Requests.Select(r => r.Method), Has.All.EqualTo(HttpMethod.Get));
     }
 
     [Test]
-    public void UpdateMyEventChoices_Needs_Something_To_Change()
+    public async Task UpdateMyEventChoices_Needs_Something_To_Change()
     {
-        Assert.ThrowsAsync<McpException>(() => Tools().UpdateMyEventChoices(EventId));
-        Assert.ThrowsAsync<McpException>(() => Tools().UpdateMyEventChoices("x", answerOptionIds: [1]));
+        await Assert.ThrowsAsync<McpException>(() => Tools().UpdateMyEventChoices(EventId));
+        await Assert.ThrowsAsync<McpException>(() => Tools().UpdateMyEventChoices("x", answerOptionIds: [1]));
         Assert.That(_fake.Requests, Is.Empty);
     }
 
     [Test]
-    public void UpdateMyEventChoices_Explains_That_The_User_Is_Not_Going()
+    public async Task UpdateMyEventChoices_Explains_That_The_User_Is_Not_Going()
     {
         _fake.On("GET Events/Options", FormJson).On("POST Events/Options", "\"225\"", HttpStatusCode.BadRequest);
 
-        var error = Assert.ThrowsAsync<McpException>(() => Tools().UpdateMyEventChoices(EventId, menuOptionIds: [5]));
+        var error = await Assert.ThrowsAsync<McpException>(() => Tools().UpdateMyEventChoices(EventId, menuOptionIds: [5]));
 
         Assert.That(error!.Message, Does.Contain("join_event").And.Contain("225"));
     }
@@ -986,34 +987,34 @@ public class EventToolTests
     }
 
     [Test]
-    public void LeaveEvent_Refuses_Without_An_Rsvp_Before_Leaving()
+    public async Task LeaveEvent_Refuses_Without_An_Rsvp_Before_Leaving()
     {
         _fake.On("GET Events/Details", JoinableDetailsJson);
 
-        var error = Assert.ThrowsAsync<McpException>(() => Tools().LeaveEvent(EventId));
+        var error = await Assert.ThrowsAsync<McpException>(() => Tools().LeaveEvent(EventId));
 
         Assert.That(error!.Message, Does.Contain("nothing to leave"));
         Assert.That(_fake.Requests.Select(r => r.Method), Has.All.EqualTo(HttpMethod.Get));
     }
 
     [Test]
-    public void LeaveEvent_Explains_The_Deadline_And_A_Missing_Rsvp()
+    public async Task LeaveEvent_Explains_The_Deadline_And_A_Missing_Rsvp()
     {
         _fake.On("GET Events/Details", ExistingRowDetails(1, going: 1, goingVirtually: 0));
         _fake.On("DELETE Events/Leave", "\"217\"", HttpStatusCode.BadRequest);
-        var late = Assert.ThrowsAsync<McpException>(() => Tools().LeaveEvent(EventId));
+        var late = await Assert.ThrowsAsync<McpException>(() => Tools().LeaveEvent(EventId));
 
         _fake.On("DELETE Events/Leave", """{"errorCode":602,"errorMessage":"Event does not exist"}""", HttpStatusCode.BadRequest);
-        var notThere = Assert.ThrowsAsync<McpException>(() => Tools().LeaveEvent(EventId));
+        var notThere = await Assert.ThrowsAsync<McpException>(() => Tools().LeaveEvent(EventId));
 
         Assert.That(late!.Message, Does.Contain("deadline").And.Contain("217"));
         Assert.That(notThere!.Message, Does.Contain("nothing to leave"));
     }
 
     [Test]
-    public void LeaveEvent_Needs_An_Event_Guid()
+    public async Task LeaveEvent_Needs_An_Event_Guid()
     {
-        Assert.ThrowsAsync<McpException>(() => Tools().LeaveEvent(" "));
+        await Assert.ThrowsAsync<McpException>(() => Tools().LeaveEvent(" "));
         Assert.That(_fake.Requests, Is.Empty);
     }
 
@@ -1042,21 +1043,21 @@ public class EventToolTests
     }
 
     [Test]
-    public void ShareEventToWall_Refuses_Bad_Arguments_Before_Calling_Simoona()
+    public async Task ShareEventToWall_Refuses_Bad_Arguments_Before_Calling_Simoona()
     {
-        Assert.ThrowsAsync<McpException>(() => Tools().ShareEventToWall(EventId, 1, "  "));
-        Assert.ThrowsAsync<McpException>(() => Tools().ShareEventToWall(EventId, 0, "Hi"));
-        Assert.ThrowsAsync<McpException>(() => Tools().ShareEventToWall(EventId, 1, new string('x', EventTools.MaxShareMessageLength + 1)));
-        Assert.ThrowsAsync<McpException>(() => Tools().ShareEventToWall("event", 1, "Hi"));
+        await Assert.ThrowsAsync<McpException>(() => Tools().ShareEventToWall(EventId, 1, "  "));
+        await Assert.ThrowsAsync<McpException>(() => Tools().ShareEventToWall(EventId, 0, "Hi"));
+        await Assert.ThrowsAsync<McpException>(() => Tools().ShareEventToWall(EventId, 1, new string('x', EventTools.MaxShareMessageLength + 1)));
+        await Assert.ThrowsAsync<McpException>(() => Tools().ShareEventToWall("event", 1, "Hi"));
         Assert.That(_fake.Requests, Is.Empty);
     }
 
     [Test]
-    public void ShareEventToWall_Passes_On_What_Simoona_Said_About_The_Wall()
+    public async Task ShareEventToWall_Passes_On_What_Simoona_Said_About_The_Wall()
     {
         _fake.On("POST Events/Share", """{"errorCode":602,"errorMessage":"Wall not found"}""", HttpStatusCode.BadRequest);
 
-        var error = Assert.ThrowsAsync<McpException>(() => Tools().ShareEventToWall(EventId, 5, "Hi"));
+        var error = await Assert.ThrowsAsync<McpException>(() => Tools().ShareEventToWall(EventId, 5, "Hi"));
 
         Assert.That(error!.Message, Does.Contain("Wall not found"));
     }

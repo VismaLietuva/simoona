@@ -68,9 +68,9 @@ namespace Shrooms.Tests.DomainService
         [TestCase("nobody")]
         [TestCase("gone")]
         [TestCase("stranger")]
-        public void Grant_Refuses_Users_Who_Are_Missing_Deleted_Or_In_Another_Organization(string userId)
+        public async Task Grant_Refuses_Users_Who_Are_Missing_Deleted_Or_In_Another_Organization(string userId)
         {
-            var ex = Assert.ThrowsAsync<ValidationException>(() => _service.GrantAsync(userId, Admin));
+            var ex = await Assert.ThrowsAsync<ValidationException>(() => _service.GrantAsync(userId, Admin));
 
             Assert.That(ex.ErrorCode, Is.EqualTo(ErrorCodes.UserNotFound));
         }

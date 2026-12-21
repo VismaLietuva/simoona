@@ -1,3 +1,4 @@
+using System.Threading.Tasks;
 using System.Net;
 using System.Reflection;
 using System.Text.Json.Nodes;
@@ -163,10 +164,10 @@ public class GroupToolTests
     [TestCase("waiting", null, 1)]
     [TestCase("all", 0, 1)]
     [TestCase("all", null, 0)]
-    public void ListGroups_Refuses_Bad_Arguments_Before_Calling_Simoona(string status, int? groupTypeId, int page)
+    public async Task ListGroups_Refuses_Bad_Arguments_Before_Calling_Simoona(string status, int? groupTypeId, int page)
     {
-        Assert.ThrowsAsync<McpException>(() => Tools().ListGroups(status: status, groupTypeId: groupTypeId, page: page));
-        Assert.ThrowsAsync<McpException>(() => Tools().ListGroups(search: new string('x', GroupTools.MaxSearchLength + 1)));
+        await Assert.ThrowsAsync<McpException>(() => Tools().ListGroups(status: status, groupTypeId: groupTypeId, page: page));
+        await Assert.ThrowsAsync<McpException>(() => Tools().ListGroups(search: new string('x', GroupTools.MaxSearchLength + 1)));
         Assert.That(_fake.Requests, Is.Empty);
     }
 
@@ -239,13 +240,13 @@ public class GroupToolTests
     }
 
     [Test]
-    public void GetGroup_Needs_A_Positive_Id_And_Passes_On_Not_Found()
+    public async Task GetGroup_Needs_A_Positive_Id_And_Passes_On_Not_Found()
     {
         _fake.On("GET Groups/Get", """{"errorCode":1700,"errorMessage":"Group does not exist"}""", HttpStatusCode.BadRequest);
 
-        Assert.ThrowsAsync<McpException>(() => Tools().GetGroup(0));
+        await Assert.ThrowsAsync<McpException>(() => Tools().GetGroup(0));
         Assert.That(_fake.Requests, Is.Empty);
-        var error = Assert.ThrowsAsync<McpException>(() => Tools().GetGroup(8));
+        var error = await Assert.ThrowsAsync<McpException>(() => Tools().GetGroup(8));
         Assert.That(error!.Message, Does.Contain("Group does not exist"));
     }
 
@@ -339,12 +340,12 @@ public class GroupToolTests
 
     [TestCase("2999-01-01", null)]
     [TestCase("2000-01-01", "2000-12-31")]
-    public void CreateGroup_Refuses_A_Pending_Group_Its_Creator_Could_Not_See(string startDate, string? endDate)
+    public async Task CreateGroup_Refuses_A_Pending_Group_Its_Creator_Could_Not_See(string startDate, string? endDate)
     {
         Me("ona");
         _fake.On("GET GroupTypes/Types", Types);
 
-        var error = Assert.ThrowsAsync<McpException>(() => Tools().CreateGroup(
+        var error = await Assert.ThrowsAsync<McpException>(() => Tools().CreateGroup(
             "Later",
             3,
             approvalAnswers: "We will.",
@@ -390,9 +391,9 @@ public class GroupToolTests
     }
 
     [Test]
-    public void CreateGroup_Refuses_The_Same_Role_Twice_For_Overlapping_Periods()
+    public async Task CreateGroup_Refuses_The_Same_Role_Twice_For_Overlapping_Periods()
     {
-        var error = Assert.ThrowsAsync<McpException>(() => Tools().CreateGroup("Board", 1, members:
+        var error = await Assert.ThrowsAsync<McpException>(() => Tools().CreateGroup("Board", 1, members:
         [
             new NewGroupMember { UserId = "u", Role = "Coach", StartDate = "2027-01-01", EndDate = "2027-01-31" },
             new NewGroupMember { UserId = "u", Role = " coach ", StartDate = "2027-01-31" },
@@ -438,41 +439,41 @@ public class GroupToolTests
     [TestCase(2, null, "Answers", "need no approval")]
     [TestCase(3, null, null, "Why?")]
     [TestCase(3, null, " Why? ", "unchanged")]
-    public void CreateGroup_Refuses_What_The_Type_Does_Not_Allow_Without_Creating_Anything(int typeId, string? startDate, string? answers, string expected)
+    public async Task CreateGroup_Refuses_What_The_Type_Does_Not_Allow_Without_Creating_Anything(int typeId, string? startDate, string? answers, string expected)
     {
         Me("ona");
         _fake.On("GET GroupTypes/Types", Types);
 
-        var error = Assert.ThrowsAsync<McpException>(() => Tools().CreateGroup("Sprinters", typeId, startDate: startDate, approvalAnswers: answers));
+        var error = await Assert.ThrowsAsync<McpException>(() => Tools().CreateGroup("Sprinters", typeId, startDate: startDate, approvalAnswers: answers));
 
         Assert.That(error!.Message, Does.Contain(expected));
         Assert.That(_fake.Requests.Select(request => request.Method), Is.All.EqualTo(HttpMethod.Get));
     }
 
     [Test]
-    public void CreateGroup_Refuses_Bad_Arguments_Before_Calling_Simoona()
+    public async Task CreateGroup_Refuses_Bad_Arguments_Before_Calling_Simoona()
     {
         var tooManyMembers = Enumerable.Range(0, GroupTools.MaxMembers + 1).Select(i => new NewGroupMember { UserId = $"u{i}" }).ToArray();
         var tooManyLinks = Enumerable.Range(0, GroupTools.MaxReferences + 1).Select(i => new GroupLink { Url = $"https://x.example/{i}" }).ToArray();
         var longUrl = "https://x.example/" + new string('a', 100);
 
-        Assert.ThrowsAsync<McpException>(() => Tools().CreateGroup(" ", 1));
-        Assert.ThrowsAsync<McpException>(() => Tools().CreateGroup(new string('x', GroupTools.MaxNameLength + 1), 1));
-        Assert.ThrowsAsync<McpException>(() => Tools().CreateGroup("G", 0));
-        Assert.ThrowsAsync<McpException>(() => Tools().CreateGroup("G", 1, description: new string('x', GroupTools.MaxDescriptionLength + 1)));
-        Assert.ThrowsAsync<McpException>(() => Tools().CreateGroup("G", 1, startDate: "01/02/2027"));
-        Assert.ThrowsAsync<McpException>(() => Tools().CreateGroup("G", 1, startDate: "2027-02-01", endDate: "2027-01-31"));
-        Assert.ThrowsAsync<McpException>(() => Tools().CreateGroup("G", 1, approvalAnswers: new string('x', GroupTools.MaxApprovalTextLength + 1)));
-        Assert.ThrowsAsync<McpException>(() => Tools().CreateGroup("G", 1, members: [new NewGroupMember { UserId = " " }]));
-        Assert.ThrowsAsync<McpException>(() => Tools().CreateGroup("G", 1, members: [null!]));
-        Assert.ThrowsAsync<McpException>(() => Tools().CreateGroup("G", 1, members: [new NewGroupMember { UserId = "u", Role = new string('x', GroupTools.MaxRoleLength + 1) }]));
-        Assert.ThrowsAsync<McpException>(() => Tools().CreateGroup("G", 1, members: [new NewGroupMember { UserId = "u", StartDate = "2027-02-01", EndDate = "2027-01-01" }]));
-        Assert.ThrowsAsync<McpException>(() => Tools().CreateGroup("G", 1, members: [new NewGroupMember { UserId = "u", Role = "Coach" }, new NewGroupMember { UserId = "u", Role = "coach" }]));
-        Assert.ThrowsAsync<McpException>(() => Tools().CreateGroup("G", 1, members: tooManyMembers));
-        Assert.ThrowsAsync<McpException>(() => Tools().CreateGroup("G", 1, references: [new GroupLink { Url = "javascript:alert(1)" }]));
-        Assert.ThrowsAsync<McpException>(() => Tools().CreateGroup("G", 1, references: [new GroupLink { Url = longUrl }]));
-        Assert.ThrowsAsync<McpException>(() => Tools().CreateGroup("G", 1, references: [new GroupLink { Url = "https://x.example", Name = new string('x', GroupTools.MaxReferenceNameLength + 1) }]));
-        Assert.ThrowsAsync<McpException>(() => Tools().CreateGroup("G", 1, references: tooManyLinks));
+        await Assert.ThrowsAsync<McpException>(() => Tools().CreateGroup(" ", 1));
+        await Assert.ThrowsAsync<McpException>(() => Tools().CreateGroup(new string('x', GroupTools.MaxNameLength + 1), 1));
+        await Assert.ThrowsAsync<McpException>(() => Tools().CreateGroup("G", 0));
+        await Assert.ThrowsAsync<McpException>(() => Tools().CreateGroup("G", 1, description: new string('x', GroupTools.MaxDescriptionLength + 1)));
+        await Assert.ThrowsAsync<McpException>(() => Tools().CreateGroup("G", 1, startDate: "01/02/2027"));
+        await Assert.ThrowsAsync<McpException>(() => Tools().CreateGroup("G", 1, startDate: "2027-02-01", endDate: "2027-01-31"));
+        await Assert.ThrowsAsync<McpException>(() => Tools().CreateGroup("G", 1, approvalAnswers: new string('x', GroupTools.MaxApprovalTextLength + 1)));
+        await Assert.ThrowsAsync<McpException>(() => Tools().CreateGroup("G", 1, members: [new NewGroupMember { UserId = " " }]));
+        await Assert.ThrowsAsync<McpException>(() => Tools().CreateGroup("G", 1, members: [null!]));
+        await Assert.ThrowsAsync<McpException>(() => Tools().CreateGroup("G", 1, members: [new NewGroupMember { UserId = "u", Role = new string('x', GroupTools.MaxRoleLength + 1) }]));
+        await Assert.ThrowsAsync<McpException>(() => Tools().CreateGroup("G", 1, members: [new NewGroupMember { UserId = "u", StartDate = "2027-02-01", EndDate = "2027-01-01" }]));
+        await Assert.ThrowsAsync<McpException>(() => Tools().CreateGroup("G", 1, members: [new NewGroupMember { UserId = "u", Role = "Coach" }, new NewGroupMember { UserId = "u", Role = "coach" }]));
+        await Assert.ThrowsAsync<McpException>(() => Tools().CreateGroup("G", 1, members: tooManyMembers));
+        await Assert.ThrowsAsync<McpException>(() => Tools().CreateGroup("G", 1, references: [new GroupLink { Url = "javascript:alert(1)" }]));
+        await Assert.ThrowsAsync<McpException>(() => Tools().CreateGroup("G", 1, references: [new GroupLink { Url = longUrl }]));
+        await Assert.ThrowsAsync<McpException>(() => Tools().CreateGroup("G", 1, references: [new GroupLink { Url = "https://x.example", Name = new string('x', GroupTools.MaxReferenceNameLength + 1) }]));
+        await Assert.ThrowsAsync<McpException>(() => Tools().CreateGroup("G", 1, references: tooManyLinks));
         Assert.That(_fake.Requests, Is.Empty);
     }
 
@@ -517,11 +518,11 @@ public class GroupToolTests
 
     [TestCase(null, null, "captain")]
     [TestCase("1999-01-01", "2000-06-30", " CAPTAIN ")]
-    public void AddGroupMember_Refuses_A_Role_The_Person_Already_Holds_In_That_Period(string? startDate, string? endDate, string role)
+    public async Task AddGroupMember_Refuses_A_Role_The_Person_Already_Holds_In_That_Period(string? startDate, string? endDate, string role)
     {
         _fake.On("GET Groups/Get", Group);
 
-        var error = Assert.ThrowsAsync<McpException>(() => Tools().AddGroupMember(7, "ona", role: role, startDate: startDate, endDate: endDate));
+        var error = await Assert.ThrowsAsync<McpException>(() => Tools().AddGroupMember(7, "ona", role: role, startDate: startDate, endDate: endDate));
 
         Assert.That(error!.Message, Does.Contain("membership 11"));
         Assert.That(Calls(), Is.EqualTo(new[] { "GET Groups/Get?id=7" }));
@@ -543,52 +544,52 @@ public class GroupToolTests
     }
 
     [Test]
-    public void AddGroupMember_Says_When_Simoona_Did_Not_Know_The_User()
+    public async Task AddGroupMember_Says_When_Simoona_Did_Not_Know_The_User()
     {
         _fake.On("GET Groups/Get", Group).On("PUT Groups/Put", string.Empty);
 
-        var error = Assert.ThrowsAsync<McpException>(() => Tools().AddGroupMember(7, "ghost"));
+        var error = await Assert.ThrowsAsync<McpException>(() => Tools().AddGroupMember(7, "ghost"));
 
         Assert.That(error!.Message, Does.Contain("does not know that user id"));
         Assert.That(Calls(), Is.EqualTo(new[] { "GET Groups/Get?id=7", "PUT Groups/Put", "GET Groups/Get?id=7" }));
     }
 
     [Test]
-    public void AddGroupMember_Explains_A_Membership_Simoona_Hides()
+    public async Task AddGroupMember_Explains_A_Membership_Simoona_Hides()
     {
         _fake.On("GET Groups/Get", Group).On(
             "PUT Groups/Put",
             """{"errorCode":1715,"errorMessage":"A membership that has already started cannot be removed - set its end date instead"}""",
             HttpStatusCode.BadRequest);
 
-        var error = Assert.ThrowsAsync<McpException>(() => Tools().AddGroupMember(7, "eve"));
+        var error = await Assert.ThrowsAsync<McpException>(() => Tools().AddGroupMember(7, "eve"));
 
         Assert.That(error!.Message, Does.Contain("deleted user account"));
         Assert.That(Calls(), Is.EqualTo(new[] { "GET Groups/Get?id=7", "PUT Groups/Put" }));
     }
 
     [Test]
-    public void AddGroupMember_Passes_On_Other_Refusals()
+    public async Task AddGroupMember_Passes_On_Other_Refusals()
     {
         _fake.On("GET Groups/Get", Group).On(
             "PUT Groups/Put",
             """{"errorCode":1703,"errorMessage":"Only a groups administrator or a member of the group can edit it"}""",
             HttpStatusCode.BadRequest);
 
-        var error = Assert.ThrowsAsync<McpException>(() => Tools().AddGroupMember(7, "eve"));
+        var error = await Assert.ThrowsAsync<McpException>(() => Tools().AddGroupMember(7, "eve"));
 
         Assert.That(error!.Message, Does.Contain("member of the group can edit it"));
     }
 
     [Test]
-    public void AddGroupMember_Refuses_Bad_Arguments_Before_Calling_Simoona()
+    public async Task AddGroupMember_Refuses_Bad_Arguments_Before_Calling_Simoona()
     {
-        Assert.ThrowsAsync<McpException>(() => Tools().AddGroupMember(0, "eve"));
-        Assert.ThrowsAsync<McpException>(() => Tools().AddGroupMember(7, " "));
-        Assert.ThrowsAsync<McpException>(() => Tools().AddGroupMember(7, new string('x', GroupTools.MaxUserIdLength + 1)));
-        Assert.ThrowsAsync<McpException>(() => Tools().AddGroupMember(7, "eve", role: new string('x', GroupTools.MaxRoleLength + 1)));
-        Assert.ThrowsAsync<McpException>(() => Tools().AddGroupMember(7, "eve", startDate: "2027-13-01"));
-        Assert.ThrowsAsync<McpException>(() => Tools().AddGroupMember(7, "eve", startDate: "2027-02-01", endDate: "2027-01-01"));
+        await Assert.ThrowsAsync<McpException>(() => Tools().AddGroupMember(0, "eve"));
+        await Assert.ThrowsAsync<McpException>(() => Tools().AddGroupMember(7, " "));
+        await Assert.ThrowsAsync<McpException>(() => Tools().AddGroupMember(7, new string('x', GroupTools.MaxUserIdLength + 1)));
+        await Assert.ThrowsAsync<McpException>(() => Tools().AddGroupMember(7, "eve", role: new string('x', GroupTools.MaxRoleLength + 1)));
+        await Assert.ThrowsAsync<McpException>(() => Tools().AddGroupMember(7, "eve", startDate: "2027-13-01"));
+        await Assert.ThrowsAsync<McpException>(() => Tools().AddGroupMember(7, "eve", startDate: "2027-02-01", endDate: "2027-01-01"));
         Assert.That(_fake.Requests, Is.Empty);
     }
 
@@ -606,26 +607,26 @@ public class GroupToolTests
     }
 
     [Test]
-    public void ApproveGroup_Explains_That_Reading_The_Group_Needs_Groups_Basic()
+    public async Task ApproveGroup_Explains_That_Reading_The_Group_Needs_Groups_Basic()
     {
         _fake.On("GET Groups/Get", "\"Missing permission\"", HttpStatusCode.Forbidden);
 
-        var error = Assert.ThrowsAsync<McpException>(() => Tools().ApproveGroup(7));
+        var error = await Assert.ThrowsAsync<McpException>(() => Tools().ApproveGroup(7));
 
         Assert.That(error!.Message, Does.Contain("GROUPS_BASIC").And.Contain("Nothing was changed"));
         Assert.That(Calls(), Is.EqualTo(new[] { "GET Groups/Get?id=7" }));
     }
 
     [Test]
-    public void ApproveGroup_Refuses_A_Group_That_Is_Already_Approved()
+    public async Task ApproveGroup_Refuses_A_Group_That_Is_Already_Approved()
     {
         _fake.On("GET Groups/Get", Group);
 
-        var error = Assert.ThrowsAsync<McpException>(() => Tools().ApproveGroup(7));
+        var error = await Assert.ThrowsAsync<McpException>(() => Tools().ApproveGroup(7));
 
         Assert.That(error!.Message, Does.Contain("already approved"));
         Assert.That(Calls(), Is.EqualTo(new[] { "GET Groups/Get?id=7" }));
-        Assert.ThrowsAsync<McpException>(() => Tools().ApproveGroup(-1));
+        await Assert.ThrowsAsync<McpException>(() => Tools().ApproveGroup(-1));
         Assert.That(_fake.Requests.Count, Is.EqualTo(1));
     }
 
@@ -645,12 +646,12 @@ public class GroupToolTests
 
     [TestCase(true, "admin", "someone else")]
     [TestCase(false, "c1", "already approved")]
-    public void WithdrawGroupRequest_Deletes_Nothing_But_The_Callers_Own_Pending_Request(bool pending, string caller, string expected)
+    public async Task WithdrawGroupRequest_Deletes_Nothing_But_The_Callers_Own_Pending_Request(bool pending, string caller, string expected)
     {
         _fake.On("GET Groups/Get", Group.Replace("\"isPending\":false", $"\"isPending\":{(pending ? "true" : "false")}", StringComparison.Ordinal));
         Me(caller, Permissions.Admin.Groups);
 
-        var error = Assert.ThrowsAsync<McpException>(() => Tools().WithdrawGroupRequest(7));
+        var error = await Assert.ThrowsAsync<McpException>(() => Tools().WithdrawGroupRequest(7));
 
         Assert.That(error!.Message, Does.Contain(expected));
         Assert.That(_fake.Requests.Select(request => request.Method), Is.All.EqualTo(HttpMethod.Get));
@@ -670,33 +671,33 @@ public class GroupToolTests
     }
 
     [Test]
-    public void WithdrawGroupRequest_Reports_A_Hidden_Group_Simoona_Will_Not_Let_The_Caller_Delete()
+    public async Task WithdrawGroupRequest_Reports_A_Hidden_Group_Simoona_Will_Not_Let_The_Caller_Delete()
     {
         _fake.On("GET Groups/Get", """{"errorCode":1700,"errorMessage":"Group does not exist"}""", HttpStatusCode.BadRequest)
             .On("DELETE Groups/Delete", """{"errorCode":1716,"errorMessage":"Only a groups administrator, or the creator of a group still awaiting approval, can delete it"}""", HttpStatusCode.BadRequest);
         Me("c1");
 
-        var error = Assert.ThrowsAsync<McpException>(() => Tools().WithdrawGroupRequest(7));
+        var error = await Assert.ThrowsAsync<McpException>(() => Tools().WithdrawGroupRequest(7));
 
         Assert.That(error!.Message, Does.Contain("no group request 7 of yours").And.Contain("Nothing was changed"));
     }
 
     [Test]
-    public void WithdrawGroupRequest_Never_Deletes_A_Group_An_Administrator_Cannot_See()
+    public async Task WithdrawGroupRequest_Never_Deletes_A_Group_An_Administrator_Cannot_See()
     {
         _fake.On("GET Groups/Get", """{"errorCode":1700,"errorMessage":"Group does not exist"}""", HttpStatusCode.BadRequest);
         Me("admin", Permissions.Admin.Groups);
 
-        var error = Assert.ThrowsAsync<McpException>(() => Tools().WithdrawGroupRequest(7));
+        var error = await Assert.ThrowsAsync<McpException>(() => Tools().WithdrawGroupRequest(7));
 
         Assert.That(error!.Message, Does.Contain("Group does not exist"));
         Assert.That(_fake.Requests.Select(request => request.Method), Is.All.EqualTo(HttpMethod.Get));
     }
 
     [Test]
-    public void WithdrawGroupRequest_Needs_A_Positive_Id()
+    public async Task WithdrawGroupRequest_Needs_A_Positive_Id()
     {
-        Assert.ThrowsAsync<McpException>(() => Tools().WithdrawGroupRequest(0));
+        await Assert.ThrowsAsync<McpException>(() => Tools().WithdrawGroupRequest(0));
         Assert.That(_fake.Requests, Is.Empty);
     }
 
@@ -748,12 +749,12 @@ public class GroupToolTests
     }
 
     [Test]
-    public void CreateGroupType_Lists_The_Kudos_Types_When_The_Name_Is_Unknown()
+    public async Task CreateGroupType_Lists_The_Kudos_Types_When_The_Name_Is_Unknown()
     {
         Me("admin", Permissions.Admin.Groups, Permissions.Admin.Kudos);
         _fake.On("GET Kudos/GetKudosTypes", """[{"id":5,"name":"Group","value":"10"}]""");
 
-        var error = Assert.ThrowsAsync<McpException>(() => Tools().CreateGroupType("committee", kudosTypeName: "Team"));
+        var error = await Assert.ThrowsAsync<McpException>(() => Tools().CreateGroupType("committee", kudosTypeName: "Team"));
 
         Assert.That(error!.Message, Does.Contain("named 'Team'").And.Contain("5 Group"));
         Assert.That(_fake.Requests.Select(request => request.Method), Is.All.EqualTo(HttpMethod.Get));
@@ -772,45 +773,45 @@ public class GroupToolTests
     }
 
     [Test]
-    public void CreateGroupType_Lists_The_Kudos_Types_When_The_Id_Is_Unknown()
+    public async Task CreateGroupType_Lists_The_Kudos_Types_When_The_Id_Is_Unknown()
     {
         Me("admin", Permissions.Admin.Groups, Permissions.Admin.Kudos);
         _fake.On("GET Kudos/GetKudosTypes", """[{"id":5,"name":"Group","value":"10"}]""");
 
-        var error = Assert.ThrowsAsync<McpException>(() => Tools().CreateGroupType("committee", kudosTypeId: 6));
+        var error = await Assert.ThrowsAsync<McpException>(() => Tools().CreateGroupType("committee", kudosTypeId: 6));
 
         Assert.That(error!.Message, Does.Contain("5 Group"));
         Assert.That(_fake.Requests.Select(request => request.Method), Is.All.EqualTo(HttpMethod.Get));
     }
 
     [Test]
-    public void CreateGroupType_Refuses_A_Kudos_Type_Simoona_Would_Drop()
+    public async Task CreateGroupType_Refuses_A_Kudos_Type_Simoona_Would_Drop()
     {
         Me("admin", Permissions.Admin.Groups);
 
-        var error = Assert.ThrowsAsync<McpException>(() => Tools().CreateGroupType("committee", kudosTypeId: 5));
+        var error = await Assert.ThrowsAsync<McpException>(() => Tools().CreateGroupType("committee", kudosTypeId: 5));
 
         Assert.That(error!.Message, Does.Contain("KUDOS_ADMINISTRATION"));
         Assert.That(Calls(), Is.EqualTo(new[] { "GET Account/UserInfo" }));
     }
 
     [Test]
-    public void CreateGroupType_Refuses_Bad_Arguments_Before_Calling_Simoona()
+    public async Task CreateGroupType_Refuses_Bad_Arguments_Before_Calling_Simoona()
     {
-        Assert.ThrowsAsync<McpException>(() => Tools().CreateGroupType(" "));
-        Assert.ThrowsAsync<McpException>(() => Tools().CreateGroupType(new string('x', GroupTools.MaxNameLength + 1)));
-        Assert.ThrowsAsync<McpException>(() => Tools().CreateGroupType("t", creationPolicy: "Anyone"));
-        Assert.ThrowsAsync<McpException>(() => Tools().CreateGroupType("t", sortOrder: -1));
-        Assert.ThrowsAsync<McpException>(() => Tools().CreateGroupType("t", sortOrder: GroupTools.MaxSortOrder + 1));
-        Assert.ThrowsAsync<McpException>(() => Tools().CreateGroupType("t", creationPolicy: "Open", approvalQuestions: "Why?"));
-        Assert.ThrowsAsync<McpException>(() => Tools().CreateGroupType("t", creationPolicy: "RequiresApproval", approvalQuestions: new string('x', GroupTools.MaxApprovalTextLength + 1)));
-        Assert.ThrowsAsync<McpException>(() => Tools().CreateGroupType("t", awardTemplate: "For {role}"));
-        Assert.ThrowsAsync<McpException>(() => Tools().CreateGroupType("t", kudosTypeId: 5, awardTemplate: new string('x', GroupTools.MaxAwardTemplateLength + 1)));
-        Assert.ThrowsAsync<McpException>(() => Tools().CreateGroupType("t", kudosTypeId: 0));
-        Assert.ThrowsAsync<McpException>(() => Tools().CreateGroupType("t", isTemporary: true, kudosTypeId: 5));
-        Assert.ThrowsAsync<McpException>(() => Tools().CreateGroupType("t", isTemporary: true, kudosTypeName: "Group"));
-        Assert.ThrowsAsync<McpException>(() => Tools().CreateGroupType("t", kudosTypeId: 5, kudosTypeName: "Group"));
-        Assert.ThrowsAsync<McpException>(() => Tools().CreateGroupType("t", kudosTypeName: new string('x', GroupTools.MaxNameLength + 1)));
+        await Assert.ThrowsAsync<McpException>(() => Tools().CreateGroupType(" "));
+        await Assert.ThrowsAsync<McpException>(() => Tools().CreateGroupType(new string('x', GroupTools.MaxNameLength + 1)));
+        await Assert.ThrowsAsync<McpException>(() => Tools().CreateGroupType("t", creationPolicy: "Anyone"));
+        await Assert.ThrowsAsync<McpException>(() => Tools().CreateGroupType("t", sortOrder: -1));
+        await Assert.ThrowsAsync<McpException>(() => Tools().CreateGroupType("t", sortOrder: GroupTools.MaxSortOrder + 1));
+        await Assert.ThrowsAsync<McpException>(() => Tools().CreateGroupType("t", creationPolicy: "Open", approvalQuestions: "Why?"));
+        await Assert.ThrowsAsync<McpException>(() => Tools().CreateGroupType("t", creationPolicy: "RequiresApproval", approvalQuestions: new string('x', GroupTools.MaxApprovalTextLength + 1)));
+        await Assert.ThrowsAsync<McpException>(() => Tools().CreateGroupType("t", awardTemplate: "For {role}"));
+        await Assert.ThrowsAsync<McpException>(() => Tools().CreateGroupType("t", kudosTypeId: 5, awardTemplate: new string('x', GroupTools.MaxAwardTemplateLength + 1)));
+        await Assert.ThrowsAsync<McpException>(() => Tools().CreateGroupType("t", kudosTypeId: 0));
+        await Assert.ThrowsAsync<McpException>(() => Tools().CreateGroupType("t", isTemporary: true, kudosTypeId: 5));
+        await Assert.ThrowsAsync<McpException>(() => Tools().CreateGroupType("t", isTemporary: true, kudosTypeName: "Group"));
+        await Assert.ThrowsAsync<McpException>(() => Tools().CreateGroupType("t", kudosTypeId: 5, kudosTypeName: "Group"));
+        await Assert.ThrowsAsync<McpException>(() => Tools().CreateGroupType("t", kudosTypeName: new string('x', GroupTools.MaxNameLength + 1)));
         Assert.That(_fake.Requests, Is.Empty);
     }
 

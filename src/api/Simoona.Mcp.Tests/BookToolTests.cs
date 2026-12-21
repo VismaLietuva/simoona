@@ -1,3 +1,4 @@
+using System.Threading.Tasks;
 using System.Net;
 using System.Reflection;
 using System.Text.Json;
@@ -96,16 +97,16 @@ public class BookToolTests
     [TestCase(3, null, 0, 25)]
     [TestCase(3, null, 1, 0)]
     [TestCase(3, null, 1, 101)]
-    public void SearchBooks_Refuses_Bad_Arguments_Before_Calling_Simoona(int officeId, string? search, int page, int pageSize)
+    public async Task SearchBooks_Refuses_Bad_Arguments_Before_Calling_Simoona(int officeId, string? search, int page, int pageSize)
     {
-        Assert.ThrowsAsync<McpException>(() => Books().SearchBooks(officeId, search, page: page, pageSize: pageSize));
+        await Assert.ThrowsAsync<McpException>(() => Books().SearchBooks(officeId, search, page: page, pageSize: pageSize));
         Assert.That(_fake.Requests, Is.Empty);
     }
 
     [Test]
-    public void SearchBooks_Refuses_A_Search_Longer_Than_The_Limit()
+    public async Task SearchBooks_Refuses_A_Search_Longer_Than_The_Limit()
     {
-        Assert.ThrowsAsync<McpException>(() => Books().SearchBooks(3, new string('x', BookTools.MaxSearchLength + 1)));
+        await Assert.ThrowsAsync<McpException>(() => Books().SearchBooks(3, new string('x', BookTools.MaxSearchLength + 1)));
         Assert.That(_fake.Requests, Is.Empty);
     }
 
@@ -176,11 +177,11 @@ public class BookToolTests
     }
 
     [Test]
-    public void GetBook_Explains_The_500_Simoona_Gives_For_An_Unknown_Copy()
+    public async Task GetBook_Explains_The_500_Simoona_Gives_For_An_Unknown_Copy()
     {
         _fake.On("GET Book/Details", "<html>InvalidOperationException</html>", HttpStatusCode.InternalServerError);
 
-        var error = Assert.ThrowsAsync<McpException>(() => Books().GetBook(999));
+        var error = await Assert.ThrowsAsync<McpException>(() => Books().GetBook(999));
 
         Assert.That(error!.Message, Does.Contain("HTTP 500").And.Contain("bookOfficeId 999 does not exist").And.Contain("search_books"));
         Assert.That(error.Message, Does.Not.Contain("html"));
@@ -205,11 +206,11 @@ public class BookToolTests
     }
 
     [Test]
-    public void GetBook_Passes_Other_Failures_On_Unchanged()
+    public async Task GetBook_Passes_Other_Failures_On_Unchanged()
     {
         _fake.On("GET Book/Details", "\"Missing permission\"", HttpStatusCode.Forbidden);
 
-        var error = Assert.ThrowsAsync<McpException>(() => Books().GetBook(12));
+        var error = await Assert.ThrowsAsync<McpException>(() => Books().GetBook(12));
 
         Assert.That(error!.Message, Does.Contain("403"));
     }
@@ -217,9 +218,9 @@ public class BookToolTests
     [TestCase(0, 10)]
     [TestCase(12, -1)]
     [TestCase(12, 51)]
-    public void GetBook_Refuses_Bad_Arguments_Before_Calling_Simoona(int bookOfficeId, int historyLimit)
+    public async Task GetBook_Refuses_Bad_Arguments_Before_Calling_Simoona(int bookOfficeId, int historyLimit)
     {
-        Assert.ThrowsAsync<McpException>(() => Books().GetBook(bookOfficeId, historyLimit));
+        await Assert.ThrowsAsync<McpException>(() => Books().GetBook(bookOfficeId, historyLimit));
         Assert.That(_fake.Requests, Is.Empty);
     }
 
@@ -238,21 +239,21 @@ public class BookToolTests
     }
 
     [Test]
-    public void TakeBook_Passes_On_Why_Simoona_Refused()
+    public async Task TakeBook_Passes_On_Why_Simoona_Refused()
     {
         _fake.On("PUT Book/Take", "\"Same book is already registered as taken by you.\"", HttpStatusCode.BadRequest);
 
-        var error = Assert.ThrowsAsync<McpException>(() => Books().TakeBook(12));
+        var error = await Assert.ThrowsAsync<McpException>(() => Books().TakeBook(12));
 
         Assert.That(error!.Message, Does.Contain("Same book is already registered as taken by you."));
     }
 
     [TestCase(0)]
     [TestCase(-5)]
-    public void TakeBook_And_ReturnBook_Refuse_A_Bad_Id_Before_Calling_Simoona(int bookOfficeId)
+    public async Task TakeBook_And_ReturnBook_Refuse_A_Bad_Id_Before_Calling_Simoona(int bookOfficeId)
     {
-        Assert.ThrowsAsync<McpException>(() => Books().TakeBook(bookOfficeId));
-        Assert.ThrowsAsync<McpException>(() => Books().ReturnBook(bookOfficeId));
+        await Assert.ThrowsAsync<McpException>(() => Books().TakeBook(bookOfficeId));
+        await Assert.ThrowsAsync<McpException>(() => Books().ReturnBook(bookOfficeId));
         Assert.That(_fake.Requests, Is.Empty);
     }
 
@@ -270,11 +271,11 @@ public class BookToolTests
     }
 
     [Test]
-    public void ReturnBook_Passes_On_Why_Simoona_Refused()
+    public async Task ReturnBook_Passes_On_Why_Simoona_Refused()
     {
         _fake.On("PUT Book/Return", "\"Book cannot be returned\"", HttpStatusCode.BadRequest);
 
-        var error = Assert.ThrowsAsync<McpException>(() => Books().ReturnBook(12));
+        var error = await Assert.ThrowsAsync<McpException>(() => Books().ReturnBook(12));
 
         Assert.That(error!.Message, Does.Contain("Book cannot be returned"));
     }
@@ -316,23 +317,23 @@ public class BookToolTests
     }
 
     [Test]
-    public void ReportBookProblem_Sends_No_Report_For_A_Copy_That_Does_Not_Exist()
+    public async Task ReportBookProblem_Sends_No_Report_For_A_Copy_That_Does_Not_Exist()
     {
         _fake.On("GET Book/Details", string.Empty, HttpStatusCode.InternalServerError).On("PUT Book/Report", string.Empty);
 
-        var error = Assert.ThrowsAsync<McpException>(() => Books().ReportBookProblem(999, "lost"));
+        var error = await Assert.ThrowsAsync<McpException>(() => Books().ReportBookProblem(999, "lost"));
 
         Assert.That(error!.Message, Does.Contain("bookOfficeId 999 does not exist"));
         Assert.That(_fake.Requests.Select(r => r.Method), Is.EqualTo(new[] { HttpMethod.Get }));
     }
 
     [Test]
-    public void ReportBookProblem_Passes_On_Why_Simoona_Refused_The_Report()
+    public async Task ReportBookProblem_Passes_On_Why_Simoona_Refused_The_Report()
     {
         _fake.On("GET Book/Details", DetailsJson)
             .On("PUT Book/Report", """{"errorCode":1,"errorMessage":"This personal access token is read-only"}""", HttpStatusCode.Forbidden);
 
-        var error = Assert.ThrowsAsync<McpException>(() => Books().ReportBookProblem(12, "lost"));
+        var error = await Assert.ThrowsAsync<McpException>(() => Books().ReportBookProblem(12, "lost"));
 
         Assert.That(error!.Message, Is.EqualTo("Not allowed (HTTP 403): This personal access token is read-only"));
         Assert.That(_fake.Requests.Select(r => (r.Method, r.PathAndQuery)), Is.EqualTo(new[]
@@ -347,16 +348,16 @@ public class BookToolTests
     [TestCase(12, "", null)]
     [TestCase(12, "other", null)]
     [TestCase(12, "other", "   ")]
-    public void ReportBookProblem_Refuses_Bad_Arguments_Before_Calling_Simoona(int bookOfficeId, string reason, string? comment)
+    public async Task ReportBookProblem_Refuses_Bad_Arguments_Before_Calling_Simoona(int bookOfficeId, string reason, string? comment)
     {
-        Assert.ThrowsAsync<McpException>(() => Books().ReportBookProblem(bookOfficeId, reason, comment));
+        await Assert.ThrowsAsync<McpException>(() => Books().ReportBookProblem(bookOfficeId, reason, comment));
         Assert.That(_fake.Requests, Is.Empty);
     }
 
     [Test]
-    public void ReportBookProblem_Refuses_A_Comment_Longer_Than_The_Limit()
+    public async Task ReportBookProblem_Refuses_A_Comment_Longer_Than_The_Limit()
     {
-        Assert.ThrowsAsync<McpException>(() => Books().ReportBookProblem(12, "lost", new string('x', BookTools.MaxCommentLength + 1)));
+        await Assert.ThrowsAsync<McpException>(() => Books().ReportBookProblem(12, "lost", new string('x', BookTools.MaxCommentLength + 1)));
         Assert.That(_fake.Requests, Is.Empty);
     }
 
@@ -413,11 +414,11 @@ public class BookToolTests
     }
 
     [Test]
-    public void LookupBookByIsbn_Explains_A_Google_Books_Failure()
+    public async Task LookupBookByIsbn_Explains_A_Google_Books_Failure()
     {
         _fake.On("GET Book/FindByIsbn", "<html>GoogleApiException</html>", HttpStatusCode.InternalServerError);
 
-        var error = Assert.ThrowsAsync<McpException>(() => Books().LookupBookByIsbn("9780134685991"));
+        var error = await Assert.ThrowsAsync<McpException>(() => Books().LookupBookByIsbn("9780134685991"));
 
         Assert.That(error!.Message, Does.Contain("Google Books"));
     }
@@ -428,9 +429,9 @@ public class BookToolTests
     [TestCase("978 0134")]
     [TestCase("---")]
     [TestCase("978013468599100000000")]
-    public void LookupBookByIsbn_Refuses_A_Bad_Isbn_Before_Calling_Simoona(string isbn)
+    public async Task LookupBookByIsbn_Refuses_A_Bad_Isbn_Before_Calling_Simoona(string isbn)
     {
-        Assert.ThrowsAsync<McpException>(() => Books().LookupBookByIsbn(isbn));
+        await Assert.ThrowsAsync<McpException>(() => Books().LookupBookByIsbn(isbn));
         Assert.That(_fake.Requests, Is.Empty);
     }
 
@@ -487,11 +488,11 @@ public class BookToolTests
     }
 
     [Test]
-    public void CreateBook_Refuses_An_Office_That_Does_Not_Exist_Without_Posting()
+    public async Task CreateBook_Refuses_An_Office_That_Does_Not_Exist_Without_Posting()
     {
         _fake.On("GET Office/GetAllOfficesForDropdown", """[{"id":1,"name":"Vilnius"}]""").On("POST Book/Create", string.Empty);
 
-        var error = Assert.ThrowsAsync<McpException>(() => Books(Permissions.Admin.Book, Permissions.Basic.Office)
+        var error = await Assert.ThrowsAsync<McpException>(() => Books(Permissions.Admin.Book, Permissions.Basic.Office)
             .CreateBook("Clean Code", "Robert C. Martin", [new OfficeCopies { OfficeId = 1, Quantity = 1 }, new OfficeCopies { OfficeId = 9, Quantity = 1 }]));
 
         Assert.That(error!.Message, Does.Contain("9").And.Contain("list_offices"));
@@ -500,11 +501,11 @@ public class BookToolTests
 
     [TestCase("978-0-13-235088-4", "ISBN 978-0-13-235088-4")]
     [TestCase(null, "titled 'Clean Code'")]
-    public void CreateBook_Explains_That_The_Book_Already_Exists(string? isbn, string expected)
+    public async Task CreateBook_Explains_That_The_Book_Already_Exists(string? isbn, string expected)
     {
         _fake.On("POST Book/Create", "\"101\"", HttpStatusCode.BadRequest);
 
-        var error = Assert.ThrowsAsync<McpException>(() => Books().CreateBook("Clean Code", "Robert C. Martin", [new OfficeCopies { OfficeId = 1, Quantity = 1 }], isbn: isbn));
+        var error = await Assert.ThrowsAsync<McpException>(() => Books().CreateBook("Clean Code", "Robert C. Martin", [new OfficeCopies { OfficeId = 1, Quantity = 1 }], isbn: isbn));
 
         Assert.That(error!.Message, Does.Contain(expected).And.Contain("Nothing was added"));
     }
@@ -526,29 +527,29 @@ public class BookToolTests
     }
 
     [Test]
-    public void CreateBook_Passes_On_Other_Refusals_Unchanged()
+    public async Task CreateBook_Passes_On_Other_Refusals_Unchanged()
     {
         _fake.On("POST Book/Create", "\"102\"", HttpStatusCode.BadRequest);
 
-        var error = Assert.ThrowsAsync<McpException>(() => Books().CreateBook("Clean Code", "Robert C. Martin", [new OfficeCopies { OfficeId = 1, Quantity = 1 }]));
+        var error = await Assert.ThrowsAsync<McpException>(() => Books().CreateBook("Clean Code", "Robert C. Martin", [new OfficeCopies { OfficeId = 1, Quantity = 1 }]));
 
         Assert.That(error!.Message, Is.EqualTo(SimoonaApiClient.DescribeFailure(HttpStatusCode.BadRequest, "\"102\"")));
     }
 
     [Test]
-    public void CreateBook_Names_The_Likely_Causes_Of_A_500()
+    public async Task CreateBook_Names_The_Likely_Causes_Of_A_500()
     {
         _fake.On("POST Book/Create", "<html>DbUpdateException</html>", HttpStatusCode.InternalServerError);
 
-        var error = Assert.ThrowsAsync<McpException>(() => Books().CreateBook("Clean Code", "Robert C. Martin", [new OfficeCopies { OfficeId = 1, Quantity = 1 }], ownerUserId: "nobody"));
+        var error = await Assert.ThrowsAsync<McpException>(() => Books().CreateBook("Clean Code", "Robert C. Martin", [new OfficeCopies { OfficeId = 1, Quantity = 1 }], ownerUserId: "nobody"));
 
         Assert.That(error!.Message, Does.Contain("officeId").And.Contain("ownerUserId"));
     }
 
     [TestCaseSource(nameof(BadCreateArguments))]
-    public void CreateBook_Refuses_Bad_Arguments_Before_Calling_Simoona(string title, string author, OfficeCopies[] copies, string? isbn, string? url, string? note, string? ownerUserId)
+    public async Task CreateBook_Refuses_Bad_Arguments_Before_Calling_Simoona(string title, string author, OfficeCopies[] copies, string? isbn, string? url, string? note, string? ownerUserId)
     {
-        Assert.ThrowsAsync<McpException>(() => Books(Permissions.Admin.Book, Permissions.Basic.Office).CreateBook(title, author, copies, isbn, url, note, ownerUserId));
+        await Assert.ThrowsAsync<McpException>(() => Books(Permissions.Admin.Book, Permissions.Basic.Office).CreateBook(title, author, copies, isbn, url, note, ownerUserId));
         Assert.That(_fake.Requests, Is.Empty);
     }
 
