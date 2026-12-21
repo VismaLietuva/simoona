@@ -78,7 +78,7 @@ How it works (OAuth 2.1 with the MCP authorization profile):
 | Discovery | `401` from `/mcp` with `WWW-Authenticate: Bearer resource_metadata=...` | RFC 9728 |
 | | `GET /.well-known/oauth-protected-resource/api/mcp` | names the authorization server (the API itself, issuer `…/api`) |
 | | `GET /.well-known/oauth-authorization-server/api` | RFC 8414 |
-| Client | `POST /api/oauth/register` | RFC 7591 dynamic registration, no database: the `client_id` is a sealed copy of the registration. An `https` Client ID Metadata Document URL also works as `client_id`. |
+| Client | `POST /api/oauth/register` | RFC 7591 dynamic registration, no database: the `client_id` is a sealed copy of the registration. An `https` Client ID Metadata Document URL also works as `client_id` (Claude Code and ChatGPT use one); the client must be able to authenticate with `none`, as its method or in its `token_endpoint_auth_methods_supported` list. |
 | Consent | `GET /api/oauth/authorize` → web app `/oauth/consent` | PKCE `S256` required; redirect URIs must match exactly (https, loopback http, or an app scheme). A malformed request is answered with an error rather than redirected, since anyone can register a redirect. |
 | | `GET /api/oauth/authorize/request`, `POST /api/oauth/authorize/decision` | called by the consent page with the person's session; a token cannot approve |
 | Token | `POST /api/oauth/token` | `authorization_code` and `refresh_token`; access tokens last 1 hour, refresh tokens rotate on each use and last 30 days from the last use. Clients authenticate with Basic or in the form; a Bearer header is refused. |
@@ -133,11 +133,14 @@ Endpoints marked `[DisallowPersonalAccessToken]` answer 403 to token requests, w
 
 A token therefore cannot be turned into a password, a session, another token or MCP access for someone else.
 
+A token also cannot write to endpoints that only administrators may use (an `*_ADMINISTRATION` permission is required), so a leaked administrator's token cannot change roles, users, offices or the organization. The exceptions are the administration writes the MCP tools make, each marked `[AllowPersonalAccessToken]`: approving and rejecting kudos, creating kudos types, confirming users, feature flags, approving groups and creating group types, creating books, projects, service request categories and video types, and reviewing vacation requests. `PersonalAccessTokenAdministrationEndpointsTests` pins that list. Reading administration endpoints stays open, as the read tools need it.
+
 Every token request is logged with the token id, user, method, path and status (`PersonalAccessTokenGuardMiddleware`).
 
 ## Development
 
 - Tool classes live in `Simoona.Mcp.Core/Tools/`, one per area: `[McpServerToolType]` plus `[ToolArea("...")]`.
+- A tool that writes to an administration endpoint needs `[AllowPersonalAccessToken]` on that action and a line in `PersonalAccessTokenAdministrationEndpointsTests`; otherwise its calls are refused with 403.
 - Each tool carries `[RequiresPermission(Permissions.Basic.X, ...)]` and a truthful `[McpServerTool(...)]` annotation.
 - Shared argument checks are in `ToolArgs`, response shaping in `JsonProjection`.
 - `Simoona.Mcp.Tests/ToolCatalogTests` checks that names are unique, that every permission name exists in Simoona, and how the tools are filtered. `Shrooms.Tests/Infrastructure/HostedMcpTests` covers the hosted endpoint's per-caller tool choice and token forwarding. `Shrooms.Tests/Infrastructure/McpOAuthTests` and `Shrooms.Tests/DomainService/McpOAuthGrantServiceTests` cover the OAuth sign-in.

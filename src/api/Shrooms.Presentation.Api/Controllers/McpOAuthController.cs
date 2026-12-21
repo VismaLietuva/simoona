@@ -48,7 +48,7 @@ namespace Shrooms.Presentation.Api.Controllers
         private const int MaxBodyBytes = 16 * 1024;
 
         /// <summary>Redirect hosts of apps people commonly connect; any other web address gets a warning on the consent page.</summary>
-        private static readonly string[] KnownRedirectHosts = { "claude.ai", "claude.com" };
+        private static readonly string[] KnownRedirectHosts = { "claude.ai", "claude.com", "chatgpt.com" };
 
         private readonly McpOAuthUrls _urls;
         private readonly McpOAuthProtector _protector;

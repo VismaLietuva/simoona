@@ -1,4 +1,5 @@
 using System;
+using System.Linq;
 using System.Security.Claims;
 using System.Text.Json;
 using System.Threading.Tasks;
@@ -12,8 +13,10 @@ namespace Shrooms.Presentation.Api.Middlewares
 {
     /// <summary>
     /// Runs after authentication for requests signed in with a personal access token: refuses
-    /// endpoints marked DisallowPersonalAccessToken, keeps read-only tokens to GET and HEAD, and logs
-    /// every call (token, user, method, path, status) so admin work done through tokens is traceable.
+    /// endpoints marked DisallowPersonalAccessToken, refuses writes to endpoints only administrators
+    /// may use unless the action is marked AllowPersonalAccessToken (the ones MCP tools call), keeps
+    /// read-only tokens to GET and HEAD, and logs every call (token, user, method, path, status) so
+    /// admin work done through tokens is traceable.
     /// </summary>
     public class PersonalAccessTokenGuardMiddleware
     {
@@ -42,6 +45,16 @@ namespace Shrooms.Presentation.Api.Middlewares
             if (policy != null && !policy.AllowsPersonalAccessToken)
             {
                 await RefuseAsync(context, tokenId, userId, "Personal access tokens cannot call this endpoint");
+                return;
+            }
+
+            // A leaked administrator's token must not be able to do more than the MCP tools do: no role,
+            // user, office or organization changes through it. Reads stay open.
+            if (policy == null &&
+                !IsSafeMethod(context.Request.Method) &&
+                endpoint?.Metadata.GetOrderedMetadata<PermissionAuthorizeAttribute>().Any(attribute => attribute.RequiresAdministrationPermission) == true)
+            {
+                await RefuseAsync(context, tokenId, userId, "Personal access tokens cannot change this administration setting");
                 return;
             }
 
@@ -76,6 +89,11 @@ namespace Shrooms.Presentation.Api.Middlewares
                 return true;
             }
 
+            return IsSafeMethod(method);
+        }
+
+        private static bool IsSafeMethod(string method)
+        {
             return HttpMethods.IsGet(method) || HttpMethods.IsHead(method) || HttpMethods.IsOptions(method);
         }
 

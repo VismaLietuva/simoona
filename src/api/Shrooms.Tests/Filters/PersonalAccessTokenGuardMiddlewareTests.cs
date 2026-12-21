@@ -102,6 +102,75 @@ namespace Shrooms.Tests.Filters
             Assert.That(_nextCalled, Is.True);
         }
 
+        [TestCase("POST")]
+        [TestCase("PUT")]
+        [TestCase("DELETE")]
+        public async Task Keeps_Read_Write_Tokens_Away_From_Administration_Writes(string method)
+        {
+            var context = Context(method, PersonalAccessTokenScope.ReadWrite.ToString(), disallowed: false, permission: AdministrationPermissions.Role);
+
+            await _middleware.InvokeAsync(context);
+
+            Assert.That(_nextCalled, Is.False);
+            Assert.That(context.Response.StatusCode, Is.EqualTo(StatusCodes.Status403Forbidden));
+            Assert.That(await BodyAsync(context), Does.Contain(ErrorCodes.PersonalAccessTokenNotAllowed.ToString()));
+        }
+
+        [Test]
+        public async Task Lets_Tokens_Read_Administration_Endpoints()
+        {
+            var context = Context(HttpMethods.Get, PersonalAccessTokenScope.ReadOnly.ToString(), disallowed: false, permission: AdministrationPermissions.Role);
+
+            await _middleware.InvokeAsync(context);
+
+            Assert.That(_nextCalled, Is.True);
+        }
+
+        [Test]
+        public async Task Lets_Tokens_Write_To_Administration_Endpoints_That_Allow_Them()
+        {
+            var context = Context(
+                HttpMethods.Post, PersonalAccessTokenScope.ReadWrite.ToString(), disallowed: false, reopened: true, permission: AdministrationPermissions.Kudos);
+
+            await _middleware.InvokeAsync(context);
+
+            Assert.That(_nextCalled, Is.True);
+        }
+
+        [Test]
+        public async Task Lets_Tokens_Write_Where_A_Basic_Permission_Is_Enough()
+        {
+            var context = Context(HttpMethods.Post, PersonalAccessTokenScope.ReadWrite.ToString(), disallowed: false, permission: BasicPermissions.Kudos);
+
+            await _middleware.InvokeAsync(context);
+
+            Assert.That(_nextCalled, Is.True);
+        }
+
+        [Test]
+        public async Task Leaves_Session_Sign_Ins_Alone_On_Administration_Writes()
+        {
+            var context = Context(HttpMethods.Delete, scope: null, disallowed: false, permission: AdministrationPermissions.Role);
+
+            await _middleware.InvokeAsync(context);
+
+            Assert.That(_nextCalled, Is.True);
+        }
+
+        [Test]
+        public void An_Administration_Permission_Is_One_Required_Outright_Or_Every_Alternative()
+        {
+            Assert.That(new PermissionAuthorizeAttribute(AdministrationPermissions.Role).RequiresAdministrationPermission, Is.True);
+            Assert.That(new PermissionAuthorizeAttribute { Permission = AdministrationPermissions.Role }.RequiresAdministrationPermission, Is.True);
+            Assert.That(new PermissionAuthorizeAttribute { AnyOf = new[] { AdministrationPermissions.Kudos } }.RequiresAdministrationPermission, Is.True);
+            Assert.That(
+                new PermissionAuthorizeAttribute { AnyOf = new[] { BasicPermissions.Kudos, AdministrationPermissions.Kudos } }.RequiresAdministrationPermission,
+                Is.False,
+                "a basic permission is enough there");
+            Assert.That(new PermissionAuthorizeAttribute(BasicPermissions.Kudos).RequiresAdministrationPermission, Is.False);
+            Assert.That(new PermissionAuthorizeAttribute().RequiresAdministrationPermission, Is.False);
+        }
+
         [TestCase(null)]
         [TestCase("")]
         [TestCase("Admin")]
@@ -149,7 +218,7 @@ namespace Shrooms.Tests.Filters
             Assert.That(method.GetCustomAttribute<DisallowPersonalAccessTokenAttribute>(), Is.Not.Null);
         }
 
-        private static HttpContext Context(string method, string scope, bool disallowed, bool reopened = false, bool anyMethod = false)
+        private static HttpContext Context(string method, string scope, bool disallowed, bool reopened = false, bool anyMethod = false, string permission = null)
         {
             var context = new DefaultHttpContext();
             context.Request.Method = method;
@@ -169,6 +238,11 @@ namespace Shrooms.Tests.Filters
 
             // Controller metadata comes first and action metadata after it, as in ASP.NET Core routing.
             var items = new System.Collections.Generic.List<object>();
+            if (permission != null)
+            {
+                items.Add(new PermissionAuthorizeAttribute { Permission = permission });
+            }
+
             if (disallowed)
             {
                 items.Add(new DisallowPersonalAccessTokenAttribute());

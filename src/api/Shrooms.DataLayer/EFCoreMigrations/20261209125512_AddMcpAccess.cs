@@ -54,6 +54,12 @@ namespace Shrooms.DataLayer.EFCoreMigrations
                     ExpiresAt = table.Column<DateTime>(type: "datetime2", nullable: false),
                     LastUsedAt = table.Column<DateTime>(type: "datetime2", nullable: true),
                     RevokedAt = table.Column<DateTime>(type: "datetime2", nullable: true),
+                    Kind = table.Column<int>(type: "int", nullable: false),
+                    ClientKey = table.Column<string>(type: "char(64)", unicode: false, fixedLength: true, maxLength: 64, nullable: true),
+                    RefreshTokenHash = table.Column<string>(type: "char(64)", unicode: false, fixedLength: true, maxLength: 64, nullable: true),
+                    PreviousRefreshTokenHash = table.Column<string>(type: "char(64)", unicode: false, fixedLength: true, maxLength: 64, nullable: true),
+                    RefreshExpiresAt = table.Column<DateTime>(type: "datetime2", nullable: true),
+                    AuthorizationCodeId = table.Column<string>(type: "char(64)", unicode: false, fixedLength: true, maxLength: 64, nullable: true),
                     Created = table.Column<DateTime>(type: "datetime2", nullable: false),
                     CreatedBy = table.Column<string>(type: "nvarchar(max)", nullable: true),
                     Modified = table.Column<DateTime>(type: "datetime2", nullable: false),
@@ -89,9 +95,29 @@ namespace Shrooms.DataLayer.EFCoreMigrations
                 column: "UserId");
 
             migrationBuilder.CreateIndex(
+                name: "IX_PersonalAccessTokens_AuthorizationCodeId",
+                table: "PersonalAccessTokens",
+                column: "AuthorizationCodeId",
+                unique: true,
+                filter: "[AuthorizationCodeId] IS NOT NULL");
+
+            migrationBuilder.CreateIndex(
                 name: "IX_PersonalAccessTokens_OrganizationId",
                 table: "PersonalAccessTokens",
                 column: "OrganizationId");
+
+            migrationBuilder.CreateIndex(
+                name: "IX_PersonalAccessTokens_PreviousRefreshTokenHash",
+                table: "PersonalAccessTokens",
+                column: "PreviousRefreshTokenHash",
+                filter: "[PreviousRefreshTokenHash] IS NOT NULL");
+
+            migrationBuilder.CreateIndex(
+                name: "IX_PersonalAccessTokens_RefreshTokenHash",
+                table: "PersonalAccessTokens",
+                column: "RefreshTokenHash",
+                unique: true,
+                filter: "[RefreshTokenHash] IS NOT NULL");
 
             migrationBuilder.CreateIndex(
                 name: "IX_PersonalAccessTokens_TokenHash",

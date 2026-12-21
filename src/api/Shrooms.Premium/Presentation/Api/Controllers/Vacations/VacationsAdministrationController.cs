@@ -72,6 +72,7 @@ namespace Shrooms.Premium.Presentation.Api.Controllers.Vacations
         [HttpPut]
         [Route("Requests/{id:int}")]
         [ProducesResponseType(typeof(VacationRequestDto), StatusCodes.Status200OK)]
+        [AllowPersonalAccessToken]
         public Task<IActionResult> EditRequest(int id, [FromBody] VacationAdminPatchViewModel model)
         {
             return GuardedAsync(() =>

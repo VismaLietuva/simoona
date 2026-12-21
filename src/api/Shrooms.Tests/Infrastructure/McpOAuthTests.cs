@@ -229,8 +229,43 @@ namespace Shrooms.Tests.Infrastructure
             Assert.That(McpOAuthClients.FromMetadataDocument(Url, $"{{\"client_id\":\"https://other.example/x\",\"redirect_uris\":[\"{RedirectUri}\"]}}"), Is.Null, "client_id mismatch");
             Assert.That(McpOAuthClients.FromMetadataDocument(Url, $"{{\"client_id\":\"{Url}\",\"redirect_uris\":[]}}"), Is.Null, "no redirects");
             Assert.That(McpOAuthClients.FromMetadataDocument(Url, $"{{\"client_id\":\"{Url}\",\"redirect_uris\":[\"http://claude.ai/cb\"]}}"), Is.Null, "insecure redirect");
-            Assert.That(McpOAuthClients.FromMetadataDocument(Url, $"{{\"client_id\":\"{Url}\",\"redirect_uris\":[\"{RedirectUri}\"],\"token_endpoint_auth_method\":\"private_key_jwt\"}}"), Is.Null, "key auth");
+            Assert.That(McpOAuthClients.FromMetadataDocument(Url, $"{{\"client_id\":\"{Url}\",\"redirect_uris\":[\"{RedirectUri}\"],\"token_endpoint_auth_method\":\"private_key_jwt\"}}"), Is.Null, "key auth only");
+            Assert.That(
+                McpOAuthClients.FromMetadataDocument(Url, $"{{\"client_id\":\"{Url}\",\"redirect_uris\":[\"{RedirectUri}\"],\"token_endpoint_auth_method\":\"private_key_jwt\",\"token_endpoint_auth_methods_supported\":[\"private_key_jwt\"]}}"),
+                Is.Null,
+                "key auth listed, none not");
             Assert.That(McpOAuthClients.FromMetadataDocument(Url, "not json"), Is.Null);
+        }
+
+        [Test]
+        public void ChatGpts_Published_Client_Document_Is_Accepted_As_A_Public_Client()
+        {
+            // https://chatgpt.com/oauth/client.json as published on 2026-12-21: it prefers private_key_jwt but also lists none.
+            const string Document = """
+                {
+                  "client_id": "https://chatgpt.com/oauth/client.json",
+                  "client_uri": "https://chatgpt.com/",
+                  "client_ip_ranges_uri": "https://openai.com/chatgpt-connectors-oauth.json",
+                  "redirect_uris": ["https://chatgpt.com/connector_platform_oauth_redirect"],
+                  "client_name": "ChatGPT",
+                  "logo_uri": "https://persistent.oaistatic.com/sonic/misc/openai-logo.png",
+                  "token_endpoint_auth_method": "private_key_jwt",
+                  "token_endpoint_auth_methods_supported": ["none", "private_key_jwt"],
+                  "grant_types": ["authorization_code", "refresh_token", "urn:ietf:params:oauth:grant-type:jwt-bearer"],
+                  "response_types": ["code"],
+                  "token_endpoint_auth_signing_alg": "RS256",
+                  "jwks_uri": "https://chatgpt.com/oauth/jwks.json"
+                }
+                """;
+
+            var client = McpOAuthClients.FromMetadataDocument("https://chatgpt.com/oauth/client.json", Document);
+
+            Assert.That(client, Is.Not.Null);
+            Assert.That(client.Name, Is.EqualTo("ChatGPT"));
+            Assert.That(client.IsConfidential, Is.False);
+            Assert.That(client.TokenEndpointAuthMethod, Is.EqualTo("none"));
+            Assert.That(client.RedirectUris, Is.EqualTo(new[] { "https://chatgpt.com/connector_platform_oauth_redirect" }));
+            Assert.That(McpOAuthController.NeedsRedirectWarning(new Uri(client.RedirectUris[0])), Is.False);
         }
 
         [TestCase("8.8.8.8", true)]

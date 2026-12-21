@@ -3220,6 +3220,18 @@ namespace Shrooms.DataLayer.EFCoreMigrations
 
                     SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
 
+                    b.Property<string>("AuthorizationCodeId")
+                        .HasMaxLength(64)
+                        .IsUnicode(false)
+                        .HasColumnType("char(64)")
+                        .IsFixedLength();
+
+                    b.Property<string>("ClientKey")
+                        .HasMaxLength(64)
+                        .IsUnicode(false)
+                        .HasColumnType("char(64)")
+                        .IsFixedLength();
+
                     b.Property<DateTime>("Created")
                         .HasColumnType("datetime2");
 
@@ -3228,6 +3240,9 @@ namespace Shrooms.DataLayer.EFCoreMigrations
 
                     b.Property<DateTime>("ExpiresAt")
                         .HasColumnType("datetime2");
+
+                    b.Property<int>("Kind")
+                        .HasColumnType("int");
 
                     b.Property<DateTime?>("LastUsedAt")
                         .HasColumnType("datetime2");
@@ -3245,6 +3260,21 @@ namespace Shrooms.DataLayer.EFCoreMigrations
 
                     b.Property<int>("OrganizationId")
                         .HasColumnType("int");
+
+                    b.Property<string>("PreviousRefreshTokenHash")
+                        .HasMaxLength(64)
+                        .IsUnicode(false)
+                        .HasColumnType("char(64)")
+                        .IsFixedLength();
+
+                    b.Property<DateTime?>("RefreshExpiresAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("RefreshTokenHash")
+                        .HasMaxLength(64)
+                        .IsUnicode(false)
+                        .HasColumnType("char(64)")
+                        .IsFixedLength();
 
                     b.Property<DateTime?>("RevokedAt")
                         .HasColumnType("datetime2");
@@ -3266,7 +3296,21 @@ namespace Shrooms.DataLayer.EFCoreMigrations
 
                     b.HasKey("Id");
 
+                    b.HasIndex("AuthorizationCodeId")
+                        .IsUnique()
+                        .HasDatabaseName("IX_PersonalAccessTokens_AuthorizationCodeId")
+                        .HasFilter("[AuthorizationCodeId] IS NOT NULL");
+
                     b.HasIndex("OrganizationId");
+
+                    b.HasIndex("PreviousRefreshTokenHash")
+                        .HasDatabaseName("IX_PersonalAccessTokens_PreviousRefreshTokenHash")
+                        .HasFilter("[PreviousRefreshTokenHash] IS NOT NULL");
+
+                    b.HasIndex("RefreshTokenHash")
+                        .IsUnique()
+                        .HasDatabaseName("IX_PersonalAccessTokens_RefreshTokenHash")
+                        .HasFilter("[RefreshTokenHash] IS NOT NULL");
 
                     b.HasIndex("TokenHash")
                         .IsUnique()

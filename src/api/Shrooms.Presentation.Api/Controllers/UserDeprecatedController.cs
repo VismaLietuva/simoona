@@ -371,6 +371,7 @@ namespace Shrooms.Presentation.Api.Controllers
         [Route("ConfirmUser")]
         [PermissionAuthorize(Permission = AdministrationPermissions.ApplicationUser)]
         [ProducesResponseType(StatusCodes.Status200OK)]
+        [AllowPersonalAccessToken]
         public async Task<IActionResult> ConfirmUser(string id)
         {
             if (!ModelState.IsValid)

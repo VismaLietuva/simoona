@@ -147,12 +147,7 @@ namespace Shrooms.Presentation.Api.McpHosting.OAuth
 
         public async Task<McpOAuthClient> ResolveAsync(string clientId, CancellationToken cancellationToken)
         {
-            if (string.IsNullOrWhiteSpace(clientId) || clientId.Length > 4096)
-            {
-                return null;
-            }
-
-            if (clientId.Length > MaxClientIdLength)
+            if (string.IsNullOrWhiteSpace(clientId) || clientId.Length > MaxClientIdLength)
             {
                 return null;
             }
@@ -338,8 +333,9 @@ namespace Shrooms.Presentation.Api.McpHosting.OAuth
                 return null;
             }
 
-            // Metadata-document clients are public clients (PKCE). Key-based client authentication is not supported.
-            if (!string.IsNullOrEmpty(document.TokenEndpointAuthMethod) && document.TokenEndpointAuthMethod != "none")
+            // Metadata-document clients are public clients (PKCE): key-based client authentication is not
+            // supported. A client may prefer a key and still offer "none" in its list, as ChatGPT does.
+            if (!CanAuthenticateWithoutSecret(document))
             {
                 return null;
             }
@@ -411,6 +407,13 @@ namespace Shrooms.Presentation.Api.McpHosting.OAuth
             }
         }
 
+        private static bool CanAuthenticateWithoutSecret(MetadataDocument document)
+        {
+            return string.IsNullOrEmpty(document.TokenEndpointAuthMethod) ||
+                   document.TokenEndpointAuthMethod == "none" ||
+                   document.TokenEndpointAuthMethodsSupported?.Contains("none", StringComparer.Ordinal) == true;
+        }
+
         private static McpOAuthClient ToClient(string clientId, Registration registration)
         {
             return new McpOAuthClient
@@ -476,6 +479,9 @@ namespace Shrooms.Presentation.Api.McpHosting.OAuth
 
             [JsonPropertyName("token_endpoint_auth_method")]
             public string TokenEndpointAuthMethod { get; set; }
+
+            [JsonPropertyName("token_endpoint_auth_methods_supported")]
+            public List<string> TokenEndpointAuthMethodsSupported { get; set; }
         }
     }
 }
