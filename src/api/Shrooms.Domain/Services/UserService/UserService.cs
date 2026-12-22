@@ -12,6 +12,7 @@ using Shrooms.Contracts.Infrastructure.Email;
 using Shrooms.DataLayer.EntityModels.Models;
 using Shrooms.DataLayer.EntityModels.Models.Multiwall;
 using Shrooms.DataLayer.EntityModels.Models.Notifications;
+using Shrooms.DataLayer.EntityModels.Models.Seats;
 using Shrooms.Domain.Extensions;
 using Shrooms.Domain.Services.Roles;
 using System;
@@ -34,6 +35,9 @@ namespace Shrooms.Domain.Services.UserService
         private readonly DbSet<WallModerator> _wallModeratorsDbSet;
         private readonly DbSet<WallModel> _wallDbSet;
         private readonly DbSet<IdentityUserRole<string>> _userRolesDbSet;
+        private readonly DbSet<Seat> _seatsDbSet;
+        private readonly DbSet<SeatReservation> _seatReservationsDbSet;
+        private readonly DbSet<SeatRelease> _seatReleasesDbSet;
 
         private readonly IUnitOfWork2 _uow;
         private readonly ShroomsUserManager _userManager;
@@ -47,6 +51,9 @@ namespace Shrooms.Domain.Services.UserService
             _wallMembersDbSet = uow.GetDbSet<WallMember>();
             _wallDbSet = uow.GetDbSet<WallModel>();
             _userRolesDbSet = uow.GetDbSet<IdentityUserRole<string>>();
+            _seatsDbSet = uow.GetDbSet<Seat>();
+            _seatReservationsDbSet = uow.GetDbSet<SeatReservation>();
+            _seatReleasesDbSet = uow.GetDbSet<SeatRelease>();
 
             _uow = uow;
             _userManager = userManager;
@@ -163,6 +170,7 @@ namespace Shrooms.Domain.Services.UserService
 
             ClearUserKudos(user);
             await UnassignUserFromWallsAsync(userToDelete, userOrg.OrganizationId);
+            await FreeUserSeatsAsync(userToDelete, userOrg.OrganizationId);
             await _userManager.RemoveLoginsAsync(userToDelete);
 
             _usersDbSet.Remove(user);
@@ -457,6 +465,32 @@ namespace Shrooms.Domain.Services.UserService
         public async Task<ApplicationUser> GetApplicationUserOrDefaultAsync(string id)
         {
             return await _usersDbSet.Include(x => x.NotificationsSettings).FirstOrDefaultAsync(u => u.Id == id);
+        }
+
+        private async Task FreeUserSeatsAsync(string userId, int organizationId)
+        {
+            var ownedSeats = await _seatsDbSet
+                .Where(seat => seat.OrganizationId == organizationId && seat.OwnerId == userId)
+                .ToListAsync();
+
+            var ownedSeatIds = ownedSeats.Select(seat => seat.Id).ToList();
+            foreach (var seat in ownedSeats)
+            {
+                seat.OwnerId = null;
+            }
+
+            var releases = await _seatReleasesDbSet
+                .Where(release => ownedSeatIds.Contains(release.SeatId))
+                .ToListAsync();
+            _seatReleasesDbSet.RemoveRange(releases);
+
+            var today = DateTime.UtcNow.Date;
+            var upcomingReservations = await _seatReservationsDbSet
+                .Where(reservation => reservation.OrganizationId == organizationId
+                                      && reservation.ApplicationUserId == userId
+                                      && reservation.Day >= today)
+                .ToListAsync();
+            _seatReservationsDbSet.RemoveRange(upcomingReservations);
         }
 
         private async Task UnassignUserFromWallsAsync(string userId, int tenantId)
