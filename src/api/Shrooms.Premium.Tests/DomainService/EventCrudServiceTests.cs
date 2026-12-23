@@ -27,6 +27,7 @@ using Shrooms.Premium.Domain.Services.Events.Calendar.Sync;
 using Shrooms.Premium.Domain.Services.Events.Participation;
 using Shrooms.Premium.Domain.Services.Events.Utilities;
 using Shrooms.Premium.Domain.Services.OfficeMap;
+using Shrooms.Premium.Tests.DomainService.EventServices;
 using Shrooms.Tests.Extensions;
 
 namespace Shrooms.Premium.Tests.DomainService
@@ -84,7 +85,8 @@ namespace Shrooms.Premium.Tests.DomainService
                 eventQuestionWriter,
                 Substitute.For<IEventCalendarSyncScheduler>(),
                 Substitute.For<IAsyncRunner>(),
-                Substitute.For<IEventCancellationWriter>());
+                Substitute.For<IEventCancellationWriter>(),
+                new UnlockedEventCancellation());
         }
 
         [Test]

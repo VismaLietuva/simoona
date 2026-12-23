@@ -47,6 +47,7 @@ namespace Shrooms.Premium.Domain.Services.Events
         private readonly IEventCalendarSyncScheduler _calendarSync;
         private readonly IAsyncRunner _asyncRunner;
         private readonly IEventCancellationWriter _cancellationWriter;
+        private readonly IEventCancellationLock _cancellationLock;
 
         private readonly DbSet<Event> _eventsDbSet;
         private readonly DbSet<EventType> _eventTypesDbSet;
@@ -69,7 +70,8 @@ namespace Shrooms.Premium.Domain.Services.Events
             IEventQuestionWriter eventQuestionWriter,
             IEventCalendarSyncScheduler calendarSync,
             IAsyncRunner asyncRunner,
-            IEventCancellationWriter cancellationWriter)
+            IEventCancellationWriter cancellationWriter,
+            IEventCancellationLock cancellationLock)
         {
             _uow = uow;
             _eventsDbSet = uow.GetDbSet<Event>();
@@ -93,15 +95,20 @@ namespace Shrooms.Premium.Domain.Services.Events
             _calendarSync = calendarSync;
             _asyncRunner = asyncRunner;
             _cancellationWriter = cancellationWriter;
+            _cancellationLock = cancellationLock;
         }
 
         // Calls the event off without removing it: the page, its wall and the participant list
         // stay, RSVPs lock, and it is never reopened. Deleting stays the way to take back an
         // event created by mistake. An occurrence of a recurring event is its own row, and the
         // next one is cloned without these fields, so only this occurrence is cancelled.
-        public async Task CancelAsync(Guid id, string reason, UserAndOrganizationDto userOrg)
+        public Task CancelAsync(Guid id, string reason, UserAndOrganizationDto userOrg) =>
+            _cancellationLock.WhileCancellingAsync(id, () => CancelLockedAsync(id, reason, userOrg));
+
+        private async Task CancelLockedAsync(Guid id, string reason, UserAndOrganizationDto userOrg)
         {
             // Read only: the event is checked here and written by the conditional UPDATE below.
+            // Inside the lock, so everyone whose answer was accepted is on the list to email.
             var @event = await _eventsDbSet
                 .AsNoTracking()
                 .Include(e => e.EventParticipants)
@@ -118,9 +125,9 @@ namespace Shrooms.Premium.Domain.Services.Events
             var timestamp = _systemClock.UtcNow;
             var cancellationReason = string.IsNullOrWhiteSpace(reason) ? null : reason.Trim();
 
-            // Two requests arriving together both pass the check above. The UPDATE repeats it,
-            // so only one of them cancels; the other is answered like any later attempt and
-            // goes no further, which keeps the first reason and sends one round of emails.
+            // The lock already makes a second request wait and fail the check above. The UPDATE
+            // repeats the check, so the first reason is kept and one round of emails is sent
+            // even if something cancels the event without taking the lock.
             var cancelled = await _cancellationWriter.TryCancelAsync(id, userOrg.OrganizationId, timestamp, cancellationReason, userOrg.UserId);
             if (!cancelled)
             {
@@ -130,10 +137,10 @@ namespace Shrooms.Premium.Domain.Services.Events
             // The job sees the event cancelled and removes its calendar entry for everyone on it.
             await _calendarSync.RequestSyncAsync(id, userOrg.OrganizationId);
 
-            // Everyone who might still turn up; a "not going" answer needs no email, and neither
-            // does the person who just cancelled it.
+            // Everyone who might still turn up, except the person who just cancelled it. The
+            // statuses are named because a stored one can also be Idle, which is no answer.
             var userIdsToNotify = @event.EventParticipants
-                .Where(p => p.AttendStatus != (int)AttendingStatus.NotAttending && p.ApplicationUserId != userOrg.UserId)
+                .Where(p => MightAttend(p) && p.ApplicationUserId != userOrg.UserId)
                 .Select(p => p.ApplicationUserId)
                 .Distinct()
                 .ToList();
@@ -148,6 +155,11 @@ namespace Shrooms.Premium.Domain.Services.Events
                 async notifier => await notifier.NotifyEventCancelledAsync(eventName, id, cancellationReason, userOrg.OrganizationId, userIdsToNotify),
                 _uow.ConnectionName);
         }
+
+        private static bool MightAttend(EventParticipant participant) =>
+            (AttendingStatus)participant.AttendStatus is AttendingStatus.Attending
+                or AttendingStatus.AttendingVirtually
+                or AttendingStatus.MaybeAttending;
 
         public async Task DeleteAsync(Guid id, UserAndOrganizationDto userOrg)
         {
@@ -441,6 +453,13 @@ namespace Shrooms.Premium.Domain.Services.Events
         }
 
         public async Task UpdateEventAsync(EditEventDto eventDto)
+        {
+            // An id that is not a Guid matches no event, which the update itself reports.
+            Guid.TryParse(eventDto.Id, out var eventId);
+            await _cancellationLock.WhileNotCancellingAsync(eventId, () => UpdateEventLockedAsync(eventDto));
+        }
+
+        private async Task UpdateEventLockedAsync(EditEventDto eventDto)
         {
             var eventToUpdate = await _eventsDbSet
                 .Include(e => e.EventParticipants).ThenInclude(participant => participant.ApplicationUser).ThenInclude(u => u.Manager)

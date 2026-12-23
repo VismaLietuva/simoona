@@ -14,7 +14,9 @@ using Shrooms.Contracts.Infrastructure;
 using Shrooms.Contracts.Infrastructure.Email;
 using Shrooms.DataLayer.EntityModels.Models;
 using Shrooms.DataLayer.EntityModels.Models.Events;
+using Shrooms.Premium.Constants;
 using Shrooms.Premium.DataTransferObjects.Models.Events;
+using Shrooms.Premium.Domain.DomainExceptions.Event;
 using Shrooms.Premium.Domain.DomainServiceValidators.Events;
 using Shrooms.Premium.Domain.Services.Events.Calendar;
 using Shrooms.Tests.Extensions;
@@ -183,7 +185,19 @@ namespace Shrooms.Premium.Tests.DomainService.EventServices
             Assert.That(description, Does.Not.Contain("Your choices"));
         }
 
-        private Guid ArrangeStoredEvent()
+        [Test]
+        public async Task DownloadEventAsync_CancelledEvent_IsRefused()
+        {
+            var eventId = ArrangeStoredEvent(cancelledAt: DateTime.UtcNow.AddHours(-1));
+            _sut = new EventCalendarService(_uow, _mailingService, _appSettings, new EventValidationService(Substitute.For<ISystemClock>()));
+
+            var ex = await Assert.ThrowsAsync<EventException>(
+                async () => await _sut.DownloadEventAsync(eventId, OrganizationId, UserId));
+
+            Assert.That(ex.Message, Is.EqualTo(PremiumErrorCodes.EventIsCancelledCode));
+        }
+
+        private Guid ArrangeStoredEvent(DateTime? cancelledAt = null)
         {
             var eventId = Guid.NewGuid();
             var storedEvent = new Event
@@ -193,7 +207,8 @@ namespace Shrooms.Premium.Tests.DomainService.EventServices
                 Description = "Lunch",
                 Place = "6th floor kitchen",
                 StartDate = DateTime.UtcNow,
-                EndDate = DateTime.UtcNow.AddHours(1)
+                EndDate = DateTime.UtcNow.AddHours(1),
+                CancelledAt = cancelledAt
             };
 
             _eventsDbSet.FindAsync(eventId).Returns(storedEvent);

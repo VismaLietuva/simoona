@@ -50,6 +50,7 @@ namespace Shrooms.Premium.Tests.DomainService.EventServices
         private IAsyncRunner _asyncRunner;
         private IEventNotificationService _notifier;
         private IEventCancellationWriter _cancellationWriter;
+        private UnlockedEventCancellation _cancellationLock;
         private List<Event> _arrangedEvents;
 
         private IEventService _eventService;
@@ -104,6 +105,8 @@ namespace Shrooms.Premium.Tests.DomainService.EventServices
                     return true;
                 });
 
+            _cancellationLock = new UnlockedEventCancellation();
+
             var validator = new EventValidationService(clock);
 
             _eventService = new EventService(
@@ -119,7 +122,8 @@ namespace Shrooms.Premium.Tests.DomainService.EventServices
                 Substitute.For<IEventQuestionWriter>(),
                 _calendarSync,
                 _asyncRunner,
-                _cancellationWriter);
+                _cancellationWriter,
+                _cancellationLock);
 
             _participationService = new EventParticipationService(
                 _uow,
@@ -130,7 +134,8 @@ namespace Shrooms.Premium.Tests.DomainService.EventServices
                 Substitute.For<IWallService>(),
                 _asyncRunner,
                 new EventAnswerValidator(),
-                _calendarSync);
+                _calendarSync,
+                _cancellationLock);
         }
 
         [Test]
@@ -190,6 +195,7 @@ namespace Shrooms.Premium.Tests.DomainService.EventServices
                 Participant("virtual", AttendingStatus.AttendingVirtually),
                 Participant("maybe", AttendingStatus.MaybeAttending),
                 Participant("declined", AttendingStatus.NotAttending),
+                Participant("idle", AttendingStatus.Idle),
                 Participant(HostId, AttendingStatus.Attending));
 
             await _eventService.CancelAsync(@event.Id, "Venue closed", User(HostId));
@@ -205,7 +211,9 @@ namespace Shrooms.Premium.Tests.DomainService.EventServices
         [Test]
         public async Task CancelAsync_NobodyToTell_SendsNoEmail()
         {
-            var @event = ArrangeEvent(Participant("declined", AttendingStatus.NotAttending));
+            var @event = ArrangeEvent(
+                Participant("declined", AttendingStatus.NotAttending),
+                Participant("idle", AttendingStatus.Idle));
 
             await _eventService.CancelAsync(@event.Id, null, User(HostId));
 
@@ -410,6 +418,30 @@ namespace Shrooms.Premium.Tests.DomainService.EventServices
             Assert.That(ex.Message, Is.EqualTo(PremiumErrorCodes.EventIsCancelledCode));
         }
 
+        [TestCase("join")]
+        [TestCase("add colleague")]
+        [TestCase("status")]
+        [TestCase("options")]
+        [TestCase("leave")]
+        [TestCase("expel")]
+        [TestCase("reset")]
+        [TestCase("update")]
+        public async Task AnyChange_EventCancelledWhileWaitingForTheLock_IsRefused(string change)
+        {
+            // Refused only if the event is read, and checked, after the lock is taken.
+            var @event = ArrangeEvent(Participant(OtherUserId, AttendingStatus.Attending));
+            _cancellationLock.OnAcquired = () => @event.CancelledAt = _now;
+            _permissionService
+                .UserHasPermissionAsync(Arg.Any<UserAndOrganizationDto>(), AdministrationPermissions.Event)
+                .Returns(true);
+
+            var ex = await Assert.ThrowsAsync<EventException>(async () => await ChangeAsync(change, @event.Id));
+
+            Assert.That(ex.Message, Is.EqualTo(PremiumErrorCodes.EventIsCancelledCode));
+            await _uow.DidNotReceive().SaveChangesAsync(Arg.Any<bool>());
+            await _uow.DidNotReceive().SaveChangesAsync(Arg.Any<string>());
+        }
+
         [Test]
         public async Task JoinAsync_EventThatIsNotCancelled_StillJoins()
         {
@@ -423,6 +455,38 @@ namespace Shrooms.Premium.Tests.DomainService.EventServices
 
             _eventParticipantsDbSet.Received(1).Add(Arg.Is<EventParticipant>(p => p.ApplicationUserId == OtherUserId));
         }
+
+        private Task ChangeAsync(string change, Guid eventId) => change switch
+        {
+            "join" => _participationService.JoinAsync(JoinDto(eventId, "newcomer")),
+            "add colleague" => _participationService.AddColleagueAsync(JoinDto(eventId, "newcomer")),
+            "status" => _participationService.UpdateAttendStatusAsync(new UpdateAttendStatusDto
+            {
+                EventId = eventId,
+                UserId = OtherUserId,
+                OrganizationId = OrganizationId,
+                AttendStatus = AttendingStatus.Attending
+            }),
+            "options" => _participationService.UpdateSelectedOptionsAsync(new EventChangeOptionsDto
+            {
+                EventId = eventId,
+                UserId = OtherUserId,
+                OrganizationId = OrganizationId,
+                ChosenOptions = new List<int>()
+            }),
+            "leave" => _participationService.LeaveAsync(eventId, User(OtherUserId), null),
+            "expel" => _participationService.ExpelAsync(eventId, User(HostId), OtherUserId),
+            "reset" => _participationService.ResetAllAttendeesAsync(eventId, User(HostId)),
+            "update" => _eventService.UpdateEventAsync(new EditEventDto
+            {
+                Id = eventId.ToString(),
+                UserId = HostId,
+                OrganizationId = OrganizationId,
+                NewOptions = new List<NewEventOptionDto>(),
+                EditedOptions = new List<EventOptionDto>()
+            }),
+            _ => throw new ArgumentOutOfRangeException(nameof(change))
+        };
 
         private async Task AssertNothingHappenedAsync()
         {

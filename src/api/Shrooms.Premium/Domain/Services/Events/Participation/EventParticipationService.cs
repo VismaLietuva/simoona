@@ -47,6 +47,7 @@ namespace Shrooms.Premium.Domain.Services.Events.Participation
         private readonly IAsyncRunner _asyncRunner;
         private readonly IEventAnswerValidator _eventAnswerValidator;
         private readonly IEventCalendarSyncScheduler _calendarSync;
+        private readonly IEventCancellationLock _cancellationLock;
 
         public EventParticipationService(IUnitOfWork2 uow,
             ISystemClock systemClock,
@@ -56,7 +57,8 @@ namespace Shrooms.Premium.Domain.Services.Events.Participation
             IWallService wallService,
             IAsyncRunner asyncRunner,
             IEventAnswerValidator eventAnswerValidator,
-            IEventCalendarSyncScheduler calendarSync)
+            IEventCalendarSyncScheduler calendarSync,
+            IEventCancellationLock cancellationLock)
         {
             _uow = uow;
             _eventsDbSet = _uow.GetDbSet<Event>();
@@ -71,6 +73,7 @@ namespace Shrooms.Premium.Domain.Services.Events.Participation
             _asyncRunner = asyncRunner;
             _eventAnswerValidator = eventAnswerValidator;
             _calendarSync = calendarSync;
+            _cancellationLock = cancellationLock;
         }
 
         public async Task ResetVirtualAttendeesAsync(Event @event, UserAndOrganizationDto userOrg) =>
@@ -80,7 +83,7 @@ namespace Shrooms.Premium.Domain.Services.Events.Participation
             await ResetAttendeesAsync(@event, userOrg, AttendingStatus.Attending);
 
         public async Task ResetAllAttendeesAsync(Guid eventId, UserAndOrganizationDto userOrg) =>
-            await ResetAttendeesAsync(eventId, userOrg, null);
+            await _cancellationLock.WhileNotCancellingAsync(eventId, () => ResetAttendeesAsync(eventId, userOrg, null));
 
         public async Task AddColleagueAsync(EventJoinDto joinDto)
         {
@@ -92,23 +95,29 @@ namespace Shrooms.Premium.Domain.Services.Events.Participation
             await _semaphoreSlim.WaitAsync();
             try
             {
-                var eventDto = await GetJoinableEventAsync(joinDto);
-                await ValidateJoinAddPermissionsAsync(joinDto, eventDto, addedByColleague);
-
-                eventDto.SelectedOptions = GetSelectedOptions(eventDto, joinDto);
-                ValidateEventBeforeJoin(joinDto, eventDto);
-
-                var users = await GetUsersFromParticipantIdsAsync(joinDto.ParticipantIds);
-                var firstTimeParticipants = await AddAllFirstTimeParticipantsAsync(users, joinDto, eventDto);
-                await AddAllChangeStatusParticipantsAsync(joinDto, eventDto);
-                await _uow.SaveChangesAsync(false);
-
-                await NotifyJoinedUsersAsync(joinDto, eventDto, firstTimeParticipants);
+                // Second, so joins queued on the semaphore do not each hold a connection.
+                await _cancellationLock.WhileNotCancellingAsync(joinDto.EventId, () => JoinLockedAsync(joinDto, addedByColleague));
             }
             finally
             {
                 _semaphoreSlim.Release();
             }
+        }
+
+        private async Task JoinLockedAsync(EventJoinDto joinDto, bool addedByColleague)
+        {
+            var eventDto = await GetJoinableEventAsync(joinDto);
+            await ValidateJoinAddPermissionsAsync(joinDto, eventDto, addedByColleague);
+
+            eventDto.SelectedOptions = GetSelectedOptions(eventDto, joinDto);
+            ValidateEventBeforeJoin(joinDto, eventDto);
+
+            var users = await GetUsersFromParticipantIdsAsync(joinDto.ParticipantIds);
+            var firstTimeParticipants = await AddAllFirstTimeParticipantsAsync(users, joinDto, eventDto);
+            await AddAllChangeStatusParticipantsAsync(joinDto, eventDto);
+            await _uow.SaveChangesAsync(false);
+
+            await NotifyJoinedUsersAsync(joinDto, eventDto, firstTimeParticipants);
         }
 
         private async Task NotifyJoinedUsersAsync(EventJoinDto joinDto, EventJoinValidationDto eventDto, List<EventParticipantFirstTimeJoinDto> firstTimeParticipants)
@@ -135,7 +144,10 @@ namespace Shrooms.Premium.Domain.Services.Events.Participation
             return users;
         }
 
-        public async Task UpdateAttendStatusAsync(UpdateAttendStatusDto updateAttendStatusDto)
+        public Task UpdateAttendStatusAsync(UpdateAttendStatusDto updateAttendStatusDto) =>
+            _cancellationLock.WhileNotCancellingAsync(updateAttendStatusDto.EventId, () => UpdateAttendStatusLockedAsync(updateAttendStatusDto));
+
+        private async Task UpdateAttendStatusLockedAsync(UpdateAttendStatusDto updateAttendStatusDto)
         {
             var @event = await _eventsDbSet
                 .Include(x => x.EventParticipants)
@@ -242,7 +254,10 @@ namespace Shrooms.Premium.Domain.Services.Events.Participation
             return users;
         }
 
-        public async Task ExpelAsync(Guid eventId, UserAndOrganizationDto userOrg, string userId)
+        public Task ExpelAsync(Guid eventId, UserAndOrganizationDto userOrg, string userId) =>
+            _cancellationLock.WhileNotCancellingAsync(eventId, () => ExpelLockedAsync(eventId, userOrg, userId));
+
+        private async Task ExpelLockedAsync(Guid eventId, UserAndOrganizationDto userOrg, string userId)
         {
             var participant = await GetParticipantAsync(eventId, userOrg.OrganizationId, userId);
             var @event = participant.Event;
@@ -275,7 +290,10 @@ namespace Shrooms.Premium.Domain.Services.Events.Participation
             await NotifyManagerAsync(userEventAttendStatusDto);
         }
 
-        public async Task LeaveAsync(Guid eventId, UserAndOrganizationDto userOrg, string leaveComment)
+        public Task LeaveAsync(Guid eventId, UserAndOrganizationDto userOrg, string leaveComment) =>
+            _cancellationLock.WhileNotCancellingAsync(eventId, () => LeaveLockedAsync(eventId, userOrg, leaveComment));
+
+        private async Task LeaveLockedAsync(Guid eventId, UserAndOrganizationDto userOrg, string leaveComment)
         {
             var participant = await GetParticipantAsync(eventId, userOrg.OrganizationId, userOrg.UserId);
             var @event = participant.Event;
@@ -322,7 +340,10 @@ namespace Shrooms.Premium.Domain.Services.Events.Participation
             return maxParticipantsCount;
         }
 
-        public async Task UpdateSelectedOptionsAsync(EventChangeOptionsDto changeOptionsDto)
+        public Task UpdateSelectedOptionsAsync(EventChangeOptionsDto changeOptionsDto) =>
+            _cancellationLock.WhileNotCancellingAsync(changeOptionsDto.EventId, () => UpdateSelectedOptionsLockedAsync(changeOptionsDto));
+
+        private async Task UpdateSelectedOptionsLockedAsync(EventChangeOptionsDto changeOptionsDto)
         {
             var eventEntity = await _eventsDbSet
                 .Include(x => x.EventOptions)
