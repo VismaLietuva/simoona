@@ -11,12 +11,14 @@ using Shrooms.Presentation.Api.Helpers;
 using Microsoft.AspNetCore.WebUtilities;
 using Shrooms.Authentification.Membership;
 using Shrooms.Contracts.Constants;
+using Shrooms.Contracts.DataTransferObjects;
 using Shrooms.Contracts.Infrastructure;
 using Shrooms.DataLayer.EntityModels.Models;
 using Shrooms.Domain.Services.Administration;
 using Shrooms.Domain.Services.Jwt;
 using Shrooms.Domain.Services.Organizations;
 using Shrooms.Domain.Services.Permissions;
+using Shrooms.Domain.Services.PersonalAccessTokens;
 using Shrooms.Domain.Services.RefreshTokens;
 using Shrooms.Presentation.Common.Controllers;
 using Shrooms.Presentation.Common.Filters;
@@ -48,6 +50,7 @@ namespace Shrooms.Presentation.Api.Controllers
         private readonly IReturnUrlValidator _returnUrlValidator;
         private readonly IExternalEmailTrust _externalEmailTrust;
         private readonly IAuthenticationSchemeProvider _schemeProvider;
+        private readonly IPersonalAccessTokenService _personalAccessTokenService;
         private readonly ILogger<AccountController> _logger;
 
         private const string ChallengeProviderKey = "simoona.provider";
@@ -74,8 +77,10 @@ namespace Shrooms.Presentation.Api.Controllers
             IReturnUrlValidator returnUrlValidator,
             IExternalEmailTrust externalEmailTrust,
             IAuthenticationSchemeProvider schemeProvider,
+            IPersonalAccessTokenService personalAccessTokenService,
             ILogger<AccountController> logger)
         {
+            _personalAccessTokenService = personalAccessTokenService;
             _returnUrlValidator = returnUrlValidator;
             _externalEmailTrust = externalEmailTrust;
             _schemeProvider = schemeProvider;
@@ -263,6 +268,9 @@ namespace Shrooms.Presentation.Api.Controllers
             {
                 return GetErrorResult(result);
             }
+
+            // Whoever knew the old password may have made a token or connected an app, which would outlive the reset.
+            await _personalAccessTokenService.RevokeAllAsync(new UserAndOrganizationDto { UserId = user.Id, OrganizationId = user.OrganizationId });
 
             // The owner proved control of the mailbox; a lockout caused by someone else's guesses ends here.
             if (_userManager.SupportsUserLockout)

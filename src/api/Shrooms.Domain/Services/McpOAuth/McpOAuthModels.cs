@@ -43,6 +43,9 @@ namespace Shrooms.Domain.Services.McpOAuth
 
         public bool Succeeded => Tokens != null;
 
+        /// <summary>The same request may succeed later, so the client should keep its tokens.</summary>
+        public bool IsTemporary { get; private set; }
+
         public static McpOAuthGrantResult Success(McpOAuthTokens tokens)
         {
             return new McpOAuthGrantResult { Tokens = tokens };
@@ -51,6 +54,14 @@ namespace Shrooms.Domain.Services.McpOAuth
         public static McpOAuthGrantResult InvalidGrant(string description)
         {
             return new McpOAuthGrantResult { Error = "invalid_grant", ErrorDescription = description };
+        }
+
+        /// <summary>
+        /// Not invalid_grant: MCP clients answer that by dropping their tokens and asking the user to sign in again.
+        /// </summary>
+        public static McpOAuthGrantResult TemporarilyUnavailable(string description)
+        {
+            return new McpOAuthGrantResult { Error = "temporarily_unavailable", ErrorDescription = description, IsTemporary = true };
         }
     }
 }

@@ -43,6 +43,16 @@ namespace Shrooms.Presentation.Api.Controllers
         [ProducesResponseType(StatusCodes.Status403Forbidden)]
         public async Task<IActionResult> Create([FromBody] NewPersonalAccessTokenDto input)
         {
+            // A token outlives the impersonation and is logged as the user, so it would hide who acts.
+            if (User.IsImpersonated())
+            {
+                return StatusCode(StatusCodes.Status403Forbidden, new
+                {
+                    ErrorCode = ErrorCodes.PersonalAccessTokenWhileImpersonating,
+                    ErrorMessage = "Tokens cannot be created while impersonating a user"
+                });
+            }
+
             try
             {
                 var created = await _personalAccessTokenService.CreateAsync(input, HttpContext.GetRequestedTenant(), GetUserAndOrganization());

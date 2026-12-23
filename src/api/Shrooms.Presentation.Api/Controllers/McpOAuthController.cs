@@ -208,6 +208,12 @@ namespace Shrooms.Presentation.Api.Controllers
                 return RedirectUrl(WithParameters(pending.RedirectUri, ErrorParameters("access_denied", "The user denied access.", pending.State)));
             }
 
+            // The connection outlives the impersonation and is logged as the user, so it would hide who acts.
+            if (User.IsImpersonated())
+            {
+                return StatusCode(StatusCodes.Status403Forbidden, new { ErrorCode = ErrorCodes.PersonalAccessTokenWhileImpersonating, ErrorMessage = "Apps cannot be connected while impersonating a user" });
+            }
+
             var user = GetUserAndOrganization();
             if (!await HttpContext.RequestServices.GetRequiredService<IMcpAccessService>().HasAccessAsync(user))
             {
@@ -391,7 +397,10 @@ namespace Shrooms.Presentation.Api.Controllers
         {
             if (!result.Succeeded)
             {
-                return OAuthError(result.Error, result.ErrorDescription);
+                return OAuthError(
+                    result.Error,
+                    result.ErrorDescription,
+                    result.IsTemporary ? StatusCodes.Status503ServiceUnavailable : StatusCodes.Status400BadRequest);
             }
 
             return Json(StatusCodes.Status200OK, new Dictionary<string, object>

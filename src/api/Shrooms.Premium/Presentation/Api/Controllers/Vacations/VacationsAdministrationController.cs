@@ -10,6 +10,7 @@ using Shrooms.Premium.DataTransferObjects.Models.Vacations;
 using Shrooms.Premium.Domain.Services.Vacations;
 using Shrooms.Premium.Presentation.WebViewModels.Vacations;
 using Shrooms.Presentation.Common.Filters;
+using Shrooms.Presentation.Common.Helpers;
 
 namespace Shrooms.Premium.Presentation.Api.Controllers.Vacations
 {
@@ -73,9 +74,19 @@ namespace Shrooms.Premium.Presentation.Api.Controllers.Vacations
         [Route("Requests/{id:int}")]
         [ProducesResponseType(typeof(VacationRequestDto), StatusCodes.Status200OK)]
         [AllowPersonalAccessToken]
-        public Task<IActionResult> EditRequest(int id, [FromBody] VacationAdminPatchViewModel model)
+        public async Task<IActionResult> EditRequest(int id, [FromBody] VacationAdminPatchViewModel model)
         {
-            return GuardedAsync(() =>
+            // The MCP tool only approves and rejects, so a leaked token must not rewrite anybody's leave.
+            if (User.IsPersonalAccessToken() && !model.OnlyDecides())
+            {
+                return StatusCode(StatusCodes.Status403Forbidden, new
+                {
+                    ErrorCode = ErrorCodes.PersonalAccessTokenNotAllowed,
+                    ErrorMessage = "Personal access tokens can only approve or reject a vacation request"
+                });
+            }
+
+            return await GuardedAsync(() =>
                 _requestService.AdminEditAsync(id, model.ToDto(), GetUserAndOrganization()));
         }
 

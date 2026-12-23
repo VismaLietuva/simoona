@@ -4,6 +4,8 @@ using System.Linq;
 using System.Net;
 using System.IO;
 using System.Net.Http;
+using System.Security.Claims;
+using System.Text.Json;
 using System.Text;
 using System.Threading.Tasks;
 using Microsoft.AspNetCore.Http;
@@ -17,6 +19,7 @@ using Shrooms.Contracts.Infrastructure;
 using Shrooms.Domain.Services.McpOAuth;
 using Shrooms.Presentation.Api.Controllers;
 using Shrooms.Presentation.Api.McpHosting.OAuth;
+using Shrooms.Contracts.Constants;
 
 namespace Shrooms.Tests.Infrastructure
 {
@@ -540,6 +543,30 @@ namespace Shrooms.Tests.Infrastructure
         }
 
         [Test]
+        public async Task Token_Answers_A_Lockout_As_Temporary_So_Clients_Keep_Their_Tokens()
+        {
+            var (clientId, code) = CodeFor("test");
+            var grants = Substitute.For<IMcpOAuthGrantService>();
+            grants.IssueAsync(default).ReturnsForAnyArgs(McpOAuthGrantResult.TemporarilyUnavailable("Try again later."));
+
+            var (result, _) = await Token(grants, Form(clientId, code));
+
+            Assert.That(result.StatusCode, Is.EqualTo(503));
+            Assert.That(result.Content, Does.Contain("temporarily_unavailable"));
+        }
+
+        [Test]
+        public async Task An_Impersonating_Administrator_Cannot_Connect_An_App_But_Can_Decline()
+        {
+            var approve = await Decide(approve: true, impersonated: true);
+            Assert.That(((ObjectResult)approve).StatusCode, Is.EqualTo(403));
+            Assert.That(JsonSerializer.Serialize(((ObjectResult)approve).Value), Does.Contain(ErrorCodes.PersonalAccessTokenWhileImpersonating.ToString()));
+
+            var decline = await Decide(approve: false, impersonated: true);
+            Assert.That(((ContentResult)decline).Content, Does.Contain("access_denied"));
+        }
+
+        [Test]
         public async Task Token_Refuses_Unknown_Grant_Types()
         {
             var (clientId, code) = CodeFor("test");
@@ -635,6 +662,26 @@ namespace Shrooms.Tests.Infrastructure
 
             controller.ControllerContext = new ControllerContext { HttpContext = context };
             return ((ContentResult)await controller.Token(), context);
+        }
+
+        private async Task<IActionResult> Decide(bool approve, bool impersonated)
+        {
+            var request = _protector.Protect(
+                McpOAuthProtector.RequestPurpose,
+                new { ClientId = "c", ClientName = "Claude", RedirectUri, CodeChallenge = Challenge, State = "s", RequestedScope = PersonalAccessTokenScope.ReadOnly },
+                TimeSpan.FromMinutes(5));
+            var claims = new List<Claim> { new(ClaimTypes.NameIdentifier, "owner"), new(WebApiConstants.ClaimOrganizationId, "1") };
+            if (impersonated)
+            {
+                claims.Add(new Claim(WebApiConstants.ClaimUserImpersonation, true.ToString()));
+            }
+
+            var controller = new McpOAuthController(_urls, _protector, _clients, new ConfigurationBuilder().Build());
+            controller.ControllerContext = new ControllerContext
+            {
+                HttpContext = new DefaultHttpContext { User = new ClaimsPrincipal(new ClaimsIdentity(claims, "Bearer")) },
+            };
+            return await controller.Decision(new McpOAuthController.DecisionRequest { Request = request, Approve = approve });
         }
 
         private async Task<IActionResult> Authorize(Dictionary<string, string> query)

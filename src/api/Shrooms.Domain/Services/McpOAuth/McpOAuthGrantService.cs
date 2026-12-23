@@ -53,7 +53,7 @@ namespace Shrooms.Domain.Services.McpOAuth
 
             var user = await _users.FirstOrDefaultAsync(candidate =>
                 candidate.Id == authorization.UserId && candidate.OrganizationId == authorization.OrganizationId);
-            if (!await CanSignInAsync(user))
+            if (!await MayUseMcpAsync(user) || IsLockedOut(user))
             {
                 return McpOAuthGrantResult.InvalidGrant("The user can no longer use the MCP server.");
             }
@@ -133,26 +133,57 @@ namespace Shrooms.Domain.Services.McpOAuth
             }
 
             var user = await _users.FirstOrDefaultAsync(candidate => candidate.Id == row.UserId && candidate.OrganizationId == row.OrganizationId);
-            if (!await CanSignInAsync(user))
+            if (!await MayUseMcpAsync(user))
             {
                 row.RevokedAt = now;
                 await _uow.SaveChangesAsync(false);
                 return McpOAuthGrantResult.InvalidGrant("The user can no longer use the MCP server.");
             }
 
+            // Anyone who knows the username can cause a lockout with wrong passwords, and it ends by itself.
+            if (IsLockedOut(user))
+            {
+                return McpOAuthGrantResult.TemporarilyUnavailable("The user is locked out for a short time. Try again later.");
+            }
+
             var accessToken = PersonalAccessTokenFormat.Create(tenantKey);
             var newRefreshToken = PersonalAccessTokenFormat.CreateRefreshToken(tenantKey);
-            row.TokenHash = PersonalAccessTokenFormat.Hash(accessToken);
-            row.ExpiresAt = now + AccessTokenLifetime;
-            row.PreviousRefreshTokenHash = hash;
-            row.RefreshTokenHash = PersonalAccessTokenFormat.Hash(newRefreshToken);
 
             // Sliding, but never past a year after the user approved the app.
             var connectionEnd = row.Created == default ? now + MaxConnectionLifetime : row.Created + MaxConnectionLifetime;
-            row.RefreshExpiresAt = now + RefreshTokenLifetime < connectionEnd ? now + RefreshTokenLifetime : connectionEnd;
-            await _uow.SaveChangesAsync(row.UserId);
+            var rotation = new Rotation(
+                PersonalAccessTokenFormat.Hash(accessToken),
+                now + AccessTokenLifetime,
+                PersonalAccessTokenFormat.Hash(newRefreshToken),
+                now + RefreshTokenLifetime < connectionEnd ? now + RefreshTokenLifetime : connectionEnd);
+            if (!await TryRotateAsync(row, hash, rotation, now))
+            {
+                return McpOAuthGrantResult.InvalidGrant("The refresh token was just used by another request.");
+            }
 
             return McpOAuthGrantResult.Success(Tokens(accessToken, newRefreshToken, row.Scope));
+        }
+
+        /// <summary>
+        /// Stores the new pair only while the presented refresh token is still the current one. It is one
+        /// statement, so of two refreshes at the same moment one wins and the other changes nothing, and a
+        /// disconnect in between wins as well. A concurrency token on the entity would do the same but also
+        /// make a disconnect fail when it meets a refresh. Virtual because the tests' in-memory database
+        /// has no ExecuteUpdate.
+        /// </summary>
+        protected virtual async Task<bool> TryRotateAsync(PersonalAccessToken row, string presentedHash, Rotation rotation, DateTime now)
+        {
+            var updated = await _tokens
+                .Where(token => token.Id == row.Id && token.RefreshTokenHash == presentedHash && token.RevokedAt == null)
+                .ExecuteUpdateAsync(set => set
+                    .SetProperty(token => token.TokenHash, rotation.AccessTokenHash)
+                    .SetProperty(token => token.ExpiresAt, rotation.AccessTokenExpiresAt)
+                    .SetProperty(token => token.PreviousRefreshTokenHash, presentedHash)
+                    .SetProperty(token => token.RefreshTokenHash, rotation.RefreshTokenHash)
+                    .SetProperty(token => token.RefreshExpiresAt, rotation.RefreshExpiresAt)
+                    .SetProperty(token => token.Modified, now)
+                    .SetProperty(token => token.ModifiedBy, row.UserId));
+            return updated == 1;
         }
 
         /// <summary>
@@ -173,10 +204,15 @@ namespace Shrooms.Domain.Services.McpOAuth
             await _uow.SaveChangesAsync(false);
         }
 
-        private async Task<bool> CanSignInAsync(ApplicationUser user)
+        private bool IsLockedOut(ApplicationUser user)
         {
-            if (user == null || user.IsDeleted || !user.EmailConfirmed ||
-                (user.LockoutEnd.HasValue && user.LockoutEnd.Value.UtcDateTime > _clock.UtcNow))
+            return user.LockoutEnd.HasValue && user.LockoutEnd.Value.UtcDateTime > _clock.UtcNow;
+        }
+
+        /// <summary>False for good, unlike a lockout: the connection ends.</summary>
+        private async Task<bool> MayUseMcpAsync(ApplicationUser user)
+        {
+            if (user == null || user.IsDeleted || !user.EmailConfirmed)
             {
                 return false;
             }
@@ -194,6 +230,8 @@ namespace Shrooms.Domain.Services.McpOAuth
                 Scope = scope
             };
         }
+
+        protected sealed record Rotation(string AccessTokenHash, DateTime AccessTokenExpiresAt, string RefreshTokenHash, DateTime RefreshExpiresAt);
 
         private static string Truncate(string value, int maxLength)
         {

@@ -14,6 +14,9 @@ namespace Shrooms.Domain.Services.PersonalAccessTokens
 
         Task RevokeAsync(int id, UserAndOrganizationDto userOrg);
 
+        /// <summary>Revokes every token and app connection the user has.</summary>
+        Task RevokeAllAsync(UserAndOrganizationDto userOrg);
+
         /// <summary>
         /// The owner of a usable token, or null when the token is unknown, revoked or expired, the owner
         /// is deleted, locked out or unconfirmed, or the owner is no longer on the organization's MCP access list.

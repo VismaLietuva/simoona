@@ -10,12 +10,14 @@ using NSubstitute;
 using NUnit.Framework;
 using Shrooms.Authentification.Membership;
 using Shrooms.Contracts.Constants;
+using Shrooms.Contracts.DataTransferObjects;
 using Shrooms.Contracts.Infrastructure;
 using Shrooms.DataLayer.EntityModels.Models;
 using Shrooms.Domain.Services.Administration;
 using Shrooms.Domain.Services.Jwt;
 using Shrooms.Domain.Services.Organizations;
 using Shrooms.Domain.Services.Permissions;
+using Shrooms.Domain.Services.PersonalAccessTokens;
 using Shrooms.Domain.Services.RefreshTokens;
 using Shrooms.Presentation.Api.Controllers;
 using Shrooms.Presentation.Api.Helpers;
@@ -32,6 +34,7 @@ namespace Shrooms.Tests.Controllers.WebApi
         private ShroomsUserManager _userManager;
         private IOrganizationService _organizationService;
         private IAdministrationUsersService _administrationService;
+        private IPersonalAccessTokenService _personalAccessTokenService;
         private AccountController _controller;
 
         [SetUp]
@@ -53,6 +56,8 @@ namespace Shrooms.Tests.Controllers.WebApi
             _administrationService.CreateNewUserAsync(Arg.Any<ApplicationUser>(), Arg.Any<string>(), Tenant)
                 .Returns(Task.FromResult(IdentityResult.Success));
 
+            _personalAccessTokenService = Substitute.For<IPersonalAccessTokenService>();
+
             var mapper = Substitute.For<IMapper>();
             mapper.Map<ApplicationUser>(Arg.Any<RegisterViewModel>()).Returns(new ApplicationUser { Email = Email, UserName = Email });
 
@@ -68,6 +73,7 @@ namespace Shrooms.Tests.Controllers.WebApi
                 Substitute.For<IReturnUrlValidator>(),
                 new ExternalEmailTrust(System.Array.Empty<string>()),
                 Substitute.For<IAuthenticationSchemeProvider>(),
+                _personalAccessTokenService,
                 Substitute.For<ILogger<AccountController>>());
 
             var httpContext = new DefaultHttpContext();
@@ -84,6 +90,33 @@ namespace Shrooms.Tests.Controllers.WebApi
 
             Assert.That(result, Is.InstanceOf<BadRequestResult>());
             await _organizationService.DidNotReceiveWithAnyArgs().GetOrganizationByNameAsync(default);
+        }
+
+        [Test]
+        public async Task ResetPassword_RevokesTheUsersTokensAndApps()
+        {
+            var user = new ApplicationUser { Id = "u1", Email = Email, OrganizationId = 1 };
+            _userManager.FindByEmailAsync(Email).Returns(Task.FromResult(user));
+            _userManager.ResetPasswordAsync(user, "code", "Str0ngPassw0rd").Returns(Task.FromResult(IdentityResult.Success));
+
+            var result = await _controller.ResetPassword(new ResetPasswordViewModel { Email = Email, Code = "code", Password = "Str0ngPassw0rd" });
+
+            Assert.That(result, Is.InstanceOf<OkResult>());
+            await _personalAccessTokenService.Received(1).RevokeAllAsync(Arg.Is<UserAndOrganizationDto>(u => u.UserId == "u1" && u.OrganizationId == 1));
+        }
+
+        [Test]
+        public async Task ResetPassword_WithAWrongCode_LeavesTokensAlone()
+        {
+            // Anyone can post here, so a failed attempt must not disconnect the user's apps.
+            var user = new ApplicationUser { Id = "u1", Email = Email, OrganizationId = 1 };
+            _userManager.FindByEmailAsync(Email).Returns(Task.FromResult(user));
+            _userManager.ResetPasswordAsync(user, "guess", "Str0ngPassw0rd")
+                .Returns(Task.FromResult(IdentityResult.Failed(new IdentityErrorDescriber().InvalidToken())));
+
+            await _controller.ResetPassword(new ResetPasswordViewModel { Email = Email, Code = "guess", Password = "Str0ngPassw0rd" });
+
+            await _personalAccessTokenService.DidNotReceiveWithAnyArgs().RevokeAllAsync(default);
         }
 
         [Test]

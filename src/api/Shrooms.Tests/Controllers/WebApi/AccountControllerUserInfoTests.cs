@@ -20,6 +20,7 @@ using Shrooms.Domain.Services.Administration;
 using Shrooms.Domain.Services.Jwt;
 using Shrooms.Domain.Services.Organizations;
 using Shrooms.Domain.Services.Permissions;
+using Shrooms.Domain.Services.PersonalAccessTokens;
 using Shrooms.Domain.Services.RefreshTokens;
 using Shrooms.Presentation.Api.Controllers;
 using Shrooms.Presentation.Api.Helpers;
@@ -71,6 +72,7 @@ namespace Shrooms.Tests.Controllers.WebApi
                 Substitute.For<IReturnUrlValidator>(),
                 new ExternalEmailTrust(Array.Empty<string>()),
                 Substitute.For<IAuthenticationSchemeProvider>(),
+                Substitute.For<IPersonalAccessTokenService>(),
                 Substitute.For<ILogger<AccountController>>());
         }
 

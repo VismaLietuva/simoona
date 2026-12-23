@@ -47,10 +47,16 @@ Connect Claude Code:
 claude mcp add --transport http simoona https://api.simoona.example.com/api/mcp --header "Authorization: Bearer smn_pat_..."
 ```
 
-Connect other clients (Cursor, VS Code and others) with this JSON config:
+Connect Cursor and most other clients with this JSON config:
 
 ```json
 { "mcpServers": { "simoona": { "type": "http", "url": "https://api.simoona.example.com/api/mcp", "headers": { "Authorization": "Bearer smn_pat_..." } } } }
+```
+
+VS Code reads `servers` instead of `mcpServers`. Put this in your user configuration (command **MCP: Open User Configuration**) rather than a repository's `.vscode/mcp.json`, since it holds your token:
+
+```json
+{ "servers": { "simoona": { "type": "http", "url": "https://api.simoona.example.com/api/mcp", "headers": { "Authorization": "Bearer smn_pat_..." } } } }
 ```
 
 To offer only some areas, add `?areas=` with a comma-separated list: `posts`, `events`, `kudos`, `books`, `videos`, `projects`, `groups`, `service-requests`, `administration`. For example, `.../mcp?areas=posts,events`. `whoami` is always offered.
@@ -85,7 +91,8 @@ How it works (OAuth 2.1 with the MCP authorization profile):
 
 Implementation notes:
 - An access token is a personal access token row of kind `OAuth` (`smn_pat_...`), so it signs in, is limited and is audited exactly like a pasted token. Like a pasted token, it works on the REST endpoints a token may use, not only on `/mcp`: the tools call the REST API with it. The refresh token (`smn_ort_...`) is stored only as a SHA-256 hash.
-- A refresh token that was already replaced and comes back more than a minute later ends the connection (RFC 9700 §4.14.2): the app and someone else both hold it. A quicker repeat is treated as the app retrying and is only refused.
+- A refresh token that was already replaced and comes back more than a minute later ends the connection (RFC 9700 §4.14.2): the app and someone else both hold it. A quicker repeat is treated as the app retrying and is only refused. Of two refreshes at the same moment only one gets tokens.
+- While the user is locked out after wrong passwords, a refresh answers `503 temporarily_unavailable` and the connection stays. `invalid_grant` would make clients drop their tokens.
 - The token endpoint processes a code or refresh token only in its own tenant's database, and refuses the request if anything earlier in it chose another tenant.
 - Authorization requests and codes are sealed with AES-GCM under keys derived from `JwtSecret` (HKDF, one key per purpose) and expire after 10 and 5 minutes. A code works once; using it again revokes what it issued.
 - Every address comes from `ApiUrl` and `ClientUrl`. Without both, the OAuth sign-in stays off and the API logs a warning; pasted tokens keep working.
@@ -128,12 +135,17 @@ Endpoints marked `[DisallowPersonalAccessToken]` answer 403 to token requests, w
 - token management and MCP access management;
 - impersonation;
 - removing logins;
+- editing user profiles (`ApplicationUser/Put*`), which for an administrator includes anyone's email and roles;
 - the email preview, which can send mail;
 - SignalR.
 
 A token therefore cannot be turned into a password, a session, another token or MCP access for someone else.
 
-A token also cannot write to endpoints that only administrators may use (an `*_ADMINISTRATION` permission is required), so a leaked administrator's token cannot change roles, users, offices or the organization. The exceptions are the administration writes the MCP tools make, each marked `[AllowPersonalAccessToken]`: approving and rejecting kudos, creating kudos types, confirming users, feature flags, approving groups and creating group types, creating books, projects, service request categories and video types, and reviewing vacation requests. `PersonalAccessTokenAdministrationEndpointsTests` pins that list. Reading administration endpoints stays open, as the read tools need it.
+A token also cannot write to endpoints that only administrators may use (an `*_ADMINISTRATION` permission is required), so a leaked administrator's token cannot change roles, users, offices or the organization. The exceptions are the administration writes the MCP tools make, each marked `[AllowPersonalAccessToken]`: approving and rejecting kudos, creating kudos types, confirming users, feature flags, approving groups and creating group types, creating books, projects, service request categories and video types, and reviewing vacation requests (approve or reject only; a token cannot change the dates, type or note). `PersonalAccessTokenAdministrationEndpointsTests` pins that list. Reading administration endpoints stays open, as the read tools need it.
+
+The guard reads the permission from the endpoint's attribute. An action that is open to everyone and gives administrators more reach inside, such as editing someone else's post, stays open to tokens. If such an action can change who gets into Simoona, mark it `[DisallowPersonalAccessToken]`.
+
+Tokens and connected apps also end when their owner resets their password, and an administrator who is impersonating someone can neither create a token nor connect an app for them.
 
 Every token request is logged with the token id, user, method, path and status (`PersonalAccessTokenGuardMiddleware`).
 

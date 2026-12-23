@@ -12,6 +12,8 @@ using Shrooms.DataLayer.EntityModels.Models;
 using Shrooms.Domain.Services.McpAccess;
 using Shrooms.Domain.Services.McpOAuth;
 using Shrooms.Domain.Services.PersonalAccessTokens;
+using Shrooms.Contracts.DAL;
+using Shrooms.Contracts.DataTransferObjects.Models.PersonalAccessTokens;
 
 namespace Shrooms.Tests.DomainService
 {
@@ -29,7 +31,7 @@ namespace Shrooms.Tests.DomainService
         private DateTime _now;
         private McpAccessService _access;
         private PersonalAccessTokenService _tokens;
-        private McpOAuthGrantService _service;
+        private TestGrantService _service;
 
         [SetUp]
         public async Task SetUp()
@@ -50,7 +52,7 @@ namespace Shrooms.Tests.DomainService
             var uow = new UnitOfWork2(_dbContext);
             _access = new McpAccessService(uow, clock);
             _tokens = new PersonalAccessTokenService(uow, _access, clock);
-            _service = new McpOAuthGrantService(uow, _access, clock);
+            _service = new TestGrantService(uow, _access, clock);
 
             await _access.GrantAsync(Owner, AdminOrg);
         }
@@ -238,15 +240,76 @@ namespace Shrooms.Tests.DomainService
         }
 
         [Test]
-        public async Task Refresh_Revokes_The_Connection_When_The_User_Is_Locked_Out()
+        public async Task A_Lockout_Pauses_The_Connection_Instead_Of_Ending_It()
         {
             var issued = await _service.IssueAsync(Authorization());
             var user = await _dbContext.Set<ApplicationUser>().SingleAsync(candidate => candidate.Id == Owner);
-            user.LockoutEnd = _now.AddDays(1);
+            user.LockoutEnd = _now.AddMinutes(15);
+            await _dbContext.SaveChangesAsync();
+
+            var during = await _service.RefreshAsync(issued.Tokens.RefreshToken, Client);
+
+            Assert.That(during.Error, Is.EqualTo("temporarily_unavailable"), "clients drop their tokens on invalid_grant");
+            Assert.That(during.IsTemporary, Is.True);
+            Assert.That(await _tokens.AuthenticateAsync(issued.Tokens.AccessToken), Is.Null, "no access while locked out");
+
+            _now = _now.AddMinutes(16);
+            Assert.That((await _service.RefreshAsync(issued.Tokens.RefreshToken, Client)).Succeeded, Is.True);
+        }
+
+        [Test]
+        public async Task Refresh_Ends_The_Connection_Of_An_Unconfirmed_User_Even_When_Locked_Out()
+        {
+            var issued = await _service.IssueAsync(Authorization());
+            var user = await _dbContext.Set<ApplicationUser>().SingleAsync(candidate => candidate.Id == Owner);
+            user.LockoutEnd = _now.AddMinutes(15);
+            user.EmailConfirmed = false;
             await _dbContext.SaveChangesAsync();
 
             Assert.That((await _service.RefreshAsync(issued.Tokens.RefreshToken, Client)).Error, Is.EqualTo("invalid_grant"));
             Assert.That((await _dbContext.Set<PersonalAccessToken>().SingleAsync()).RevokedAt, Is.Not.Null);
+        }
+
+        [Test]
+        public async Task A_Refresh_That_Loses_A_Race_Gets_No_Tokens_And_Leaves_The_Winners_Alone()
+        {
+            var issued = await _service.IssueAsync(Authorization());
+
+            // The other request finishes after this one read the row and before it stores its own pair.
+            McpOAuthGrantResult winner = null;
+            _service.BeforeRotate = async () => winner = await _service.RefreshAsync(issued.Tokens.RefreshToken, Client);
+            var loser = await _service.RefreshAsync(issued.Tokens.RefreshToken, Client);
+
+            Assert.That(winner.Succeeded, Is.True);
+            Assert.That(loser.Error, Is.EqualTo("invalid_grant"));
+            Assert.That(loser.Tokens, Is.Null, "a 200 must only ever carry tokens that were stored");
+            Assert.That(await _tokens.AuthenticateAsync(winner.Tokens.AccessToken), Is.Not.Null);
+            Assert.That((await _service.RefreshAsync(winner.Tokens.RefreshToken, Client)).Succeeded, Is.True);
+        }
+
+        [Test]
+        public async Task A_Disconnect_During_A_Refresh_Wins()
+        {
+            var issued = await _service.IssueAsync(Authorization());
+            var id = (await _dbContext.Set<PersonalAccessToken>().SingleAsync()).Id;
+            _service.BeforeRotate = () => _tokens.RevokeAsync(id, OwnerOrg);
+
+            Assert.That((await _service.RefreshAsync(issued.Tokens.RefreshToken, Client)).Succeeded, Is.False);
+            Assert.That((await _dbContext.Set<PersonalAccessToken>().SingleAsync()).RevokedAt, Is.Not.Null);
+        }
+
+        [Test]
+        public async Task Revoking_Everything_Stops_Tokens_And_App_Connections()
+        {
+            var issued = await _service.IssueAsync(Authorization());
+            var pasted = await _tokens.CreateAsync(
+                new NewPersonalAccessTokenDto { Name = "laptop", ExpiresInDays = 30, Scope = PersonalAccessTokenScope.ReadOnly }, Tenant, OwnerOrg);
+
+            await _tokens.RevokeAllAsync(OwnerOrg);
+
+            Assert.That(await _tokens.AuthenticateAsync(pasted.Token), Is.Null);
+            Assert.That(await _tokens.AuthenticateAsync(issued.Tokens.AccessToken), Is.Null);
+            Assert.That((await _service.RefreshAsync(issued.Tokens.RefreshToken, Client)).Succeeded, Is.False);
         }
 
         [TestCase(null)]
@@ -273,6 +336,47 @@ namespace Shrooms.Tests.DomainService
                 (await _access.GetUsersAsync(AdminOrg)).Single().ActiveTokens,
                 Is.EqualTo(1),
                 "an OAuth connection stays active while its refresh token lives, past the 1-hour access token");
+        }
+
+        /// <summary>
+        /// The in-memory database has no ExecuteUpdate, so this applies the same condition by hand. The real
+        /// statement is one conditional UPDATE.
+        /// </summary>
+        private sealed class TestGrantService : McpOAuthGrantService
+        {
+            private readonly IUnitOfWork2 _uow;
+
+            public TestGrantService(IUnitOfWork2 uow, IMcpAccessService access, ISystemClock clock)
+                : base(uow, access, clock)
+            {
+                _uow = uow;
+            }
+
+            /// <summary>Runs once, between reading the row and storing the new pair.</summary>
+            public Func<Task> BeforeRotate { get; set; }
+
+            protected override async Task<bool> TryRotateAsync(PersonalAccessToken row, string presentedHash, Rotation rotation, DateTime now)
+            {
+                if (BeforeRotate != null)
+                {
+                    var other = BeforeRotate;
+                    BeforeRotate = null;
+                    await other();
+                }
+
+                if (row.RefreshTokenHash != presentedHash || row.RevokedAt != null)
+                {
+                    return false;
+                }
+
+                row.TokenHash = rotation.AccessTokenHash;
+                row.ExpiresAt = rotation.AccessTokenExpiresAt;
+                row.PreviousRefreshTokenHash = presentedHash;
+                row.RefreshTokenHash = rotation.RefreshTokenHash;
+                row.RefreshExpiresAt = rotation.RefreshExpiresAt;
+                await _uow.SaveChangesAsync(row.UserId);
+                return true;
+            }
         }
 
         private static McpOAuthAuthorization Authorization(string codeId = "code-1", string clientId = Client)

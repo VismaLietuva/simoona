@@ -561,8 +561,11 @@ namespace Shrooms.Presentation.Api.Controllers
             return Enum.GetValues(typeof(PartTimeHoursOptions));
         }
 
+        // The profile writes below let an administrator edit anyone, and check that inside the action, where the
+        // token guard cannot see it. Email and roles decide who gets in, so no token may call them.
         [HttpPut]
         [Route("PutExams")]
+        [DisallowPersonalAccessToken]
         [ProducesResponseType(StatusCodes.Status200OK)]
         public async Task<IActionResult> PutExams(ApplicationUserExamsPostModel userExams)
         {
@@ -595,6 +598,7 @@ namespace Shrooms.Presentation.Api.Controllers
         [ValidationFilter]
         [Route("PutJobInfo")]
         [HttpPut]
+        [DisallowPersonalAccessToken]
         [ProducesResponseType(StatusCodes.Status200OK)]
         public async Task<IActionResult> PutJobInfo(ApplicationUserPutJobInfoViewModel model)
         {
@@ -695,6 +699,7 @@ namespace Shrooms.Presentation.Api.Controllers
         [Route("PutPersonalInfo")]
         [ValidationFilter]
         [HttpPut]
+        [DisallowPersonalAccessToken]
         public async Task<IActionResult> PutPersonalInfo(ApplicationUserPutPersonalInfoViewModel model)
         {
             var validatedModel = await ValidateModelAsync(model);
@@ -838,6 +843,7 @@ namespace Shrooms.Presentation.Api.Controllers
         [Route("PutOfficeInfo")]
         [ValidationFilter]
         [HttpPut]
+        [DisallowPersonalAccessToken]
         [ProducesResponseType(StatusCodes.Status200OK)]
         public async Task<IActionResult> PutOfficeInfo(ApplicationUserPutOfficeInfoViewModel model)
         {
@@ -875,7 +881,9 @@ namespace Shrooms.Presentation.Api.Controllers
             return Ok();
         }
 
+        [HttpPut]
         [Route("PutShroomsInfo")]
+        [DisallowPersonalAccessToken]
         [PermissionAuthorize(Permission = BasicPermissions.ApplicationUser)]
         [ProducesResponseType(StatusCodes.Status200OK)]
         public async Task<IActionResult> PutShroomsInfo(ApplicationUserShroomsInfoViewModel model)

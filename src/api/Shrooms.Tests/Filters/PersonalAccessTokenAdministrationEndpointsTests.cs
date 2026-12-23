@@ -91,6 +91,33 @@ namespace Shrooms.Tests.Filters
             Assert.That(AllowsTokens(entry), Is.False);
         }
 
+        // These let an administrator edit anyone but check that inside the action, so no attribute gives them away.
+        // With them a token could hand out roles, or move an account to another address and reset its password.
+        [TestCase("PutExams")]
+        [TestCase("PutJobInfo")]
+        [TestCase("PutPersonalInfo")]
+        [TestCase("PutOfficeInfo")]
+        [TestCase("PutShroomsInfo")]
+        public void Tokens_Cannot_Edit_User_Profiles(string action)
+        {
+            var method = typeof(UserDeprecatedController).GetMethod(action);
+
+            Assert.That(method.GetCustomAttribute<DisallowPersonalAccessTokenAttribute>(), Is.Not.Null);
+        }
+
+        // An action with a route and no verb also answers GET, which read-only tokens may use.
+        [Test]
+        public void Actions_Without_A_Verb_Only_Read()
+        {
+            var verbless = Controllers()
+                .SelectMany(controller => controller.GetMethods(BindingFlags.Instance | BindingFlags.Public | BindingFlags.DeclaredOnly))
+                .Where(action => action.GetCustomAttributes<RouteAttribute>().Any() && !action.GetCustomAttributes<HttpMethodAttribute>().Any())
+                .Where(action => !action.Name.StartsWith("Get", StringComparison.Ordinal))
+                .Select(action => $"{action.DeclaringType.Name}.{action.Name}");
+
+            Assert.That(verbless, Is.Empty, "give a writing action its [HttpPost], [HttpPut] or [HttpDelete]");
+        }
+
         private static bool RequiresAdministration((string Method, string Route, Type Controller, MethodInfo Action) entry)
         {
             return entry.Controller.GetCustomAttributes<PermissionAuthorizeAttribute>(true)
@@ -103,8 +130,7 @@ namespace Shrooms.Tests.Filters
             return entry.Action.GetCustomAttribute<AllowPersonalAccessTokenAttribute>() != null;
         }
 
-        // Attribute-routed actions of every assembly the API takes controllers from, with {parameters} written {}.
-        private static IEnumerable<(string Method, string Route, Type Controller, MethodInfo Action)> Actions()
+        private static IEnumerable<Type> Controllers()
         {
             var assemblies = new[]
             {
@@ -112,9 +138,14 @@ namespace Shrooms.Tests.Filters
                 typeof(Shrooms.Presentation.Common.Controllers.Kudos.KudosController).Assembly,
                 typeof(Shrooms.Premium.Presentation.Api.Controllers.EventController).Assembly,
             };
-            var controllers = assemblies.Distinct().SelectMany(assembly => assembly.GetTypes())
+            return assemblies.Distinct().SelectMany(assembly => assembly.GetTypes())
                 .Where(type => typeof(ControllerBase).IsAssignableFrom(type) && !type.IsAbstract);
-            foreach (var controller in controllers)
+        }
+
+        // Attribute-routed actions of every assembly the API takes controllers from, with {parameters} written {}.
+        private static IEnumerable<(string Method, string Route, Type Controller, MethodInfo Action)> Actions()
+        {
+            foreach (var controller in Controllers())
             {
                 var classRoutes = controller.GetCustomAttributes<RouteAttribute>(true).Select(route => route.Template).DefaultIfEmpty(string.Empty).ToList();
                 foreach (var action in controller.GetMethods(BindingFlags.Instance | BindingFlags.Public))

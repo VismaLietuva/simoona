@@ -2,7 +2,9 @@ using System;
 using System.Collections.Generic;
 using System.ComponentModel.DataAnnotations;
 using Shrooms.Contracts.DataTransferObjects;
+using Shrooms.Contracts.Enums;
 using Shrooms.Premium.DataTransferObjects.Models.Vacations;
+using Shrooms.Premium.Domain.Services.Vacations;
 
 namespace Shrooms.Premium.Presentation.WebViewModels.Vacations
 {
@@ -157,6 +159,13 @@ namespace Shrooms.Premium.Presentation.WebViewModels.Vacations
         public string DateTo { get; set; }
 
         public string Note { get; set; }
+
+        /// <summary>Approves or rejects, and changes nothing else about the request.</summary>
+        public bool OnlyDecides()
+        {
+            return VacationWireFormat.ParseStatus(Status) is VacationRequestStatus.Approved or VacationRequestStatus.Rejected &&
+                   Type == null && DateFrom == null && DateTo == null && Note == null;
+        }
 
         public VacationAdminPatchDto ToDto()
         {

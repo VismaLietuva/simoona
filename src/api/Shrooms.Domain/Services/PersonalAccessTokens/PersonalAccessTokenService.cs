@@ -132,6 +132,24 @@ namespace Shrooms.Domain.Services.PersonalAccessTokens
             await _uow.SaveChangesAsync(userOrg.UserId);
         }
 
+        public async Task RevokeAllAsync(UserAndOrganizationDto userOrg)
+        {
+            var active = await _tokens
+                .Where(token => token.OrganizationId == userOrg.OrganizationId && token.UserId == userOrg.UserId && token.RevokedAt == null)
+                .ToListAsync();
+            if (active.Count == 0)
+            {
+                return;
+            }
+
+            foreach (var token in active)
+            {
+                token.RevokedAt = _clock.UtcNow;
+            }
+
+            await _uow.SaveChangesAsync(userOrg.UserId);
+        }
+
         public async Task<PersonalAccessTokenOwner> AuthenticateAsync(string token, CancellationToken cancellationToken = default)
         {
             if (!PersonalAccessTokenFormat.TryGetTenant(token, out _))
