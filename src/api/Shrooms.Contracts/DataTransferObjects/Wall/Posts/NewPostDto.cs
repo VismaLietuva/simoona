@@ -8,6 +8,8 @@ namespace Shrooms.Contracts.DataTransferObjects.Wall.Posts
 
         public string SharedEventId { get; set; }
 
+        public int? SharedVideoId { get; set; }
+
         public int WallId { get; set; }
 
         public IEnumerable<string> Images { get; set; }
