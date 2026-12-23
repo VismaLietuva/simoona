@@ -62,6 +62,8 @@ Run the setup script once against the database. It seeds all reference data (rol
 The `-OrgName` / fourth argument is optional (defaults to `testorg`).
 The script is **idempotent** — safe to run again after a partial failure.
 
+To add more users, run `setup.ps1` again with another `-Email` and, for example, `-Role User -FirstName Jane -LastName Doe` (PowerShell version only).
+
 ---
 
 ## 3. Open the app
