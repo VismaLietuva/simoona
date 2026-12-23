@@ -1334,11 +1334,15 @@ namespace Shrooms.Tests.DomainService
         }
 
         [Test]
-        public async Task Should_Leave_The_Shared_Video_Out_Of_Hidden_Posts()
+        public async Task Should_Leave_The_Shared_Event_And_Video_Out_Of_Hidden_Posts()
         {
             // Arrange
-            MockPostsForFollowedFeed(isPostHidden: true, sharedVideoId: 7);
+            var sharedEventId = Guid.NewGuid();
+            MockPostsForFollowedFeed(isPostHidden: true, sharedEventId: sharedEventId.ToString(), sharedVideoId: 7);
             MockEventPermission(true);
+            _sharedEventSummaryService
+                .GetSummariesAsync(Arg.Any<IReadOnlyCollection<Guid>>(), Arg.Any<UserAndOrganizationDto>(), Arg.Any<CancellationToken>())
+                .Returns(new Dictionary<Guid, SharedEventSummaryDto> { [sharedEventId] = new() { Id = sharedEventId } });
             _sharedVideoSummaryService
                 .GetSummariesAsync(Arg.Any<IReadOnlyCollection<int>>(), Arg.Any<UserAndOrganizationDto>(), Arg.Any<CancellationToken>())
                 .Returns(new Dictionary<int, SharedVideoSummaryDto> { [7] = new() { Id = 7 } });
@@ -1349,8 +1353,11 @@ namespace Shrooms.Tests.DomainService
 
             // Assert
             Assert.That(posts, Has.Count.EqualTo(3));
+            Assert.That(posts.Select(p => p.SharedEventId), Is.All.Null);
+            Assert.That(posts.Select(p => p.SharedEvent), Is.All.Null);
             Assert.That(posts.Select(p => p.SharedVideoId), Is.All.Null);
             Assert.That(posts.Select(p => p.SharedVideo), Is.All.Null);
+            await _sharedEventSummaryService.DidNotReceiveWithAnyArgs().GetSummariesAsync(default, default, default);
             await _sharedVideoSummaryService.DidNotReceiveWithAnyArgs().GetSummariesAsync(default, default, default);
         }
 

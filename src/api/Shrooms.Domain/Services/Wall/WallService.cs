@@ -974,7 +974,7 @@ namespace Shrooms.Domain.Services.Wall
                 postDto.Likes = MapLikesToDto(post.Likes, users);
                 postDto.IsLiked = post.IsLikedByUser(userId);
                 postDto.CanModerate = moderatedWallIds.Contains(post.WallId) || post.CreatedBy == userId;
-                postDto.SharedEventId = post.SharedEventId;
+                postDto.SharedEventId = post.IsHidden ? null : post.SharedEventId;
                 postDto.SharedVideoId = post.IsHidden ? null : post.SharedVideoId;
                 postDto.Comments = post.Comments.Select(c => new CommentDto
                 {
