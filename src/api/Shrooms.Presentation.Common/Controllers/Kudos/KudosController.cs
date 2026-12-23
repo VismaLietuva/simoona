@@ -100,7 +100,7 @@ namespace Shrooms.Presentation.Common.Controllers.Kudos
         /// <summary>
         /// Returns the kudos the current user received since they were last shown any ("while you were away").
         /// </summary>
-        /// <response code="200">The newest entries, how many arrived in all, and the time of this read. Empty when there is nothing new, the user switched the celebration off, or this is their first visit</response>
+        /// <response code="200">The newest entries, the points of everything that arrived, and the time of this read. Empty when there is nothing new, the user switched the celebration off, or this is their first visit</response>
         [HttpGet]
         [PermissionAuthorize(Permission = BasicPermissions.Kudos)]
         [ProducesResponseType(typeof(KudosCelebrationViewModel), StatusCodes.Status200OK)]
@@ -111,7 +111,7 @@ namespace Shrooms.Presentation.Common.Controllers.Kudos
             return new KudosCelebrationViewModel
             {
                 Entries = _mapper.Map<IEnumerable<KudosUserLogDto>, IEnumerable<KudosUserLogViewModel>>(celebration.Entries),
-                Count = celebration.Count,
+                Points = celebration.Points,
                 AsOf = celebration.AsOf,
                 IsFirstVisit = celebration.IsFirstVisit
             };

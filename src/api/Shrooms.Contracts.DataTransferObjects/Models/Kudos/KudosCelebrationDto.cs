@@ -12,9 +12,9 @@ namespace Shrooms.Contracts.DataTransferObjects.Models.Kudos
         public IReadOnlyCollection<KudosUserLogDto> Entries { get; set; } = Array.Empty<KudosUserLogDto>();
 
         /// <summary>
-        /// How many arrived in all, which can be more than <see cref="Entries"/> holds.
+        /// The points of everything that arrived, which can be more than <see cref="Entries"/> adds up to.
         /// </summary>
-        public int Count { get; set; }
+        public decimal Points { get; set; }
 
         /// <summary>
         /// UTC time of this read. Nothing approved after it is in <see cref="Entries"/>,

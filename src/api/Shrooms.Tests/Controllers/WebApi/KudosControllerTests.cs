@@ -225,13 +225,13 @@ namespace Shrooms.Tests.Controllers.WebApi
             var mappedEntries = new List<KudosUserLogViewModel> { new() { Id = 7 } };
             using var cancellation = new CancellationTokenSource();
             _kudosCelebrationService.GetAsync(Arg.Is<UserAndOrganizationDto>(userOrg => userOrg.UserId == "1"), cancellation.Token)
-                .Returns(new KudosCelebrationDto { Entries = entries, Count = 9, AsOf = asOf });
+                .Returns(new KudosCelebrationDto { Entries = entries, Points = 9.5m, AsOf = asOf });
             _mapper.Map<IEnumerable<KudosUserLogDto>, IEnumerable<KudosUserLogViewModel>>(entries).Returns(mappedEntries);
 
             var celebration = await _kudosController.GetCelebration(cancellation.Token);
 
             Assert.That(celebration.Entries, Is.SameAs(mappedEntries));
-            Assert.That(celebration.Count, Is.EqualTo(9));
+            Assert.That(celebration.Points, Is.EqualTo(9.5m));
             Assert.That(celebration.AsOf, Is.EqualTo(asOf));
             Assert.That(celebration.IsFirstVisit, Is.False);
         }

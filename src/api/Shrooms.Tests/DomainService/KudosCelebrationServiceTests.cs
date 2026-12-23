@@ -52,14 +52,14 @@ namespace Shrooms.Tests.DomainService
         [Test]
         public async Task GetAsync_ApprovedSinceLastSeen_AreReturnedNewestFirst()
         {
-            var older = Kudos(approved: _lastSeen.AddHours(1));
-            var newer = Kudos(approved: _lastSeen.AddHours(5));
+            var older = Kudos(approved: _lastSeen.AddHours(1), points: 10);
+            var newer = Kudos(approved: _lastSeen.AddHours(5), points: 100);
             var sut = CreateSut(older, newer);
 
             var celebration = await sut.GetAsync(UserOrg());
 
             Assert.That(celebration.Entries.Select(entry => entry.Id), Is.EqualTo(new[] { newer.Id, older.Id }));
-            Assert.That(celebration.Count, Is.EqualTo(2));
+            Assert.That(celebration.Points, Is.EqualTo(110));
             Assert.That(celebration.IsFirstVisit, Is.False);
         }
 
@@ -104,7 +104,7 @@ namespace Shrooms.Tests.DomainService
             var celebration = await sut.GetAsync(UserOrg());
 
             Assert.That(celebration.Entries, Is.Empty);
-            Assert.That(celebration.Count, Is.Zero);
+            Assert.That(celebration.Points, Is.Zero);
             Assert.That(celebration.IsFirstVisit, Is.False);
         }
 
@@ -156,10 +156,10 @@ namespace Shrooms.Tests.DomainService
         }
 
         [Test]
-        public async Task GetAsync_MoreThanFit_ReturnsTheNewestAndCountsAll()
+        public async Task GetAsync_MoreThanFit_ReturnsTheNewestAndThePointsOfAll()
         {
             var all = Enumerable.Range(1, KudosCelebrationService.MaxEntries + 2)
-                .Select(hour => Kudos(approved: _lastSeen.AddHours(hour)))
+                .Select(hour => Kudos(approved: _lastSeen.AddHours(hour), points: 2))
                 .ToArray();
             var sut = CreateSut(all);
 
@@ -167,7 +167,32 @@ namespace Shrooms.Tests.DomainService
 
             var newest = all.Reverse().Take(KudosCelebrationService.MaxEntries).Select(kudos => kudos.Id);
             Assert.That(celebration.Entries.Select(entry => entry.Id), Is.EqualTo(newest));
-            Assert.That(celebration.Count, Is.EqualTo(all.Length));
+            Assert.That(celebration.Points, Is.EqualTo(all.Length * 2));
+        }
+
+        [Test]
+        public async Task GetAsync_Points_LeaveOutWhatIsNotCelebrated()
+        {
+            var pending = Kudos(approved: _lastSeen.AddHours(1), points: 100);
+            pending.Status = KudosStatus.Pending;
+            var sut = CreateSut(
+                Kudos(approved: _lastSeen.AddHours(1), points: 3),
+                Kudos(approved: _lastSeen.AddHours(-1), points: 20),
+                Kudos(approved: _lastSeen.AddHours(1), type: KudosTypeEnum.Welcome, points: 50),
+                pending);
+
+            Assert.That((await sut.GetAsync(UserOrg())).Points, Is.EqualTo(3));
+        }
+
+        [Test]
+        public async Task GetAsync_FractionalPoints_AreNotRounded()
+        {
+            var sut = CreateSut(
+                Kudos(approved: _lastSeen.AddHours(1), points: 0.5m),
+                Kudos(approved: _lastSeen.AddHours(2), points: 0.5m),
+                Kudos(approved: _lastSeen.AddHours(3), points: 0.5m));
+
+            Assert.That((await sut.GetAsync(UserOrg())).Points, Is.EqualTo(1.5m));
         }
 
         [Test]
@@ -205,7 +230,7 @@ namespace Shrooms.Tests.DomainService
             var celebration = await sut.GetAsync(UserOrg());
 
             Assert.That(celebration.Entries, Is.Empty);
-            Assert.That(celebration.Count, Is.Zero);
+            Assert.That(celebration.Points, Is.Zero);
         }
 
         [Test]
@@ -224,7 +249,7 @@ namespace Shrooms.Tests.DomainService
             _user.Settings.Preferences = "{\"theme\":\"dark\",\"kudosCelebration\":true}";
             var sut = CreateSut(Kudos(approved: _lastSeen.AddHours(1)));
 
-            Assert.That((await sut.GetAsync(UserOrg())).Count, Is.EqualTo(1));
+            Assert.That((await sut.GetAsync(UserOrg())).Entries, Has.Count.EqualTo(1));
         }
 
         [Test]
@@ -343,7 +368,7 @@ namespace Shrooms.Tests.DomainService
 
         // A kudos that is approved on creation has Modified equal to Created; one that
         // waited for approval was created earlier.
-        private KudosLog Kudos(DateTime approved, DateTime? created = null, KudosTypeEnum type = KudosTypeEnum.Send)
+        private KudosLog Kudos(DateTime approved, DateTime? created = null, KudosTypeEnum type = KudosTypeEnum.Send, decimal points = 1)
         {
             return new KudosLog
             {
@@ -355,7 +380,7 @@ namespace Shrooms.Tests.DomainService
                 KudosSystemType = type,
                 KudosTypeName = type.ToString(),
                 Comments = "Thanks",
-                Points = 1,
+                Points = points,
                 MultiplyBy = 1,
                 Created = created ?? approved,
                 Modified = approved

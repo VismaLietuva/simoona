@@ -83,13 +83,6 @@ namespace Shrooms.Domain.Services.Kudos
                 log.Modified > seenAt &&
                 log.Modified <= asOf);
 
-            var count = await fresh.CountAsync(cancellationToken);
-
-            if (count == 0)
-            {
-                return nothing;
-            }
-
             var entries = await (from log in fresh
                                  from sender in _usersDbSet.Where(user => user.Id == log.CreatedBy).DefaultIfEmpty()
                                  orderby log.Modified descending, log.Id descending
@@ -120,7 +113,16 @@ namespace Shrooms.Domain.Services.Kudos
                 .Take(MaxEntries)
                 .ToListAsync(cancellationToken);
 
-            return new KudosCelebrationDto { Entries = entries, Count = count, AsOf = asOf };
+            if (entries.Count == 0)
+            {
+                return nothing;
+            }
+
+            // Everything that arrived, not only the entries that fit. Left unrounded:
+            // the client shows whole kudos and rounds the total once.
+            var points = await fresh.SumAsync(log => log.Points, cancellationToken);
+
+            return new KudosCelebrationDto { Entries = entries, Points = points, AsOf = asOf };
         }
 
         public async Task MarkSeenAsync(DateTime seenAt, UserAndOrganizationDto userOrg)
