@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Threading;
 using System.Threading.Tasks;
 using MapsterMapper;
 using Microsoft.AspNetCore.Authorization;
@@ -54,6 +55,20 @@ namespace Shrooms.Premium.Presentation.Api.Controllers
             {
                 return BadRequestWithError(e);
             }
+        }
+
+        /// <summary>
+        /// The number behind the sidebar badge, so the sidebar does not have to load every
+        /// group with its members to count the pending ones. Administrators only: they are
+        /// the ones who approve, and GetAll shows them every pending group.
+        /// </summary>
+        [HttpGet]
+        [Route("PendingCount")]
+        [PermissionAuthorize(Permission = AdministrationPermissions.Groups)]
+        [ProducesResponseType(typeof(int), StatusCodes.Status200OK)]
+        public async Task<IActionResult> PendingCount(CancellationToken cancellationToken = default)
+        {
+            return Ok(await _groupsService.GetPendingCountAsync(GetUserAndOrganization(), cancellationToken));
         }
 
         /// <summary>
