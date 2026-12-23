@@ -1,6 +1,9 @@
 using Microsoft.AspNetCore.Mvc;
 using NSubstitute;
 using NUnit.Framework;
+using Shrooms.Contracts.Constants;
+using Shrooms.Contracts.DataTransferObjects;
+using Shrooms.Contracts.DataTransferObjects.Wall.Posts;
 using Shrooms.Contracts.Enums;
 using Shrooms.Contracts.Infrastructure;
 using Shrooms.Contracts.ViewModels.Wall.Likes;
@@ -10,6 +13,7 @@ using Shrooms.Domain.Services.Wall.Posts;
 using Shrooms.Presentation.Api.Controllers;
 using Shrooms.Tests.Extensions;
 using Shrooms.Tests.ModelMappings;
+using System.Threading;
 using System.Threading.Tasks;
 
 namespace Shrooms.Tests.Controllers.WebApi
@@ -35,6 +39,21 @@ namespace Shrooms.Tests.Controllers.WebApi
             _postController = new PostController(ModelMapper.Create(), _wallService, _postService,
                 _permissionService, _asyncRunner);
             _postController.SetUpControllerForTesting();
+        }
+
+        [Test]
+        public async Task GetPost_Should_Pass_The_Request_Token_Down()
+        {
+            // Arrange
+            using var source = new CancellationTokenSource();
+            _wallService.GetWallPostAsync(Arg.Any<UserAndOrganizationDto>(), 1, source.Token).Returns(new PostDto { Id = 1 });
+            _permissionService.UserHasPermissionAsync(Arg.Any<UserAndOrganizationDto>(), BasicPermissions.Post, source.Token).Returns(true);
+
+            // Act
+            var result = await _postController.GetPost(1, source.Token);
+
+            // Assert
+            Assert.That(result, Is.InstanceOf<OkObjectResult>());
         }
 
         [Test]

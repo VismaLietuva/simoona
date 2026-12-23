@@ -270,15 +270,17 @@ namespace Shrooms.Domain.Services.Wall
             return await QueryForPostsAsync(userOrg, pageNumber, pageSize, null, null, filter, cancellationToken: cancellationToken);
         }
 
-        public async Task<PostDto> GetWallPostAsync(UserAndOrganizationDto userOrg, int postId)
+        public async Task<PostDto> GetWallPostAsync(UserAndOrganizationDto userOrg, int postId, CancellationToken cancellationToken = default)
         {
             var post = await _postsDbSet
                 .Include(p => p.Wall)
                 .Include(p => p.Comments)
                 .Include(p => p.Wall)
-                .FirstOrDefaultAsync(p =>
-                    p.Wall.OrganizationId == userOrg.OrganizationId &&
-                    p.Id == postId);
+                .FirstOrDefaultAsync(
+                    p =>
+                        p.Wall.OrganizationId == userOrg.OrganizationId &&
+                        p.Id == postId,
+                    cancellationToken);
 
             if (post == null)
             {
@@ -286,14 +288,14 @@ namespace Shrooms.Domain.Services.Wall
             }
 
             var postInList = new List<Post> { post };
-            var moderatedWallIds = await GetModeratedWallIdsAsync(userOrg.UserId, postInList);
-            var watchedPosts = await RetrieveWatchedPostsAsync(userOrg.UserId, postInList);
-            var users = await GetUsersAsync(postInList);
+            var moderatedWallIds = await GetModeratedWallIdsAsync(userOrg.UserId, postInList, cancellationToken);
+            var watchedPosts = await RetrieveWatchedPostsAsync(userOrg.UserId, postInList, cancellationToken);
+            var users = await GetUsersAsync(postInList, cancellationToken);
             var posts = MapPostsWithChildEntitiesToDto(userOrg.UserId, postInList, users, moderatedWallIds, watchedPosts).ToList();
 
-            await AssignEventIdsAsync(posts, userOrg);
-            await AssignSharedEventsAsync(posts, userOrg);
-            await AssignSharedVideosAsync(posts, userOrg);
+            await AssignEventIdsAsync(posts, userOrg, cancellationToken);
+            await AssignSharedEventsAsync(posts, userOrg, cancellationToken);
+            await AssignSharedVideosAsync(posts, userOrg, cancellationToken);
 
             return posts.FirstOrDefault();
         }
@@ -973,7 +975,7 @@ namespace Shrooms.Domain.Services.Wall
                 postDto.IsLiked = post.IsLikedByUser(userId);
                 postDto.CanModerate = moderatedWallIds.Contains(post.WallId) || post.CreatedBy == userId;
                 postDto.SharedEventId = post.SharedEventId;
-                postDto.SharedVideoId = post.SharedVideoId;
+                postDto.SharedVideoId = post.IsHidden ? null : post.SharedVideoId;
                 postDto.Comments = post.Comments.Select(c => new CommentDto
                 {
                     Id = c.Id,

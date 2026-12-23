@@ -1334,6 +1334,54 @@ namespace Shrooms.Tests.DomainService
         }
 
         [Test]
+        public async Task Should_Leave_The_Shared_Video_Out_Of_Hidden_Posts()
+        {
+            // Arrange
+            MockPostsForFollowedFeed(isPostHidden: true, sharedVideoId: 7);
+            MockEventPermission(true);
+            _sharedVideoSummaryService
+                .GetSummariesAsync(Arg.Any<IReadOnlyCollection<int>>(), Arg.Any<UserAndOrganizationDto>(), Arg.Any<CancellationToken>())
+                .Returns(new Dictionary<int, SharedVideoSummaryDto> { [7] = new() { Id = 7 } });
+
+            // Act
+            var posts = (await _wallService.GetAllPostsAsync(1, 10, FeedUser(), WallsListFilter.Followed)).ToList();
+            posts.Add(await _wallService.GetWallPostAsync(FeedUser(), FollowedWallId));
+
+            // Assert
+            Assert.That(posts, Has.Count.EqualTo(3));
+            Assert.That(posts.Select(p => p.SharedVideoId), Is.All.Null);
+            Assert.That(posts.Select(p => p.SharedVideo), Is.All.Null);
+            await _sharedVideoSummaryService.DidNotReceiveWithAnyArgs().GetSummariesAsync(default, default, default);
+        }
+
+        [Test]
+        public void Should_Stop_The_Single_Post_Query_When_The_Token_Is_Cancelled()
+        {
+            // Arrange
+            MockPostsForFollowedFeed();
+
+            // Act & Assert
+            Assert.That(
+                async () => await _wallService.GetWallPostAsync(FeedUser(), FollowedWallId, new CancellationToken(true)),
+                Throws.InstanceOf<OperationCanceledException>());
+        }
+
+        [Test]
+        public async Task Should_Pass_The_Token_To_The_Shared_Summaries_Of_A_Single_Post()
+        {
+            // Arrange
+            using var source = new CancellationTokenSource();
+            MockPostsForFollowedFeed(sharedEventId: Guid.NewGuid().ToString(), sharedVideoId: 7);
+
+            // Act
+            await _wallService.GetWallPostAsync(FeedUser(), FollowedWallId, source.Token);
+
+            // Assert
+            await _sharedEventSummaryService.Received(1).GetSummariesAsync(Arg.Any<IReadOnlyCollection<Guid>>(), Arg.Any<UserAndOrganizationDto>(), source.Token);
+            await _sharedVideoSummaryService.Received(1).GetSummariesAsync(Arg.Any<IReadOnlyCollection<int>>(), Arg.Any<UserAndOrganizationDto>(), source.Token);
+        }
+
+        [Test]
         public async Task Should_Not_Return_Main_Wall_Of_Another_Organization_In_Followed_Walls_List()
         {
             // Arrange
