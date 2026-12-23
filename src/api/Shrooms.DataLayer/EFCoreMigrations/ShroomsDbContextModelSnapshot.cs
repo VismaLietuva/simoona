@@ -4585,6 +4585,9 @@ namespace Shrooms.DataLayer.EFCoreMigrations
                     b.Property<bool>("IsTutorialComplete")
                         .HasColumnType("bit");
 
+                    b.Property<DateTime?>("KudosCelebratedAt")
+                        .HasColumnType("datetime2");
+
                     b.Property<DateTime>("Modified")
                         .HasColumnType("datetime2");
 
