@@ -52,6 +52,7 @@ namespace Shrooms.Presentation.Api.Controllers
         [HttpPut]
         [Route("{id:int}")]
         [PermissionAuthorize(Permission = AdministrationPermissions.Organization)]
+        [AllowPersonalAccessToken]
         public Task<IActionResult> Update(int id, [FromBody] UpdateFeatureFlagDto input)
         {
             return GuardedAsync(async () =>

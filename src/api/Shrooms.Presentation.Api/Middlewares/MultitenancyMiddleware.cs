@@ -29,7 +29,9 @@ namespace Shrooms.Presentation.Api.Middlewares
                 requestPath.StartsWith("/signin-microsoft", StringComparison.OrdinalIgnoreCase) ||
                 requestPath.StartsWith("/swagger", StringComparison.OrdinalIgnoreCase) ||
                 requestPath.StartsWith("/healthz", StringComparison.OrdinalIgnoreCase) ||
-                requestPath.StartsWith("/hangfire", StringComparison.OrdinalIgnoreCase))
+                requestPath.StartsWith("/hangfire", StringComparison.OrdinalIgnoreCase) ||
+                requestPath.StartsWith("/.well-known/", StringComparison.OrdinalIgnoreCase) ||
+                IsAnonymousOAuthEndpoint(requestPath))
             {
                 await _next(context);
                 return;
@@ -58,6 +60,19 @@ namespace Shrooms.Presentation.Api.Middlewares
             catch (OperationCanceledException)
             {
             }
+        }
+
+        /// <summary>
+        /// The MCP OAuth endpoints that run before any organization is known. The token endpoint picks the
+        /// tenant from the code or refresh token itself. Exact paths only: authorize/request and
+        /// authorize/decision are signed in and need the tenant from the token claim.
+        /// </summary>
+        private static bool IsAnonymousOAuthEndpoint(string requestPath)
+        {
+            var path = requestPath.TrimEnd('/');
+            return string.Equals(path, "/oauth/authorize", StringComparison.OrdinalIgnoreCase) ||
+                   string.Equals(path, "/oauth/register", StringComparison.OrdinalIgnoreCase) ||
+                   string.Equals(path, "/oauth/token", StringComparison.OrdinalIgnoreCase);
         }
 
         private static string ExtractTenant(HttpContext context)

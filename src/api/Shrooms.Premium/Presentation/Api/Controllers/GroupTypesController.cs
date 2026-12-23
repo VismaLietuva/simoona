@@ -65,6 +65,7 @@ namespace Shrooms.Premium.Presentation.Api.Controllers
         [Route("Create")]
         [PermissionAuthorize(Permission = AdministrationPermissions.Groups)]
         [ProducesResponseType(StatusCodes.Status200OK)]
+        [AllowPersonalAccessToken]
         public async Task<IActionResult> Create(CreateGroupTypeViewModel viewModel)
         {
             if (!ModelState.IsValid)

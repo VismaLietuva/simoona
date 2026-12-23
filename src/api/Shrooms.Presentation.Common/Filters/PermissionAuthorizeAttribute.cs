@@ -47,6 +47,15 @@ namespace Shrooms.Presentation.Common.Filters
         // leaves a module out still lets people see and edit themselves.
         public string OwnUserIdParameter { get; set; }
 
+        /// <summary>
+        /// Only someone with an administration permission passes: one is required outright, or every
+        /// alternative in AnyOf is one. PersonalAccessTokenGuardMiddleware keeps tokens away from such
+        /// endpoints' writes unless the action allows them.
+        /// </summary>
+        public bool RequiresAdministrationPermission =>
+            this.permissions.Append(this.Permission).Any(IsAdministrationPermission) ||
+            (this.AnyOf != null && this.AnyOf.Length > 0 && this.AnyOf.All(IsAdministrationPermission));
+
         public void OnAuthorization(AuthorizationFilterContext context)
         {
             if (!context.HttpContext.User.Identity.IsAuthenticated)
@@ -83,6 +92,11 @@ namespace Shrooms.Presentation.Common.Filters
             {
                 context.Result = new ObjectResult("Missing permission") { StatusCode = 403 };
             }
+        }
+
+        private static bool IsAdministrationPermission(string permission)
+        {
+            return permission != null && permission.EndsWith("_ADMINISTRATION", StringComparison.Ordinal);
         }
 
         private string OwnUserId(AuthorizationFilterContext context)
