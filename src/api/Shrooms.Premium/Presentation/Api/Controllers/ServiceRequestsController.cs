@@ -189,6 +189,19 @@ namespace Shrooms.Premium.Presentation.Api.Controllers
             return result;
         }
 
+        /// <summary>
+        /// The number behind the sidebar badge and the list heading, so they do not have to
+        /// ask GetPagedFiltered for a page of each pending status to read its item count.
+        /// Counts the requests GetPagedFiltered would show the caller.
+        /// </summary>
+        [HttpGet]
+        [PermissionAuthorize(BasicPermissions.ServiceRequest)]
+        [ProducesResponseType(typeof(int), StatusCodes.Status200OK)]
+        public async Task<IActionResult> PendingCount(CancellationToken cancellationToken = default)
+        {
+            return Ok(await _serviceRequestService.GetPendingCountAsync(GetUserAndOrganization(), cancellationToken));
+        }
+
         // The include list comes from the client, and the repository loads any
         // navigation path on the entity, so Employee.Manager.ManagedUsers or
         // Employee.Room.ApplicationUsers would pull whole teams of users into
