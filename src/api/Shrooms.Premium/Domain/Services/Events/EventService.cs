@@ -21,7 +21,9 @@ using Shrooms.Domain.Services.Wall;
 using Shrooms.Premium.Constants;
 using Shrooms.Premium.DataTransferObjects.Models.Events;
 using Shrooms.Premium.DataTransferObjects.Models.Events.Reminders;
+using Shrooms.Premium.Domain.DomainExceptions.Event;
 using Shrooms.Premium.Domain.DomainServiceValidators.Events;
+using Shrooms.Premium.Domain.Services.Email.Event;
 using Shrooms.Premium.Domain.Services.Events.Calendar.Sync;
 using Shrooms.Premium.Domain.Services.Events.Participation;
 using Shrooms.Premium.Domain.Services.Events.Utilities;
@@ -43,6 +45,9 @@ namespace Shrooms.Premium.Domain.Services.Events
         private readonly ISystemClock _systemClock;
         private readonly IEventQuestionWriter _eventQuestionWriter;
         private readonly IEventCalendarSyncScheduler _calendarSync;
+        private readonly IAsyncRunner _asyncRunner;
+        private readonly IEventCancellationWriter _cancellationWriter;
+        private readonly IEventCancellationLock _cancellationLock;
 
         private readonly DbSet<Event> _eventsDbSet;
         private readonly DbSet<EventType> _eventTypesDbSet;
@@ -63,7 +68,10 @@ namespace Shrooms.Premium.Domain.Services.Events
             IOfficeMapService officeMapService,
             ISystemClock systemClock,
             IEventQuestionWriter eventQuestionWriter,
-            IEventCalendarSyncScheduler calendarSync)
+            IEventCalendarSyncScheduler calendarSync,
+            IAsyncRunner asyncRunner,
+            IEventCancellationWriter cancellationWriter,
+            IEventCancellationLock cancellationLock)
         {
             _uow = uow;
             _eventsDbSet = uow.GetDbSet<Event>();
@@ -85,7 +93,73 @@ namespace Shrooms.Premium.Domain.Services.Events
             _systemClock = systemClock;
             _eventQuestionWriter = eventQuestionWriter;
             _calendarSync = calendarSync;
+            _asyncRunner = asyncRunner;
+            _cancellationWriter = cancellationWriter;
+            _cancellationLock = cancellationLock;
         }
+
+        // Calls the event off without removing it: the page, its wall and the participant list
+        // stay, RSVPs lock, and it is never reopened. Deleting stays the way to take back an
+        // event created by mistake. An occurrence of a recurring event is its own row, and the
+        // next one is cloned without these fields, so only this occurrence is cancelled.
+        public Task CancelAsync(Guid id, string reason, UserAndOrganizationDto userOrg) =>
+            _cancellationLock.WhileCancellingAsync(id, () => CancelLockedAsync(id, reason, userOrg));
+
+        private async Task CancelLockedAsync(Guid id, string reason, UserAndOrganizationDto userOrg)
+        {
+            // Read only: the event is checked here and written by the conditional UPDATE below.
+            // Inside the lock, so everyone whose answer was accepted is on the list to email.
+            var @event = await _eventsDbSet
+                .AsNoTracking()
+                .Include(e => e.EventParticipants)
+                .SingleOrDefaultAsync(e => e.Id == id && e.OrganizationId == userOrg.OrganizationId);
+
+            _eventValidationService.CheckIfEventExists(@event);
+            var isAdmin = await _permissionService.UserHasPermissionAsync(userOrg, AdministrationPermissions.Event);
+
+            // ReSharper disable once PossibleNullReferenceException
+            _eventValidationService.CheckIfUserHasPermission(userOrg.UserId, @event.ResponsibleUserId, isAdmin);
+            _eventValidationService.CheckIfEventIsCancelled(@event.CancelledAt);
+            _eventValidationService.CheckIfEventEndDateIsExpired(@event.EndDate);
+
+            var timestamp = _systemClock.UtcNow;
+            var cancellationReason = string.IsNullOrWhiteSpace(reason) ? null : reason.Trim();
+
+            // The lock already makes a second request wait and fail the check above. The UPDATE
+            // repeats the check, so the first reason is kept and one round of emails is sent
+            // even if something cancels the event without taking the lock.
+            var cancelled = await _cancellationWriter.TryCancelAsync(id, userOrg.OrganizationId, timestamp, cancellationReason, userOrg.UserId);
+            if (!cancelled)
+            {
+                throw new EventException(PremiumErrorCodes.EventIsCancelledCode);
+            }
+
+            // The job sees the event cancelled and removes its calendar entry for everyone on it.
+            await _calendarSync.RequestSyncAsync(id, userOrg.OrganizationId);
+
+            // Everyone who might still turn up, except the person who just cancelled it. The
+            // statuses are named because a stored one can also be Idle, which is no answer.
+            var userIdsToNotify = @event.EventParticipants
+                .Where(p => MightAttend(p) && p.ApplicationUserId != userOrg.UserId)
+                .Select(p => p.ApplicationUserId)
+                .Distinct()
+                .ToList();
+
+            if (userIdsToNotify.Count == 0)
+            {
+                return;
+            }
+
+            var eventName = @event.Name;
+            _asyncRunner.Run<IEventNotificationService>(
+                async notifier => await notifier.NotifyEventCancelledAsync(eventName, id, cancellationReason, userOrg.OrganizationId, userIdsToNotify),
+                _uow.ConnectionName);
+        }
+
+        private static bool MightAttend(EventParticipant participant) =>
+            (AttendingStatus)participant.AttendStatus is AttendingStatus.Attending
+                or AttendingStatus.AttendingVirtually
+                or AttendingStatus.MaybeAttending;
 
         public async Task DeleteAsync(Guid id, UserAndOrganizationDto userOrg)
         {
@@ -180,7 +254,9 @@ namespace Shrooms.Premium.Domain.Services.Events
                         GoingCount = e.EventParticipants.Count(p => p.AttendStatus == (int)AttendingStatus.Attending),
                         VirtuallyGoingCount = e.EventParticipants.Count(p => p.AttendStatus == (int)AttendingStatus.AttendingVirtually),
                         MaybeGoingCount = e.EventParticipants.Count(p => p.AttendStatus == (int)AttendingStatus.MaybeAttending),
-                        NotGoingCount = e.EventParticipants.Count(p => p.AttendStatus == (int)AttendingStatus.NotAttending)
+                        NotGoingCount = e.EventParticipants.Count(p => p.AttendStatus == (int)AttendingStatus.NotAttending),
+                        CancelledAt = e.CancelledAt,
+                        CancellationReason = e.CancellationReason
                     },
                     MyStatus = e.EventParticipants
                         .Where(p => p.ApplicationUserId == userId)
@@ -378,6 +454,13 @@ namespace Shrooms.Premium.Domain.Services.Events
 
         public async Task UpdateEventAsync(EditEventDto eventDto)
         {
+            // An id that is not a Guid matches no event, which the update itself reports.
+            Guid.TryParse(eventDto.Id, out var eventId);
+            await _cancellationLock.WhileNotCancellingAsync(eventId, () => UpdateEventLockedAsync(eventDto));
+        }
+
+        private async Task UpdateEventLockedAsync(EditEventDto eventDto)
+        {
             var eventToUpdate = await _eventsDbSet
                 .Include(e => e.EventParticipants).ThenInclude(participant => participant.ApplicationUser).ThenInclude(u => u.Manager)
                 .Include(e => e.EventOptions)
@@ -393,6 +476,7 @@ namespace Shrooms.Premium.Domain.Services.Events
 
             _eventValidationService.CheckIfEventExists(eventToUpdate);
             _eventValidationService.CheckIfUserHasPermission(eventDto.UserId, eventToUpdate.ResponsibleUserId, hasPermission);
+            _eventValidationService.CheckIfEventIsCancelled(eventToUpdate.CancelledAt);
             _eventValidationService.CheckIfUserHasPermissionToPin(eventDto.IsPinned, eventToUpdate.IsPinned, hasPermission);
             _eventValidationService.CheckIfCreatingEventHasInsufficientOptions(eventDto.MaxOptions, totalOptionsProvided);
             _eventValidationService.CheckIfCreatingEventHasNoChoices(eventDto.MaxOptions, totalOptionsProvided);

@@ -75,9 +75,11 @@ namespace Shrooms.Premium.Domain.Services.Events.Calendar
 
             _eventValidationService.CheckIfEventExists(@event);
 
+            // ReSharper disable once PossibleNullReferenceException
+            _eventValidationService.CheckIfEventIsCancelled(@event.CancelledAt);
+
             var calEvent = new CalendarEvent
             {
-                // ReSharper disable once PossibleNullReferenceException
                 Uid = @event.Id.ToString(),
                 Location = @event.Place,
                 Summary = @event.Name,

@@ -515,6 +515,30 @@ namespace Shrooms.Premium.Presentation.Api.Controllers
             }
         }
 
+        // Calls the event off but keeps it: unlike Delete, the page and its participants stay.
+        [HttpPost]
+        [Route("Cancel")]
+        [PermissionAuthorize(Permission = BasicPermissions.Event)]
+        [ProducesResponseType(StatusCodes.Status200OK)]
+        [InvalidatesWidgetCache(WidgetCacheTag.WallWidgets)]
+        public async Task<IActionResult> Cancel(CancelEventViewModel cancelViewModel)
+        {
+            if (cancelViewModel == null || !ModelState.IsValid)
+            {
+                return BadRequest(ModelState);
+            }
+
+            try
+            {
+                await _eventService.CancelAsync(cancelViewModel.EventId, cancelViewModel.Reason, GetUserAndOrganization());
+                return Ok();
+            }
+            catch (EventException e)
+            {
+                return BadRequest(e.Message);
+            }
+        }
+
         [HttpDelete]
         [Route("Leave")]
         [PermissionAuthorize(Permission = BasicPermissions.Event)]

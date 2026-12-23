@@ -39,5 +39,7 @@ namespace Shrooms.Premium.Presentation.WebViewModels.Events
         public AttendingStatus ParticipatingStatus { get; set; }
 
         public int MaxChoices { get; set; }
+
+        public bool IsCancelled { get; set; }
     }
 }

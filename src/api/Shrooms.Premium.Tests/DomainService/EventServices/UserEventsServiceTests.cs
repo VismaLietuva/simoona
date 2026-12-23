@@ -82,6 +82,31 @@ namespace Shrooms.Premium.Tests.DomainService.EventServices
             ClassicAssert.AreEqual(1, result.Count());
         }
 
+        [TestCase(EventReminderType.Start)]
+        [TestCase(EventReminderType.Deadline)]
+        public async Task GetReadyNotCompletedRemindersAsync_EventCancelled_ReturnsNoReminders(EventReminderType type)
+        {
+            // Arrange
+            var startDate = DateTime.UtcNow.AddDays(5);
+            var reminders = new List<EventReminder>
+            {
+                new EventReminder
+                {
+                    IsReminded = false,
+                    RemindBeforeInDays = 10,
+                    Type = type
+                }
+            };
+            CreateEventWithRemindersForGetReadyNotCompletedRemindersAsyncTest(startDate, startDate, reminders);
+            reminders[0].Event.CancelledAt = DateTime.UtcNow.AddDays(-1);
+
+            // Act
+            var result = await _sut.GetReadyNotCompletedRemindersAsync(_defaultOrganization);
+
+            // Assert
+            ClassicAssert.IsFalse(result.Any());
+        }
+
         [Test]
         public async Task GetReadyNotCompletedRemindersAsync_OnlyRemindedRemindersExist_ReturnsEmptyCollection()
         {

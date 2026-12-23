@@ -89,7 +89,8 @@ namespace Shrooms.Premium.Tests.DomainService.EventServices
                     _wallService,
                     _asyncRunner,
                     _eventAnswerValidator,
-                    _calendarSync);
+                    _calendarSync,
+                    new UnlockedEventCancellation());
         }
 
         [Test]
@@ -212,7 +213,8 @@ namespace Shrooms.Premium.Tests.DomainService.EventServices
                 _wallService,
                 _asyncRunner,
                 _eventAnswerValidator,
-                _calendarSync);
+                _calendarSync,
+                new UnlockedEventCancellation());
 
             var eventJoinDto = new EventJoinDto
             {
@@ -245,7 +247,8 @@ namespace Shrooms.Premium.Tests.DomainService.EventServices
                 _wallService,
                 _asyncRunner,
                 _eventAnswerValidator,
-                _calendarSync);
+                _calendarSync,
+                new UnlockedEventCancellation());
 
             var eventJoinDto = new EventJoinDto
             {
@@ -276,7 +279,8 @@ namespace Shrooms.Premium.Tests.DomainService.EventServices
                 _wallService,
                 _asyncRunner,
                 _eventAnswerValidator,
-                _calendarSync);
+                _calendarSync,
+                new UnlockedEventCancellation());
 
             var eventJoinDto = new EventJoinDto
             {
@@ -305,7 +309,8 @@ namespace Shrooms.Premium.Tests.DomainService.EventServices
                 _wallService,
                 _asyncRunner,
                 _eventAnswerValidator,
-                _calendarSync);
+                _calendarSync,
+                new UnlockedEventCancellation());
 
             var eventJoinDto = new EventJoinDto
             {
