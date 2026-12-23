@@ -1,0 +1,50 @@
+{
+  "source": "Shrooms.Contracts.DataTransferObjects.ApplicationUserMinimalDto, Shrooms.Contracts",
+  "destination": "Shrooms.Contracts.ViewModels.User.ApplicationUserMinimalViewModel, Shrooms.Contracts",
+  "cases": {
+    "generated": {
+      "result": {
+        "Id": "s-Id",
+        "FirstName": "s-FirstName",
+        "LastName": "s-LastName",
+        "FullName": "s-FirstName s-LastName",
+        "Email": null,
+        "PictureId": "s-PictureId",
+        "JobPosition": "s-JobPosition"
+      }
+    },
+    "generated onto an existing one": {
+      "result": {
+        "Id": "s-Id",
+        "FirstName": "s-FirstName",
+        "LastName": "s-LastName",
+        "FullName": "s-FirstName s-LastName",
+        "Email": "s-existing-Email",
+        "PictureId": "s-PictureId",
+        "JobPosition": "s-JobPosition"
+      }
+    },
+    "empty": {
+      "result": {
+        "Id": null,
+        "FirstName": null,
+        "LastName": null,
+        "FullName": " ",
+        "Email": null,
+        "PictureId": null,
+        "JobPosition": null
+      }
+    },
+    "empty onto an existing one": {
+      "result": {
+        "Id": null,
+        "FirstName": null,
+        "LastName": null,
+        "FullName": " ",
+        "Email": "s-existing-Email",
+        "PictureId": null,
+        "JobPosition": null
+      }
+    }
+  }
+}

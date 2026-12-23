@@ -1,0 +1,72 @@
+{
+  "source": "Shrooms.DataLayer.EntityModels.Models.ApplicationUser, Shrooms.DataLayer.EntityModels",
+  "destination": "Shrooms.Presentation.WebViewModels.Models.User.ApplicationUserPersonalInfoViewModel, Shrooms.Presentation.WebViewModels",
+  "cases": {
+    "generated": {
+      "result": {
+        "Username": "s-UserName",
+        "FirstName": "s-FirstName",
+        "LastName": "s-LastName",
+        "Email": "s-Email",
+        "PhoneNumber": "s-PhoneNumber",
+        "BirthDay": "2026-01-30T07:00:00Z",
+        "ShowableBirthDay": null,
+        "ShowBirthDay": false,
+        "Bio": "s-Bio",
+        "PictureId": "s-PictureId",
+        "Id": "s-Id"
+      }
+    },
+    "generated onto an existing one": {
+      "result": {
+        "Username": "s-UserName",
+        "FirstName": "s-FirstName",
+        "LastName": "s-LastName",
+        "Email": "s-Email",
+        "PhoneNumber": "s-PhoneNumber",
+        "BirthDay": "2026-01-30T07:00:00Z",
+        "ShowableBirthDay": "s-existing-ShowableBirthDay",
+        "ShowBirthDay": true,
+        "Bio": "s-Bio",
+        "PictureId": "s-PictureId",
+        "Id": "s-Id"
+      }
+    },
+    "empty": {
+      "result": {
+        "Username": null,
+        "FirstName": null,
+        "LastName": null,
+        "Email": null,
+        "PhoneNumber": null,
+        "BirthDay": null,
+        "ShowableBirthDay": null,
+        "ShowBirthDay": false,
+        "Bio": null,
+        "PictureId": null,
+        "Id": null
+      },
+      "noise": [
+        "Id"
+      ]
+    },
+    "empty onto an existing one": {
+      "result": {
+        "Username": null,
+        "FirstName": null,
+        "LastName": null,
+        "Email": null,
+        "PhoneNumber": null,
+        "BirthDay": null,
+        "ShowableBirthDay": "s-existing-ShowableBirthDay",
+        "ShowBirthDay": true,
+        "Bio": null,
+        "PictureId": null,
+        "Id": null
+      },
+      "noise": [
+        "Id"
+      ]
+    }
+  }
+}

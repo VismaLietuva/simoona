@@ -1,0 +1,80 @@
+{
+  "source": "Shrooms.DataLayer.EntityModels.Models.Seats.Seat, Shrooms.DataLayer.EntityModels",
+  "destination": "Shrooms.Presentation.WebViewModels.Models.User.PermanentSeatViewModel, Shrooms.Presentation.WebViewModels",
+  "cases": {
+    "generated": {
+      "result": {
+        "Id": 1,
+        "Name": "s-Name",
+        "Room": {
+          "Name": "s-Name",
+          "Number": "s-Number",
+          "Coordinates": "s-Coordinates",
+          "FloorId": 11,
+          "Floor": {
+            "Name": "s-Name",
+            "Map": null,
+            "OfficeId": 17,
+            "Office": null,
+            "PictureId": "s-PictureId",
+            "Id": 1
+          },
+          "RoomTypeId": 8,
+          "RoomType": {
+            "Name": "s-Name",
+            "IsWorkingRoom": true,
+            "Id": 1
+          },
+          "Id": 1
+        }
+      }
+    },
+    "generated onto an existing one": {
+      "result": {
+        "Id": 1,
+        "Name": "s-Name",
+        "Room": {
+          "Name": "s-Name",
+          "Number": "s-Number",
+          "Coordinates": "s-Coordinates",
+          "FloorId": 11,
+          "Floor": {
+            "Name": "s-Name",
+            "Map": "s-existing-Map",
+            "OfficeId": 17,
+            "Office": null,
+            "PictureId": "s-PictureId",
+            "Id": 1
+          },
+          "RoomTypeId": 8,
+          "RoomType": {
+            "Name": "s-Name",
+            "IsWorkingRoom": true,
+            "Id": 1
+          },
+          "Id": 1
+        }
+      },
+      "navigations": {
+        "Room": "kept"
+      }
+    },
+    "empty": {
+      "result": {
+        "Id": 0,
+        "Name": null,
+        "Room": null
+      }
+    },
+    "empty onto an existing one": {
+      "result": {
+        "Id": 0,
+        "Name": null,
+        "Room": null
+      },
+      "navigations": {
+        "Room": "cleared"
+      }
+    }
+  }
+}

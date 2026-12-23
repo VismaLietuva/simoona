@@ -1,0 +1,92 @@
+{
+  "source": "Shrooms.Contracts.DataTransferObjects.Wall.Posts.SharedEventSummaryDto, Shrooms.Contracts",
+  "destination": "Shrooms.Contracts.ViewModels.Wall.Posts.SharedEventSummaryViewModel, Shrooms.Contracts",
+  "cases": {
+    "generated": {
+      "result": {
+        "Id": "000002bd-0000-0000-0000-000000000000",
+        "Name": "s-Name",
+        "ImageName": "s-ImageName",
+        "Location": "s-Location",
+        "StartDate": "2026-02-02T16:00:00Z",
+        "EndDate": "2026-01-18T09:00:00Z",
+        "RegistrationDeadlineDate": "2026-01-05T09:00:00Z",
+        "IsFull": true,
+        "IsAttending": true,
+        "HasResponse": true,
+        "GoingCount": 7,
+        "Attendees": [
+          {
+            "UserId": "s-UserId",
+            "FullName": "s-FullName",
+            "ImageName": "s-ImageName"
+          }
+        ],
+        "NeedsSignUpSteps": true
+      }
+    },
+    "generated onto an existing one": {
+      "result": {
+        "Id": "000002bd-0000-0000-0000-000000000000",
+        "Name": "s-Name",
+        "ImageName": "s-ImageName",
+        "Location": "s-Location",
+        "StartDate": "2026-02-02T16:00:00Z",
+        "EndDate": "2026-01-18T09:00:00Z",
+        "RegistrationDeadlineDate": "2026-01-05T09:00:00Z",
+        "IsFull": true,
+        "IsAttending": true,
+        "HasResponse": true,
+        "GoingCount": 7,
+        "Attendees": [
+          {
+            "UserId": "s-UserId",
+            "FullName": "s-FullName",
+            "ImageName": "s-ImageName"
+          }
+        ],
+        "NeedsSignUpSteps": true
+      },
+      "navigations": {
+        "Attendees": "replaced"
+      }
+    },
+    "empty": {
+      "result": {
+        "Id": "00000000-0000-0000-0000-000000000000",
+        "Name": null,
+        "ImageName": null,
+        "Location": null,
+        "StartDate": "0001-01-01T00:00:00Z",
+        "EndDate": "0001-01-01T00:00:00Z",
+        "RegistrationDeadlineDate": "0001-01-01T00:00:00Z",
+        "IsFull": false,
+        "IsAttending": false,
+        "HasResponse": false,
+        "GoingCount": 0,
+        "Attendees": [],
+        "NeedsSignUpSteps": false
+      }
+    },
+    "empty onto an existing one": {
+      "result": {
+        "Id": "00000000-0000-0000-0000-000000000000",
+        "Name": null,
+        "ImageName": null,
+        "Location": null,
+        "StartDate": "0001-01-01T00:00:00Z",
+        "EndDate": "0001-01-01T00:00:00Z",
+        "RegistrationDeadlineDate": "0001-01-01T00:00:00Z",
+        "IsFull": false,
+        "IsAttending": false,
+        "HasResponse": false,
+        "GoingCount": 0,
+        "Attendees": [],
+        "NeedsSignUpSteps": false
+      },
+      "navigations": {
+        "Attendees": "replaced"
+      }
+    }
+  }
+}

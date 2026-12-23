@@ -1,0 +1,46 @@
+{
+  "source": "Shrooms.Premium.Presentation.WebViewModels.Events.EventDetailsParticipantViewModel, Shrooms.Premium",
+  "destination": "Shrooms.Premium.DataTransferObjects.Models.Events.EventDetailsParticipantDto, Shrooms.Premium",
+  "cases": {
+    "generated": {
+      "result": {
+        "Id": 1,
+        "UserId": "s-UserId",
+        "FullName": "s-FullName",
+        "ImageName": "s-ImageName",
+        "AttendStatus": 74,
+        "AttendComment": "s-AttendComment"
+      }
+    },
+    "generated onto an existing one": {
+      "result": {
+        "Id": 1,
+        "UserId": "s-UserId",
+        "FullName": "s-FullName",
+        "ImageName": "s-ImageName",
+        "AttendStatus": 74,
+        "AttendComment": "s-AttendComment"
+      }
+    },
+    "empty": {
+      "result": {
+        "Id": 0,
+        "UserId": null,
+        "FullName": null,
+        "ImageName": null,
+        "AttendStatus": 0,
+        "AttendComment": null
+      }
+    },
+    "empty onto an existing one": {
+      "result": {
+        "Id": 0,
+        "UserId": null,
+        "FullName": null,
+        "ImageName": null,
+        "AttendStatus": 0,
+        "AttendComment": null
+      }
+    }
+  }
+}

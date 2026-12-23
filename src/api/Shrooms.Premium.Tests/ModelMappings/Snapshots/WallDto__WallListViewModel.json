@@ -1,0 +1,86 @@
+{
+  "source": "Shrooms.Contracts.DataTransferObjects.Models.Wall.WallDto, Shrooms.Contracts.DataTransferObjects",
+  "destination": "Shrooms.Presentation.WebViewModels.Models.Wall.WallListViewModel, Shrooms.Presentation.WebViewModels",
+  "cases": {
+    "generated": {
+      "result": {
+        "Id": 1,
+        "Name": "s-Name",
+        "IsFollowing": true,
+        "Description": "s-Description",
+        "IsHiddenFromAllWalls": true,
+        "Type": "UserCreated",
+        "Moderators": [
+          {
+            "Id": "s-Id",
+            "FullName": "s-Fullname"
+          }
+        ],
+        "Logo": "s-Logo",
+        "TotalMembers": 99,
+        "PostsCount": 84,
+        "IsWallModerator": true,
+        "CreatedBy": "s-CreatedBy"
+      }
+    },
+    "generated onto an existing one": {
+      "result": {
+        "Id": 1,
+        "Name": "s-Name",
+        "IsFollowing": true,
+        "Description": "s-Description",
+        "IsHiddenFromAllWalls": true,
+        "Type": "UserCreated",
+        "Moderators": [
+          {
+            "Id": "s-Id",
+            "FullName": "s-Fullname"
+          }
+        ],
+        "Logo": "s-Logo",
+        "TotalMembers": 99,
+        "PostsCount": 84,
+        "IsWallModerator": true,
+        "CreatedBy": "s-CreatedBy"
+      },
+      "navigations": {
+        "Moderators": "replaced"
+      }
+    },
+    "empty": {
+      "result": {
+        "Id": 0,
+        "Name": null,
+        "IsFollowing": false,
+        "Description": null,
+        "IsHiddenFromAllWalls": false,
+        "Type": "Main",
+        "Moderators": [],
+        "Logo": null,
+        "TotalMembers": 0,
+        "PostsCount": 0,
+        "IsWallModerator": false,
+        "CreatedBy": null
+      }
+    },
+    "empty onto an existing one": {
+      "result": {
+        "Id": 0,
+        "Name": null,
+        "IsFollowing": false,
+        "Description": null,
+        "IsHiddenFromAllWalls": false,
+        "Type": "Main",
+        "Moderators": [],
+        "Logo": null,
+        "TotalMembers": 0,
+        "PostsCount": 0,
+        "IsWallModerator": false,
+        "CreatedBy": null
+      },
+      "navigations": {
+        "Moderators": "replaced"
+      }
+    }
+  }
+}

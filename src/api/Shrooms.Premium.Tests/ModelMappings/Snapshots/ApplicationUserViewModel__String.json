@@ -1,0 +1,12 @@
+{
+  "source": "Shrooms.Presentation.WebViewModels.Models.ApplicationUserViewModel, Shrooms.Presentation.WebViewModels",
+  "destination": "System.String, System.Private.CoreLib",
+  "cases": {
+    "generated": {
+      "result": "s-Id"
+    },
+    "empty": {
+      "result": null
+    }
+  }
+}

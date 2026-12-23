@@ -1,0 +1,66 @@
+{
+  "source": "Shrooms.Premium.Presentation.WebViewModels.Events.UpdateAttendStatusViewModel, Shrooms.Premium",
+  "destination": "Shrooms.Premium.DataTransferObjects.Models.Events.UpdateAttendStatusDto, Shrooms.Premium",
+  "cases": {
+    "generated": {
+      "result": {
+        "EventId": "0000021d-0000-0000-0000-000000000000",
+        "AttendStatus": 1,
+        "AttendComment": "s-AttendComment",
+        "ChosenOptions": null,
+        "Answers": null,
+        "OrganizationId": 0,
+        "UserId": null
+      }
+    },
+    "generated onto an existing one": {
+      "result": {
+        "EventId": "0000021d-0000-0000-0000-000000000000",
+        "AttendStatus": 1,
+        "AttendComment": "s-AttendComment",
+        "ChosenOptions": [
+          19
+        ],
+        "Answers": [
+          74
+        ],
+        "OrganizationId": 75,
+        "UserId": "s-existing-UserId"
+      },
+      "navigations": {
+        "Answers": "kept with its items",
+        "ChosenOptions": "kept with its items"
+      }
+    },
+    "empty": {
+      "result": {
+        "EventId": "00000000-0000-0000-0000-000000000000",
+        "AttendStatus": 0,
+        "AttendComment": null,
+        "ChosenOptions": null,
+        "Answers": null,
+        "OrganizationId": 0,
+        "UserId": null
+      }
+    },
+    "empty onto an existing one": {
+      "result": {
+        "EventId": "00000000-0000-0000-0000-000000000000",
+        "AttendStatus": 0,
+        "AttendComment": null,
+        "ChosenOptions": [
+          19
+        ],
+        "Answers": [
+          74
+        ],
+        "OrganizationId": 75,
+        "UserId": "s-existing-UserId"
+      },
+      "navigations": {
+        "Answers": "kept with its items",
+        "ChosenOptions": "kept with its items"
+      }
+    }
+  }
+}

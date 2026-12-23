@@ -1,0 +1,30 @@
+{
+  "source": "Shrooms.Presentation.WebViewModels.Models.VideoLibrary.VideoLibraryMaterialViewModel, Shrooms.Presentation.WebViewModels",
+  "destination": "Shrooms.Contracts.DataTransferObjects.Models.VideoLibrary.VideoLibraryMaterialDto, Shrooms.Contracts.DataTransferObjects",
+  "cases": {
+    "generated": {
+      "result": {
+        "Title": "s-Title",
+        "Url": "s-Url"
+      }
+    },
+    "generated onto an existing one": {
+      "result": {
+        "Title": "s-Title",
+        "Url": "s-Url"
+      }
+    },
+    "empty": {
+      "result": {
+        "Title": null,
+        "Url": null
+      }
+    },
+    "empty onto an existing one": {
+      "result": {
+        "Title": null,
+        "Url": null
+      }
+    }
+  }
+}

@@ -5,7 +5,7 @@ using Shrooms.Premium.Presentation.WebViewModels.Map;
 
 namespace Shrooms.Premium.Presentation.ModelMappings.Profiles
 {
-    /// <summary>Mapster translation of the <see cref="OfficeMapProfile"/> AutoMapper profile.</summary>
+    /// <summary>The office map maps.</summary>
     public class OfficeMapRegister : IRegister
     {
         public void Register(TypeAdapterConfig config)

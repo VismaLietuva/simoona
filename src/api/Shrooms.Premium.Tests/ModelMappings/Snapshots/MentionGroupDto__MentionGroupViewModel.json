@@ -1,0 +1,34 @@
+{
+  "source": "Shrooms.Contracts.DataTransferObjects.Wall.Mentions.MentionGroupDto, Shrooms.Contracts",
+  "destination": "Shrooms.Presentation.WebViewModels.Models.Wall.Mentions.MentionGroupViewModel, Shrooms.Presentation.WebViewModels",
+  "cases": {
+    "generated": {
+      "result": {
+        "Id": 1,
+        "Name": "s-Name",
+        "MemberCount": 21
+      }
+    },
+    "generated onto an existing one": {
+      "result": {
+        "Id": 1,
+        "Name": "s-Name",
+        "MemberCount": 21
+      }
+    },
+    "empty": {
+      "result": {
+        "Id": 0,
+        "Name": null,
+        "MemberCount": 0
+      }
+    },
+    "empty onto an existing one": {
+      "result": {
+        "Id": 0,
+        "Name": null,
+        "MemberCount": 0
+      }
+    }
+  }
+}

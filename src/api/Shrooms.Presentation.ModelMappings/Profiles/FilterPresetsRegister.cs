@@ -4,7 +4,7 @@ using Shrooms.Presentation.WebViewModels.Models.FilterPresets;
 
 namespace Shrooms.Presentation.ModelMappings.Profiles
 {
-    /// <summary>Mapster translation of the <see cref="FilterPresets"/> AutoMapper profile.</summary>
+    /// <summary>The filter preset maps.</summary>
     public class FilterPresetsRegister : IRegister
     {
         public void Register(TypeAdapterConfig config)

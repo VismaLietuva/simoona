@@ -1,0 +1,15 @@
+{
+  "source": "Shrooms.DataLayer.EntityModels.Models.ApplicationUser, Shrooms.DataLayer.EntityModels",
+  "destination": "System.String, System.Private.CoreLib",
+  "cases": {
+    "generated": {
+      "result": "s-Id"
+    },
+    "empty": {
+      "result": null,
+      "noise": [
+        "(value)"
+      ]
+    }
+  }
+}

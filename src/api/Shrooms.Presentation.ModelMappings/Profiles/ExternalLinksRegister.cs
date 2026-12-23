@@ -4,7 +4,7 @@ using Shrooms.Presentation.WebViewModels.Models.ExternalLink;
 
 namespace Shrooms.Presentation.ModelMappings.Profiles
 {
-    /// <summary>Mapster translation of the <see cref="ExternalLinks"/> AutoMapper profile.</summary>
+    /// <summary>The external link maps.</summary>
     public class ExternalLinksRegister : IRegister
     {
         public void Register(TypeAdapterConfig config)

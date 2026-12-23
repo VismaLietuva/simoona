@@ -1,7 +1,5 @@
 using System;
-using AutoMapper;
 using Shrooms.Presentation.ModelMappings.MapsterSetup;
-using Shrooms.Premium.Presentation.ModelMappings.Profiles;
 
 namespace Shrooms.Premium.Tests.ModelMappings
 {
@@ -13,24 +11,6 @@ namespace Shrooms.Premium.Tests.ModelMappings
         public static MapsterMapper.IMapper Create()
         {
             return Mapper.Value;
-        }
-
-        // AutoMapper's, for the tests that check the AutoMapper profiles until they are deleted.
-        public static IMapper CreateAutoMapper()
-        {
-            var configuration = new MapperConfiguration(cfg =>
-            {
-                cfg.AddProfile<OrganizationalStructureProfile>();
-                cfg.AddProfile<ServiceRequestProfile>();
-                cfg.AddProfile<CommitteeProfile>();
-                cfg.AddProfile<GroupProfile>();
-                cfg.AddProfile<KudosShopProfile>();
-                cfg.AddProfile<LoyaltyKudosProfile>();
-                cfg.AddProfile<EventsProfile>();
-                cfg.AddProfile<VacationsProfile>();
-                cfg.AddProfile<LotteryProfile>();
-            });
-            return configuration.CreateMapper();
         }
     }
 }

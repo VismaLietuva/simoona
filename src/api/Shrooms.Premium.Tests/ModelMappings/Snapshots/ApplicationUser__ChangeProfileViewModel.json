@@ -1,0 +1,252 @@
+{
+  "source": "Shrooms.DataLayer.EntityModels.Models.ApplicationUser, Shrooms.DataLayer.EntityModels",
+  "destination": "Shrooms.Presentation.WebViewModels.Models.ChangeProfile.ChangeProfileViewModel, Shrooms.Presentation.WebViewModels",
+  "cases": {
+    "generated": {
+      "result": {
+        "Id": "s-Id",
+        "Info": {
+          "FirstName": null,
+          "LastName": null,
+          "Email": null,
+          "EmailConfirmed": false,
+          "JobTitle": null,
+          "Skills": null,
+          "Bio": null,
+          "EmploymentDate": null,
+          "QualificationLevelId": null,
+          "QualificationLevel": null,
+          "IsAbsent": false,
+          "AbsentComment": null,
+          "PictureId": null,
+          "Organization": null,
+          "OrganizationId": 0,
+          "PhoneNumber": null,
+          "Birthday": null,
+          "WorkingHours": null,
+          "Roles": null,
+          "Certificates": null,
+          "Id": "s-Id"
+        },
+        "Office": {
+          "RoomId": null,
+          "Room": null,
+          "Id": "s-Id"
+        },
+        "Login": {
+          "UserName": null,
+          "OldPassword": null,
+          "NewPassword": null,
+          "Id": "s-Id"
+        }
+      }
+    },
+    "generated onto an existing one": {
+      "result": {
+        "Id": "s-Id",
+        "Info": {
+          "FirstName": "s-existing-FirstName",
+          "LastName": "s-existing-LastName",
+          "Email": "s-existing-Email",
+          "EmailConfirmed": true,
+          "JobTitle": "s-existing-JobTitle",
+          "Skills": "s-existing-Skills",
+          "Bio": "s-existing-Bio",
+          "EmploymentDate": "2026-01-03T09:00:00Z",
+          "QualificationLevelId": 41,
+          "QualificationLevel": {
+            "Name": "s-existing-Name",
+            "SortOrder": 3,
+            "ApplicationUsers": null,
+            "OrganizationId": 75,
+            "Organization": null,
+            "Id": 38,
+            "Created": "2026-02-09T23:00:00Z",
+            "CreatedBy": "s-existing-CreatedBy",
+            "Modified": "2026-01-01T08:00:00Z",
+            "ModifiedBy": "s-existing-ModifiedBy"
+          },
+          "IsAbsent": true,
+          "AbsentComment": "s-existing-AbsentComment",
+          "PictureId": "s-existing-PictureId",
+          "Organization": {
+            "Name": "s-existing-Name",
+            "ShortName": "s-existing-ShortName",
+            "Id": 38
+          },
+          "OrganizationId": 75,
+          "PhoneNumber": "s-existing-PhoneNumber",
+          "Birthday": "2026-01-21T12:00:00Z",
+          "WorkingHours": {
+            "StartTime": "15:48:00",
+            "EndTime": "03:47:00",
+            "LunchStart": "08:49:00",
+            "LunchEnd": "15:04:00",
+            "FullTime": true,
+            "PartTimeHours": 32
+          },
+          "Roles": [],
+          "Certificates": [],
+          "Id": "s-Id"
+        },
+        "Office": {
+          "RoomId": 57,
+          "Room": {
+            "Name": "s-existing-Name",
+            "Number": "s-existing-Number",
+            "Coordinates": "s-existing-Coordinates",
+            "FloorId": 48,
+            "Floor": null,
+            "ApplicationUsers": null,
+            "Office": null,
+            "ApplicationUsersCount": 0,
+            "RoomTypeId": 45,
+            "RoomType": null,
+            "Id": 38
+          },
+          "Id": "s-Id"
+        },
+        "Login": {
+          "UserName": "s-existing-UserName",
+          "OldPassword": "s-existing-OldPassword",
+          "NewPassword": "s-existing-NewPassword",
+          "Id": "s-Id"
+        }
+      },
+      "navigations": {
+        "Info": "kept",
+        "Login": "kept",
+        "Office": "kept"
+      }
+    },
+    "empty": {
+      "result": {
+        "Id": null,
+        "Info": {
+          "FirstName": null,
+          "LastName": null,
+          "Email": null,
+          "EmailConfirmed": false,
+          "JobTitle": null,
+          "Skills": null,
+          "Bio": null,
+          "EmploymentDate": null,
+          "QualificationLevelId": null,
+          "QualificationLevel": null,
+          "IsAbsent": false,
+          "AbsentComment": null,
+          "PictureId": null,
+          "Organization": null,
+          "OrganizationId": 0,
+          "PhoneNumber": null,
+          "Birthday": null,
+          "WorkingHours": null,
+          "Roles": null,
+          "Certificates": null,
+          "Id": null
+        },
+        "Office": {
+          "RoomId": null,
+          "Room": null,
+          "Id": null
+        },
+        "Login": {
+          "UserName": null,
+          "OldPassword": null,
+          "NewPassword": null,
+          "Id": null
+        }
+      },
+      "noise": [
+        "Id",
+        "Info.Id",
+        "Office.Id",
+        "Login.Id"
+      ]
+    },
+    "empty onto an existing one": {
+      "result": {
+        "Id": null,
+        "Info": {
+          "FirstName": "s-existing-FirstName",
+          "LastName": "s-existing-LastName",
+          "Email": "s-existing-Email",
+          "EmailConfirmed": true,
+          "JobTitle": "s-existing-JobTitle",
+          "Skills": "s-existing-Skills",
+          "Bio": "s-existing-Bio",
+          "EmploymentDate": "2026-01-03T09:00:00Z",
+          "QualificationLevelId": 41,
+          "QualificationLevel": {
+            "Name": "s-existing-Name",
+            "SortOrder": 3,
+            "ApplicationUsers": null,
+            "OrganizationId": 75,
+            "Organization": null,
+            "Id": 38,
+            "Created": "2026-02-09T23:00:00Z",
+            "CreatedBy": "s-existing-CreatedBy",
+            "Modified": "2026-01-01T08:00:00Z",
+            "ModifiedBy": "s-existing-ModifiedBy"
+          },
+          "IsAbsent": true,
+          "AbsentComment": "s-existing-AbsentComment",
+          "PictureId": "s-existing-PictureId",
+          "Organization": {
+            "Name": "s-existing-Name",
+            "ShortName": "s-existing-ShortName",
+            "Id": 38
+          },
+          "OrganizationId": 75,
+          "PhoneNumber": "s-existing-PhoneNumber",
+          "Birthday": "2026-01-21T12:00:00Z",
+          "WorkingHours": {
+            "StartTime": "15:48:00",
+            "EndTime": "03:47:00",
+            "LunchStart": "08:49:00",
+            "LunchEnd": "15:04:00",
+            "FullTime": true,
+            "PartTimeHours": 32
+          },
+          "Roles": [],
+          "Certificates": [],
+          "Id": null
+        },
+        "Office": {
+          "RoomId": 57,
+          "Room": {
+            "Name": "s-existing-Name",
+            "Number": "s-existing-Number",
+            "Coordinates": "s-existing-Coordinates",
+            "FloorId": 48,
+            "Floor": null,
+            "ApplicationUsers": null,
+            "Office": null,
+            "ApplicationUsersCount": 0,
+            "RoomTypeId": 45,
+            "RoomType": null,
+            "Id": 38
+          },
+          "Id": null
+        },
+        "Login": {
+          "UserName": "s-existing-UserName",
+          "OldPassword": "s-existing-OldPassword",
+          "NewPassword": "s-existing-NewPassword",
+          "Id": null
+        }
+      },
+      "noise": [
+        "Id",
+        "Info.Id",
+        "Office.Id",
+        "Login.Id"
+      ],
+      "navigations": {
+        "Info": "kept",
+        "Login": "kept",
+        "Office": "kept"
+      }
+    }
+  }
+}

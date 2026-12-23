@@ -1,0 +1,76 @@
+{
+  "source": "Shrooms.Presentation.WebViewModels.Models.BlacklistUsers.UpdateBlacklistUserViewModel, Shrooms.Presentation.WebViewModels",
+  "destination": "Shrooms.Contracts.DataTransferObjects.BlacklistUsers.BlacklistUserDto, Shrooms.Contracts",
+  "cases": {
+    "generated": {
+      "result": {
+        "UserId": "s-UserId",
+        "EndDate": "2026-01-18T09:00:00Z",
+        "Reason": "s-Reason",
+        "Modified": "0001-01-01T00:00:00Z",
+        "ModifiedBy": null,
+        "ModifiedByUserFirstName": null,
+        "ModifiedByUserLastName": null,
+        "Created": "0001-01-01T00:00:00Z",
+        "CreatedBy": null,
+        "CreatedByUserFirstName": null,
+        "CreatedByUserLastName": null,
+        "Status": 0
+      }
+    },
+    "generated onto an existing one": {
+      "result": {
+        "UserId": "s-UserId",
+        "EndDate": "2026-01-18T09:00:00Z",
+        "Reason": "s-Reason",
+        "Modified": "2026-01-01T08:00:00Z",
+        "ModifiedBy": "s-existing-ModifiedBy",
+        "ModifiedByUserFirstName": "s-existing-ModifiedByUserFirstName",
+        "ModifiedByUserLastName": "s-existing-ModifiedByUserLastName",
+        "Created": "2026-02-09T23:00:00Z",
+        "CreatedBy": "s-existing-CreatedBy",
+        "CreatedByUserFirstName": "s-existing-CreatedByUserFirstName",
+        "CreatedByUserLastName": "s-existing-CreatedByUserLastName",
+        "Status": 2
+      }
+    },
+    "empty": {
+      "result": {
+        "UserId": null,
+        "EndDate": null,
+        "Reason": null,
+        "Modified": "0001-01-01T00:00:00Z",
+        "ModifiedBy": null,
+        "ModifiedByUserFirstName": null,
+        "ModifiedByUserLastName": null,
+        "Created": "0001-01-01T00:00:00Z",
+        "CreatedBy": null,
+        "CreatedByUserFirstName": null,
+        "CreatedByUserLastName": null,
+        "Status": 0
+      },
+      "noise": [
+        "EndDate"
+      ]
+    },
+    "empty onto an existing one": {
+      "result": {
+        "UserId": null,
+        "EndDate": null,
+        "Reason": null,
+        "Modified": "2026-01-01T08:00:00Z",
+        "ModifiedBy": "s-existing-ModifiedBy",
+        "ModifiedByUserFirstName": "s-existing-ModifiedByUserFirstName",
+        "ModifiedByUserLastName": "s-existing-ModifiedByUserLastName",
+        "Created": "2026-02-09T23:00:00Z",
+        "CreatedBy": "s-existing-CreatedBy",
+        "CreatedByUserFirstName": "s-existing-CreatedByUserFirstName",
+        "CreatedByUserLastName": "s-existing-CreatedByUserLastName",
+        "Status": 2
+      },
+      "noise": [
+        "EndDate"
+      ]
+    }
+  }
+}

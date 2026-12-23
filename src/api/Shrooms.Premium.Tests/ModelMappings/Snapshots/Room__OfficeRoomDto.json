@@ -1,0 +1,34 @@
+{
+  "source": "Shrooms.DataLayer.EntityModels.Models.Room, Shrooms.DataLayer.EntityModels",
+  "destination": "Shrooms.Premium.DataTransferObjects.Models.OfficeMap.OfficeRoomDto, Shrooms.Premium",
+  "cases": {
+    "generated": {
+      "result": {
+        "Name": "s-Name",
+        "Number": "s-Number",
+        "Coordinates": "s-Coordinates"
+      }
+    },
+    "generated onto an existing one": {
+      "result": {
+        "Name": "s-Name",
+        "Number": "s-Number",
+        "Coordinates": "s-Coordinates"
+      }
+    },
+    "empty": {
+      "result": {
+        "Name": null,
+        "Number": null,
+        "Coordinates": null
+      }
+    },
+    "empty onto an existing one": {
+      "result": {
+        "Name": null,
+        "Number": null,
+        "Coordinates": null
+      }
+    }
+  }
+}

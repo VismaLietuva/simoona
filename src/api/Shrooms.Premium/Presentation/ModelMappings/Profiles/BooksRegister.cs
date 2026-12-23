@@ -10,7 +10,7 @@ using Shrooms.Premium.Presentation.WebViewModels.Book.BooksByOffice;
 
 namespace Shrooms.Premium.Presentation.ModelMappings.Profiles
 {
-    /// <summary>Mapster translation of the <see cref="Books"/> AutoMapper profile.</summary>
+    /// <summary>The book maps.</summary>
     public class BooksRegister : IRegister
     {
         public void Register(TypeAdapterConfig config)
@@ -26,7 +26,7 @@ namespace Shrooms.Premium.Presentation.ModelMappings.Profiles
             config.NewConfig<RetrievedBookInfoDto, RetrievedBookInfoViewModel>();
             config.NewConfig<BooksByOfficeDto, BooksByOfficeViewModel>();
             config.NewConfig<BasicBookUserDto, BasicBookUserViewModel>();
-            // LazyPaged has no parameterless constructor. As with AutoMapper's ConstructUsing, the members are then mapped
+            // LazyPaged has no parameterless constructor. After ConstructUsing, the members are mapped
             // from the source by name, Entries through the BooksByOfficeDto map above, so they overwrite what the
             // constructor set (PageCount included).
             config.NewConfig<ILazyPaged<BooksByOfficeDto>, LazyPaged<BooksByOfficeViewModel>>()

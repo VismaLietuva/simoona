@@ -4,12 +4,12 @@ using Shrooms.DataLayer.EntityModels.Models;
 
 namespace Shrooms.Presentation.ModelMappings.Profiles
 {
-    /// <summary>Mapster translation of the administration maps of the <see cref="Other"/> AutoMapper profile.</summary>
+    /// <summary>The administration maps.</summary>
     public class AdministrationRegister : IRegister
     {
         public void Register(TypeAdapterConfig config)
         {
-            // HasRoom is what AdministrationUserRoomResolver computes for AutoMapper.
+            // A RoomId of 0 or less counts as no room.
             config.NewConfig<ApplicationUser, AdministrationUserDto>()
                 .Map(dest => dest.HasRoom, src => src.RoomId != null && !(src.RoomId <= 0))
                 .Map(dest => dest.JobTitle, src => src.JobPosition.Title);

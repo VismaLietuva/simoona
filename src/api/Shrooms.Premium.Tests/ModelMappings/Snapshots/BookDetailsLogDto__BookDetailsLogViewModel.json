@@ -1,0 +1,50 @@
+{
+  "source": "Shrooms.Premium.DataTransferObjects.Models.Books.BookDetails.BookDetailsLogDto, Shrooms.Premium",
+  "destination": "Shrooms.Premium.Presentation.WebViewModels.Book.BookDetails.BookDetailsLogViewModel, Shrooms.Premium",
+  "cases": {
+    "generated": {
+      "result": {
+        "UserId": "s-UserId",
+        "LogId": 11,
+        "TakenFrom": "2026-01-10T09:00:00Z",
+        "TakenTill": "2026-01-24T04:00:00Z",
+        "Returned": "2026-01-11T01:00:00Z",
+        "FullName": "s-FullName",
+        "PictureId": "s-PictureId"
+      }
+    },
+    "generated onto an existing one": {
+      "result": {
+        "UserId": "s-UserId",
+        "LogId": 11,
+        "TakenFrom": "2026-01-10T09:00:00Z",
+        "TakenTill": "2026-01-24T04:00:00Z",
+        "Returned": "2026-01-11T01:00:00Z",
+        "FullName": "s-FullName",
+        "PictureId": "s-PictureId"
+      }
+    },
+    "empty": {
+      "result": {
+        "UserId": null,
+        "LogId": 0,
+        "TakenFrom": "0001-01-01T00:00:00Z",
+        "TakenTill": "0001-01-01T00:00:00Z",
+        "Returned": null,
+        "FullName": null,
+        "PictureId": null
+      }
+    },
+    "empty onto an existing one": {
+      "result": {
+        "UserId": null,
+        "LogId": 0,
+        "TakenFrom": "0001-01-01T00:00:00Z",
+        "TakenTill": "0001-01-01T00:00:00Z",
+        "Returned": null,
+        "FullName": null,
+        "PictureId": null
+      }
+    }
+  }
+}

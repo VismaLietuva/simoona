@@ -1,0 +1,12 @@
+{
+  "source": "Shrooms.DataLayer.EntityModels.Models.Exam, Shrooms.DataLayer.EntityModels",
+  "destination": "System.Int32, System.Private.CoreLib",
+  "cases": {
+    "generated": {
+      "result": 1
+    },
+    "empty": {
+      "result": 0
+    }
+  }
+}

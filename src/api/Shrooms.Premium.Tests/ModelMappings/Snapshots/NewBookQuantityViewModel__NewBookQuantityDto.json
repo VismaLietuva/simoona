@@ -1,0 +1,30 @@
+{
+  "source": "Shrooms.Premium.Presentation.WebViewModels.Book.BookDetails.NewBookQuantityViewModel, Shrooms.Premium",
+  "destination": "Shrooms.Premium.DataTransferObjects.Models.Books.BookDetails.NewBookQuantityDto, Shrooms.Premium",
+  "cases": {
+    "generated": {
+      "result": {
+        "OfficeId": 17,
+        "BookQuantity": 16
+      }
+    },
+    "generated onto an existing one": {
+      "result": {
+        "OfficeId": 17,
+        "BookQuantity": 16
+      }
+    },
+    "empty": {
+      "result": {
+        "OfficeId": 0,
+        "BookQuantity": 0
+      }
+    },
+    "empty onto an existing one": {
+      "result": {
+        "OfficeId": 0,
+        "BookQuantity": 0
+      }
+    }
+  }
+}

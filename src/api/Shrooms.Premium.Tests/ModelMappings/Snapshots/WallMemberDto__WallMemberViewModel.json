@@ -1,0 +1,46 @@
+{
+  "source": "Shrooms.Contracts.DataTransferObjects.Models.Wall.WallMemberDto, Shrooms.Contracts.DataTransferObjects",
+  "destination": "Shrooms.Presentation.WebViewModels.Models.Wall.WallMemberViewModel, Shrooms.Presentation.WebViewModels",
+  "cases": {
+    "generated": {
+      "result": {
+        "FullName": "s-FullName",
+        "ProfilePicture": "s-ProfilePicture",
+        "IsCurrentUser": true,
+        "Id": "s-Id",
+        "JobTitle": "s-JobTitle",
+        "IsModerator": true
+      }
+    },
+    "generated onto an existing one": {
+      "result": {
+        "FullName": "s-FullName",
+        "ProfilePicture": "s-ProfilePicture",
+        "IsCurrentUser": true,
+        "Id": "s-Id",
+        "JobTitle": "s-JobTitle",
+        "IsModerator": true
+      }
+    },
+    "empty": {
+      "result": {
+        "FullName": null,
+        "ProfilePicture": null,
+        "IsCurrentUser": false,
+        "Id": null,
+        "JobTitle": null,
+        "IsModerator": false
+      }
+    },
+    "empty onto an existing one": {
+      "result": {
+        "FullName": null,
+        "ProfilePicture": null,
+        "IsCurrentUser": false,
+        "Id": null,
+        "JobTitle": null,
+        "IsModerator": false
+      }
+    }
+  }
+}

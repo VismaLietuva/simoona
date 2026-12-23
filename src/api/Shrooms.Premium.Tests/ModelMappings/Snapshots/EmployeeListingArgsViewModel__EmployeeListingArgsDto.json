@@ -1,0 +1,42 @@
+{
+  "source": "Shrooms.Presentation.WebViewModels.Models.Employees.EmployeeListingArgsViewModel, Shrooms.Presentation.WebViewModels",
+  "destination": "Shrooms.Contracts.DataTransferObjects.Employees.EmployeeListingArgsDto, Shrooms.Contracts",
+  "cases": {
+    "generated": {
+      "result": {
+        "Search": "s-Search",
+        "SortByProperties": "s-SortByProperties",
+        "Page": 49,
+        "PageSize": 86,
+        "ShowOnlyBlacklisted": true
+      }
+    },
+    "generated onto an existing one": {
+      "result": {
+        "Search": "s-Search",
+        "SortByProperties": "s-SortByProperties",
+        "Page": 49,
+        "PageSize": 86,
+        "ShowOnlyBlacklisted": true
+      }
+    },
+    "empty": {
+      "result": {
+        "Search": null,
+        "SortByProperties": null,
+        "Page": 1,
+        "PageSize": 10,
+        "ShowOnlyBlacklisted": false
+      }
+    },
+    "empty onto an existing one": {
+      "result": {
+        "Search": null,
+        "SortByProperties": null,
+        "Page": 1,
+        "PageSize": 10,
+        "ShowOnlyBlacklisted": false
+      }
+    }
+  }
+}

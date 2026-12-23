@@ -4,7 +4,7 @@ using Shrooms.Premium.Presentation.WebViewModels.Vacations;
 
 namespace Shrooms.Premium.Presentation.ModelMappings.Profiles
 {
-    /// <summary>Mapster translation of the <see cref="VacationsProfile"/> AutoMapper profile.</summary>
+    /// <summary>The vacation maps.</summary>
     public class VacationsRegister : IRegister
     {
         public void Register(TypeAdapterConfig config)

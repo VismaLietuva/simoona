@@ -5,7 +5,7 @@ using Shrooms.Presentation.WebViewModels.Models.Roles;
 
 namespace Shrooms.Presentation.ModelMappings.Profiles
 {
-    /// <summary>Mapster translation of the application role maps of the <see cref="Other"/> AutoMapper profile.</summary>
+    /// <summary>The application role maps.</summary>
     public class ApplicationRolesRegister : IRegister
     {
         public void Register(TypeAdapterConfig config)

@@ -1,0 +1,46 @@
+{
+  "source": "Shrooms.Contracts.DataTransferObjects.Models.Birthdays.BirthdayDto, Shrooms.Contracts.DataTransferObjects",
+  "destination": "Shrooms.Presentation.WebViewModels.Models.Birthday.BirthdayViewModel, Shrooms.Presentation.WebViewModels",
+  "cases": {
+    "generated": {
+      "result": {
+        "Id": "s-Id",
+        "FirstName": "s-FirstName",
+        "LastName": "s-LastName",
+        "DayOfWeek": "s-DayOfWeek",
+        "DateString": "2026-01-24",
+        "PictureId": "s-PictureId"
+      }
+    },
+    "generated onto an existing one": {
+      "result": {
+        "Id": "s-Id",
+        "FirstName": "s-FirstName",
+        "LastName": "s-LastName",
+        "DayOfWeek": "s-DayOfWeek",
+        "DateString": "2026-01-24",
+        "PictureId": "s-PictureId"
+      }
+    },
+    "empty": {
+      "result": {
+        "Id": null,
+        "FirstName": null,
+        "LastName": null,
+        "DayOfWeek": null,
+        "DateString": "0001-01-01",
+        "PictureId": null
+      }
+    },
+    "empty onto an existing one": {
+      "result": {
+        "Id": null,
+        "FirstName": null,
+        "LastName": null,
+        "DayOfWeek": null,
+        "DateString": "0001-01-01",
+        "PictureId": null
+      }
+    }
+  }
+}

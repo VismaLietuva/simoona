@@ -1,0 +1,58 @@
+{
+  "source": "Shrooms.Premium.DataTransferObjects.Models.Groups.GroupMemberDto, Shrooms.Premium",
+  "destination": "Shrooms.Premium.Presentation.WebViewModels.Groups.GroupMemberViewModel, Shrooms.Premium",
+  "cases": {
+    "generated": {
+      "result": {
+        "MembershipId": 55,
+        "Id": "s-Id",
+        "FirstName": "s-FirstName",
+        "LastName": "s-LastName",
+        "FullName": "s-FirstName s-LastName",
+        "PictureId": "s-PictureId",
+        "Description": "s-Description",
+        "StartDate": "2026-02-02T16:00:00Z",
+        "EndDate": "2026-01-18T09:00:00Z"
+      }
+    },
+    "generated onto an existing one": {
+      "result": {
+        "MembershipId": 55,
+        "Id": "s-Id",
+        "FirstName": "s-FirstName",
+        "LastName": "s-LastName",
+        "FullName": "s-FirstName s-LastName",
+        "PictureId": "s-PictureId",
+        "Description": "s-Description",
+        "StartDate": "2026-02-02T16:00:00Z",
+        "EndDate": "2026-01-18T09:00:00Z"
+      }
+    },
+    "empty": {
+      "result": {
+        "MembershipId": 0,
+        "Id": null,
+        "FirstName": null,
+        "LastName": null,
+        "FullName": " ",
+        "PictureId": null,
+        "Description": null,
+        "StartDate": null,
+        "EndDate": null
+      }
+    },
+    "empty onto an existing one": {
+      "result": {
+        "MembershipId": 0,
+        "Id": null,
+        "FirstName": null,
+        "LastName": null,
+        "FullName": " ",
+        "PictureId": null,
+        "Description": null,
+        "StartDate": null,
+        "EndDate": null
+      }
+    }
+  }
+}

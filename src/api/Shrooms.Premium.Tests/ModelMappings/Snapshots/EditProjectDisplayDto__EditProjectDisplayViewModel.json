@@ -1,0 +1,84 @@
+{
+  "source": "Shrooms.Contracts.DataTransferObjects.Models.Projects.EditProjectDisplayDto, Shrooms.Contracts.DataTransferObjects",
+  "destination": "Shrooms.Presentation.WebViewModels.Models.Projects.EditProjectDisplayViewModel, Shrooms.Presentation.WebViewModels",
+  "cases": {
+    "generated": {
+      "result": {
+        "Id": 1,
+        "Title": "s-Title",
+        "Description": "s-Description",
+        "Owner": {
+          "UserId": "s-UserId",
+          "FullName": "s-FullName",
+          "PictureId": "s-PictureId"
+        },
+        "Logo": "s-Logo",
+        "Members": [
+          {
+            "UserId": "s-UserId",
+            "FullName": "s-FullName",
+            "PictureId": "s-PictureId"
+          }
+        ],
+        "Attributes": [
+          "s-Attributes-item"
+        ]
+      }
+    },
+    "generated onto an existing one": {
+      "result": {
+        "Id": 1,
+        "Title": "s-Title",
+        "Description": "s-Description",
+        "Owner": {
+          "UserId": "s-UserId",
+          "FullName": "s-FullName",
+          "PictureId": "s-PictureId"
+        },
+        "Logo": "s-Logo",
+        "Members": [
+          {
+            "UserId": "s-UserId",
+            "FullName": "s-FullName",
+            "PictureId": "s-PictureId"
+          }
+        ],
+        "Attributes": [
+          "s-Attributes-item"
+        ]
+      },
+      "navigations": {
+        "Attributes": "replaced",
+        "Members": "replaced",
+        "Owner": "kept"
+      }
+    },
+    "empty": {
+      "result": {
+        "Id": 0,
+        "Title": null,
+        "Description": null,
+        "Owner": null,
+        "Logo": null,
+        "Members": [],
+        "Attributes": []
+      }
+    },
+    "empty onto an existing one": {
+      "result": {
+        "Id": 0,
+        "Title": null,
+        "Description": null,
+        "Owner": null,
+        "Logo": null,
+        "Members": [],
+        "Attributes": []
+      },
+      "navigations": {
+        "Attributes": "replaced",
+        "Members": "replaced",
+        "Owner": "cleared"
+      }
+    }
+  }
+}

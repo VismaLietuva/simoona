@@ -1,0 +1,92 @@
+{
+  "source": "Shrooms.Contracts.DataTransferObjects.FilterPresets.UpdatedFilterPresetDto, Shrooms.Contracts",
+  "destination": "Shrooms.Presentation.WebViewModels.Models.FilterPresets.UpdatedFilterPresetViewModel, Shrooms.Presentation.WebViewModels",
+  "cases": {
+    "generated": {
+      "result": {
+        "CreatedPresets": [
+          {
+            "Id": 1,
+            "Name": "s-Name",
+            "PageType": 0,
+            "IsDefault": true,
+            "Filters": []
+          }
+        ],
+        "DeletedPresets": [
+          {
+            "Id": 1,
+            "Name": "s-Name",
+            "PageType": 0,
+            "IsDefault": true,
+            "Filters": []
+          }
+        ],
+        "UpdatedPresets": [
+          {
+            "Id": 1,
+            "Name": "s-Name",
+            "PageType": 0,
+            "IsDefault": true,
+            "Filters": []
+          }
+        ]
+      }
+    },
+    "generated onto an existing one": {
+      "result": {
+        "CreatedPresets": [
+          {
+            "Id": 1,
+            "Name": "s-Name",
+            "PageType": 0,
+            "IsDefault": true,
+            "Filters": []
+          }
+        ],
+        "DeletedPresets": [
+          {
+            "Id": 1,
+            "Name": "s-Name",
+            "PageType": 0,
+            "IsDefault": true,
+            "Filters": []
+          }
+        ],
+        "UpdatedPresets": [
+          {
+            "Id": 1,
+            "Name": "s-Name",
+            "PageType": 0,
+            "IsDefault": true,
+            "Filters": []
+          }
+        ]
+      },
+      "navigations": {
+        "CreatedPresets": "replaced",
+        "DeletedPresets": "replaced",
+        "UpdatedPresets": "replaced"
+      }
+    },
+    "empty": {
+      "result": {
+        "CreatedPresets": [],
+        "DeletedPresets": [],
+        "UpdatedPresets": []
+      }
+    },
+    "empty onto an existing one": {
+      "result": {
+        "CreatedPresets": [],
+        "DeletedPresets": [],
+        "UpdatedPresets": []
+      },
+      "navigations": {
+        "CreatedPresets": "replaced",
+        "DeletedPresets": "replaced",
+        "UpdatedPresets": "replaced"
+      }
+    }
+  }
+}

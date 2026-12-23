@@ -1,0 +1,40 @@
+{
+  "source": "Shrooms.Premium.DataTransferObjects.Models.Events.EventOfficesDto, Shrooms.Premium",
+  "destination": "Shrooms.Premium.Presentation.WebViewModels.Events.EventOfficesViewModel, Shrooms.Premium",
+  "cases": {
+    "generated": {
+      "result": {
+        "Value": "s-Value",
+        "OfficeNames": [
+          "s-OfficeNames-item"
+        ]
+      }
+    },
+    "generated onto an existing one": {
+      "result": {
+        "Value": "s-Value",
+        "OfficeNames": [
+          "s-OfficeNames-item"
+        ]
+      },
+      "navigations": {
+        "OfficeNames": "replaced"
+      }
+    },
+    "empty": {
+      "result": {
+        "Value": null,
+        "OfficeNames": []
+      }
+    },
+    "empty onto an existing one": {
+      "result": {
+        "Value": null,
+        "OfficeNames": []
+      },
+      "navigations": {
+        "OfficeNames": "replaced"
+      }
+    }
+  }
+}

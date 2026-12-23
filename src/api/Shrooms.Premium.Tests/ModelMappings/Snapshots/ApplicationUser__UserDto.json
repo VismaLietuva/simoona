@@ -1,0 +1,44 @@
+{
+  "source": "Shrooms.DataLayer.EntityModels.Models.ApplicationUser, Shrooms.DataLayer.EntityModels",
+  "destination": "Shrooms.Contracts.DataTransferObjects.Users.UserDto, Shrooms.Contracts",
+  "cases": {
+    "generated": {
+      "result": {
+        "UserId": "s-Id",
+        "FullName": "s-FirstName s-LastName",
+        "PictureId": "s-PictureId",
+        "UserName": "s-UserName"
+      }
+    },
+    "generated onto an existing one": {
+      "result": {
+        "UserId": "s-Id",
+        "FullName": "s-FirstName s-LastName",
+        "PictureId": "s-PictureId",
+        "UserName": "s-UserName"
+      }
+    },
+    "empty": {
+      "result": {
+        "UserId": null,
+        "FullName": " ",
+        "PictureId": null,
+        "UserName": null
+      },
+      "noise": [
+        "UserId"
+      ]
+    },
+    "empty onto an existing one": {
+      "result": {
+        "UserId": null,
+        "FullName": " ",
+        "PictureId": null,
+        "UserName": null
+      },
+      "noise": [
+        "UserId"
+      ]
+    }
+  }
+}

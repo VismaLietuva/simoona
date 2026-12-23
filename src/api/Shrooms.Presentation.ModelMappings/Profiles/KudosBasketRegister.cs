@@ -5,7 +5,7 @@ using Shrooms.Presentation.WebViewModels.Models.Wall.Widgets;
 
 namespace Shrooms.Presentation.ModelMappings.Profiles
 {
-    /// <summary>Mapster translation of the <see cref="KudosBasket"/> AutoMapper profile.</summary>
+    /// <summary>The kudos basket maps.</summary>
     public class KudosBasketRegister : IRegister
     {
         public void Register(TypeAdapterConfig config)

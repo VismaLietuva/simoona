@@ -1,0 +1,28 @@
+{
+  "source": "Shrooms.DataLayer.EntityModels.Models.ApplicationUser, Shrooms.DataLayer.EntityModels",
+  "destination": "Shrooms.Contracts.ViewModels.AbstractViewModel, Shrooms.Contracts",
+  "cases": {
+    "generated": {
+      "throws": "FormatException: The input string 's-Id' was not in a correct format."
+    },
+    "generated onto an existing one": {
+      "throws": "FormatException: The input string 's-Id' was not in a correct format."
+    },
+    "empty": {
+      "throws": "FormatException: The input string '{guid}' was not in a correct format."
+    },
+    "empty onto an existing one": {
+      "throws": "FormatException: The input string '{guid}' was not in a correct format."
+    },
+    "hand-written": {
+      "result": {
+        "Id": 42
+      }
+    },
+    "hand-written onto an existing one": {
+      "result": {
+        "Id": 42
+      }
+    }
+  }
+}

@@ -1,0 +1,178 @@
+{
+  "source": "Shrooms.DataLayer.EntityModels.Models.Multiwall.Post, Shrooms.DataLayer.EntityModels",
+  "destination": "Shrooms.Contracts.DataTransferObjects.Wall.Posts.PostDto, Shrooms.Contracts",
+  "cases": {
+    "generated": {
+      "result": {
+        "Id": 1,
+        "MessageBody": "s-MessageBody",
+        "Created": "2026-02-08T10:00:00Z",
+        "IsLiked": false,
+        "Images": [
+          "s-Images-item"
+        ],
+        "Author": null,
+        "SharedEventId": "s-SharedEventId",
+        "SharedEvent": null,
+        "Comments": [],
+        "Likes": null,
+        "WallId": 47,
+        "WallName": "s-Name",
+        "WallType": 1,
+        "EventId": null,
+        "LastActivity": "2026-02-07T23:00:00Z",
+        "CanModerate": false,
+        "IsEdited": false,
+        "IsHidden": true,
+        "Modified": "2026-01-03T23:00:00Z",
+        "LastEdit": "2026-02-04T08:00:00Z",
+        "IsWatched": false
+      }
+    },
+    "generated onto an existing one": {
+      "result": {
+        "Id": 1,
+        "MessageBody": "s-MessageBody",
+        "Created": "2026-02-08T10:00:00Z",
+        "IsLiked": true,
+        "Images": [
+          "s-Images-item"
+        ],
+        "Author": {
+          "UserId": "s-existing-UserId",
+          "FullName": "s-existing-FullName",
+          "PictureId": "s-existing-PictureId",
+          "UserName": "s-existing-UserName"
+        },
+        "SharedEventId": "s-SharedEventId",
+        "SharedEvent": {
+          "Id": "000002e2-0000-0000-0000-000000000000",
+          "Name": "s-existing-Name",
+          "ImageName": "s-existing-ImageName",
+          "Location": "s-existing-Location",
+          "StartDate": "2026-01-31T01:00:00Z",
+          "EndDate": "2026-01-19T22:00:00Z",
+          "RegistrationDeadlineDate": "2026-01-06T22:00:00Z",
+          "IsFull": true,
+          "IsAttending": true,
+          "HasResponse": true,
+          "GoingCount": 44,
+          "Attendees": [],
+          "NeedsSignUpSteps": true
+        },
+        "Comments": [],
+        "Likes": [
+          {
+            "UserId": "s-existing-UserId",
+            "FullName": "s-existing-FullName",
+            "PictureId": "s-existing-PictureId",
+            "Type": 7,
+            "EmojiName": "s-existing-EmojiName"
+          }
+        ],
+        "WallId": 47,
+        "WallName": "s-Name",
+        "WallType": 1,
+        "EventId": "00000242-0000-0000-0000-000000000000",
+        "LastActivity": "2026-02-07T23:00:00Z",
+        "CanModerate": true,
+        "IsEdited": true,
+        "IsHidden": true,
+        "Modified": "2026-01-03T23:00:00Z",
+        "LastEdit": "2026-02-04T08:00:00Z",
+        "IsWatched": true
+      },
+      "navigations": {
+        "Author": "kept",
+        "Comments": "replaced",
+        "Images": "replaced",
+        "Likes": "kept with its items",
+        "SharedEvent": "kept"
+      }
+    },
+    "empty": {
+      "result": {
+        "Id": 0,
+        "MessageBody": null,
+        "Created": "0001-01-01T00:00:00Z",
+        "IsLiked": false,
+        "Images": [],
+        "Author": null,
+        "SharedEventId": null,
+        "SharedEvent": null,
+        "Comments": [],
+        "Likes": null,
+        "WallId": 0,
+        "WallName": null,
+        "WallType": 0,
+        "EventId": null,
+        "LastActivity": "0001-01-01T00:00:00Z",
+        "CanModerate": false,
+        "IsEdited": false,
+        "IsHidden": false,
+        "Modified": "0001-01-01T00:00:00Z",
+        "LastEdit": "0001-01-01T00:00:00Z",
+        "IsWatched": false
+      }
+    },
+    "empty onto an existing one": {
+      "result": {
+        "Id": 0,
+        "MessageBody": null,
+        "Created": "0001-01-01T00:00:00Z",
+        "IsLiked": true,
+        "Images": [],
+        "Author": {
+          "UserId": "s-existing-UserId",
+          "FullName": "s-existing-FullName",
+          "PictureId": "s-existing-PictureId",
+          "UserName": "s-existing-UserName"
+        },
+        "SharedEventId": null,
+        "SharedEvent": {
+          "Id": "000002e2-0000-0000-0000-000000000000",
+          "Name": "s-existing-Name",
+          "ImageName": "s-existing-ImageName",
+          "Location": "s-existing-Location",
+          "StartDate": "2026-01-31T01:00:00Z",
+          "EndDate": "2026-01-19T22:00:00Z",
+          "RegistrationDeadlineDate": "2026-01-06T22:00:00Z",
+          "IsFull": true,
+          "IsAttending": true,
+          "HasResponse": true,
+          "GoingCount": 44,
+          "Attendees": [],
+          "NeedsSignUpSteps": true
+        },
+        "Comments": [],
+        "Likes": [
+          {
+            "UserId": "s-existing-UserId",
+            "FullName": "s-existing-FullName",
+            "PictureId": "s-existing-PictureId",
+            "Type": 7,
+            "EmojiName": "s-existing-EmojiName"
+          }
+        ],
+        "WallId": 0,
+        "WallName": null,
+        "WallType": 0,
+        "EventId": "00000242-0000-0000-0000-000000000000",
+        "LastActivity": "0001-01-01T00:00:00Z",
+        "CanModerate": true,
+        "IsEdited": true,
+        "IsHidden": false,
+        "Modified": "0001-01-01T00:00:00Z",
+        "LastEdit": "0001-01-01T00:00:00Z",
+        "IsWatched": true
+      },
+      "navigations": {
+        "Author": "kept",
+        "Comments": "replaced",
+        "Images": "replaced",
+        "Likes": "kept with its items",
+        "SharedEvent": "kept"
+      }
+    }
+  }
+}

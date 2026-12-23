@@ -1,0 +1,62 @@
+{
+  "source": "Shrooms.Premium.Presentation.WebViewModels.ServiceRequests.ServiceRequestCategoryCreateViewModel, Shrooms.Premium",
+  "destination": "Shrooms.Premium.DataTransferObjects.Models.ServiceRequest.ServiceRequestCategoryDto, Shrooms.Premium",
+  "cases": {
+    "generated": {
+      "result": {
+        "Id": 0,
+        "Name": "s-Name",
+        "IsNecessary": false,
+        "Assignees": [
+          {
+            "Id": "s-Id",
+            "FirstName": "s-FirstName",
+            "LastName": "s-LastName",
+            "FullName": "s-FirstName s-LastName",
+            "PictureId": "s-PictureId",
+            "JobPosition": "s-JobPosition"
+          }
+        ]
+      }
+    },
+    "generated onto an existing one": {
+      "result": {
+        "Id": 38,
+        "Name": "s-Name",
+        "IsNecessary": true,
+        "Assignees": [
+          {
+            "Id": "s-Id",
+            "FirstName": "s-FirstName",
+            "LastName": "s-LastName",
+            "FullName": "s-FirstName s-LastName",
+            "PictureId": "s-PictureId",
+            "JobPosition": "s-JobPosition"
+          }
+        ]
+      },
+      "navigations": {
+        "Assignees": "replaced"
+      }
+    },
+    "empty": {
+      "result": {
+        "Id": 0,
+        "Name": null,
+        "IsNecessary": false,
+        "Assignees": []
+      }
+    },
+    "empty onto an existing one": {
+      "result": {
+        "Id": 38,
+        "Name": null,
+        "IsNecessary": true,
+        "Assignees": []
+      },
+      "navigations": {
+        "Assignees": "replaced"
+      }
+    }
+  }
+}

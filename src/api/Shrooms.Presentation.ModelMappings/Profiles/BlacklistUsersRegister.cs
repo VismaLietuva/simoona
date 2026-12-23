@@ -4,7 +4,7 @@ using Shrooms.Presentation.WebViewModels.Models.BlacklistUsers;
 
 namespace Shrooms.Presentation.ModelMappings.Profiles
 {
-    /// <summary>Mapster translation of the <see cref="BlacklistUsers"/> AutoMapper profile.</summary>
+    /// <summary>The blacklist user maps.</summary>
     public class BlacklistUsersRegister : IRegister
     {
         public void Register(TypeAdapterConfig config)

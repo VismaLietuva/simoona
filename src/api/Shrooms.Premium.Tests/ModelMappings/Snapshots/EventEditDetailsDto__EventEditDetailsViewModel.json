@@ -1,0 +1,398 @@
+{
+  "source": "Shrooms.Premium.DataTransferObjects.Models.Events.EventEditDetailsDto, Shrooms.Premium",
+  "destination": "Shrooms.Premium.Presentation.WebViewModels.Events.EventEditDetailsViewModel, Shrooms.Premium",
+  "cases": {
+    "generated": {
+      "throws": "JsonReaderException: Unexpected character encountered while parsing value: s. Path '', line 0, position 0."
+    },
+    "generated onto an existing one": {
+      "throws": "JsonReaderException: Unexpected character encountered while parsing value: s. Path '', line 0, position 0."
+    },
+    "empty": {
+      "result": {
+        "Id": "00000000-0000-0000-0000-000000000000",
+        "Name": null,
+        "ImageName": null,
+        "StartDate": "0001-01-01T00:00:00Z",
+        "EndDate": "0001-01-01T00:00:00Z",
+        "RegistrationDeadlineDate": null,
+        "Recurrence": 0,
+        "AllowMaybeGoing": false,
+        "AllowNotGoing": false,
+        "OfficeIds": [],
+        "IsPinned": false,
+        "Location": null,
+        "TypeId": 0,
+        "Description": null,
+        "MaxParticipants": 0,
+        "MaxVirtualParticipants": 0,
+        "MaxOptions": 0,
+        "HostUserId": null,
+        "HostUserFullName": null,
+        "ResetParticipantList": false,
+        "IsShownInUpcomingEventsWidget": false,
+        "Options": [],
+        "Questions": [],
+        "Reminders": []
+      }
+    },
+    "empty onto an existing one": {
+      "result": {
+        "Id": "00000000-0000-0000-0000-000000000000",
+        "Name": null,
+        "ImageName": null,
+        "StartDate": "0001-01-01T00:00:00Z",
+        "EndDate": "0001-01-01T00:00:00Z",
+        "RegistrationDeadlineDate": null,
+        "Recurrence": 0,
+        "AllowMaybeGoing": false,
+        "AllowNotGoing": false,
+        "OfficeIds": [],
+        "IsPinned": false,
+        "Location": null,
+        "TypeId": 0,
+        "Description": null,
+        "MaxParticipants": 0,
+        "MaxVirtualParticipants": 0,
+        "MaxOptions": 0,
+        "HostUserId": null,
+        "HostUserFullName": null,
+        "ResetParticipantList": false,
+        "IsShownInUpcomingEventsWidget": false,
+        "Options": [],
+        "Questions": [],
+        "Reminders": []
+      },
+      "navigations": {
+        "OfficeIds": "replaced",
+        "Options": "replaced",
+        "Questions": "replaced",
+        "Reminders": "replaced"
+      }
+    },
+    "hand-written 1": {
+      "result": {
+        "Id": "000002bd-0000-0000-0000-000000000000",
+        "Name": "s-Name",
+        "ImageName": "s-ImageName",
+        "StartDate": "2026-02-02T16:00:00Z",
+        "EndDate": "2026-01-18T09:00:00Z",
+        "RegistrationDeadlineDate": "2026-01-05T09:00:00Z",
+        "Recurrence": 1,
+        "AllowMaybeGoing": true,
+        "AllowNotGoing": true,
+        "OfficeIds": [
+          1,
+          2
+        ],
+        "IsPinned": true,
+        "Location": "s-Location",
+        "TypeId": 35,
+        "Description": "s-Description",
+        "MaxParticipants": 6,
+        "MaxVirtualParticipants": 25,
+        "MaxOptions": 56,
+        "HostUserId": "s-HostUserId",
+        "HostUserFullName": "s-HostUserFullName",
+        "ResetParticipantList": true,
+        "IsShownInUpcomingEventsWidget": true,
+        "Options": [
+          {
+            "Id": 1,
+            "Option": "s-Option",
+            "Rule": 1
+          }
+        ],
+        "Questions": [
+          {
+            "Id": 1,
+            "Title": "s-Title",
+            "Order": 46,
+            "SelectType": "Multi",
+            "IsRequired": true,
+            "ShowIfOptionId": 88,
+            "Options": []
+          }
+        ],
+        "Reminders": [
+          {
+            "RemindBeforeInDays": 28,
+            "Type": 1,
+            "IsDisabled": true
+          }
+        ]
+      }
+    },
+    "hand-written 1 onto an existing one": {
+      "result": {
+        "Id": "000002bd-0000-0000-0000-000000000000",
+        "Name": "s-Name",
+        "ImageName": "s-ImageName",
+        "StartDate": "2026-02-02T16:00:00Z",
+        "EndDate": "2026-01-18T09:00:00Z",
+        "RegistrationDeadlineDate": "2026-01-05T09:00:00Z",
+        "Recurrence": 1,
+        "AllowMaybeGoing": true,
+        "AllowNotGoing": true,
+        "OfficeIds": [
+          1,
+          2
+        ],
+        "IsPinned": true,
+        "Location": "s-Location",
+        "TypeId": 35,
+        "Description": "s-Description",
+        "MaxParticipants": 6,
+        "MaxVirtualParticipants": 25,
+        "MaxOptions": 56,
+        "HostUserId": "s-HostUserId",
+        "HostUserFullName": "s-HostUserFullName",
+        "ResetParticipantList": true,
+        "IsShownInUpcomingEventsWidget": true,
+        "Options": [
+          {
+            "Id": 1,
+            "Option": "s-Option",
+            "Rule": 1
+          }
+        ],
+        "Questions": [
+          {
+            "Id": 1,
+            "Title": "s-Title",
+            "Order": 46,
+            "SelectType": "Multi",
+            "IsRequired": true,
+            "ShowIfOptionId": 88,
+            "Options": []
+          }
+        ],
+        "Reminders": [
+          {
+            "RemindBeforeInDays": 28,
+            "Type": 1,
+            "IsDisabled": true
+          }
+        ]
+      },
+      "navigations": {
+        "OfficeIds": "replaced",
+        "Options": "replaced",
+        "Questions": "replaced",
+        "Reminders": "replaced"
+      }
+    },
+    "hand-written 2": {
+      "result": {
+        "Id": "000002bd-0000-0000-0000-000000000000",
+        "Name": "s-Name",
+        "ImageName": "s-ImageName",
+        "StartDate": "2026-02-02T16:00:00Z",
+        "EndDate": "2026-01-18T09:00:00Z",
+        "RegistrationDeadlineDate": "2026-01-05T09:00:00Z",
+        "Recurrence": 1,
+        "AllowMaybeGoing": true,
+        "AllowNotGoing": true,
+        "OfficeIds": [],
+        "IsPinned": true,
+        "Location": "s-Location",
+        "TypeId": 35,
+        "Description": "s-Description",
+        "MaxParticipants": 6,
+        "MaxVirtualParticipants": 25,
+        "MaxOptions": 56,
+        "HostUserId": "s-HostUserId",
+        "HostUserFullName": "s-HostUserFullName",
+        "ResetParticipantList": true,
+        "IsShownInUpcomingEventsWidget": true,
+        "Options": [
+          {
+            "Id": 1,
+            "Option": "s-Option",
+            "Rule": 1
+          }
+        ],
+        "Questions": [
+          {
+            "Id": 1,
+            "Title": "s-Title",
+            "Order": 46,
+            "SelectType": "Multi",
+            "IsRequired": true,
+            "ShowIfOptionId": 88,
+            "Options": []
+          }
+        ],
+        "Reminders": [
+          {
+            "RemindBeforeInDays": 28,
+            "Type": 1,
+            "IsDisabled": true
+          }
+        ]
+      }
+    },
+    "hand-written 2 onto an existing one": {
+      "result": {
+        "Id": "000002bd-0000-0000-0000-000000000000",
+        "Name": "s-Name",
+        "ImageName": "s-ImageName",
+        "StartDate": "2026-02-02T16:00:00Z",
+        "EndDate": "2026-01-18T09:00:00Z",
+        "RegistrationDeadlineDate": "2026-01-05T09:00:00Z",
+        "Recurrence": 1,
+        "AllowMaybeGoing": true,
+        "AllowNotGoing": true,
+        "OfficeIds": [],
+        "IsPinned": true,
+        "Location": "s-Location",
+        "TypeId": 35,
+        "Description": "s-Description",
+        "MaxParticipants": 6,
+        "MaxVirtualParticipants": 25,
+        "MaxOptions": 56,
+        "HostUserId": "s-HostUserId",
+        "HostUserFullName": "s-HostUserFullName",
+        "ResetParticipantList": true,
+        "IsShownInUpcomingEventsWidget": true,
+        "Options": [
+          {
+            "Id": 1,
+            "Option": "s-Option",
+            "Rule": 1
+          }
+        ],
+        "Questions": [
+          {
+            "Id": 1,
+            "Title": "s-Title",
+            "Order": 46,
+            "SelectType": "Multi",
+            "IsRequired": true,
+            "ShowIfOptionId": 88,
+            "Options": []
+          }
+        ],
+        "Reminders": [
+          {
+            "RemindBeforeInDays": 28,
+            "Type": 1,
+            "IsDisabled": true
+          }
+        ]
+      },
+      "navigations": {
+        "OfficeIds": "replaced",
+        "Options": "replaced",
+        "Questions": "replaced",
+        "Reminders": "replaced"
+      }
+    },
+    "hand-written 3": {
+      "result": {
+        "Id": "000002bd-0000-0000-0000-000000000000",
+        "Name": "s-Name",
+        "ImageName": "s-ImageName",
+        "StartDate": "2026-02-02T16:00:00Z",
+        "EndDate": "2026-01-18T09:00:00Z",
+        "RegistrationDeadlineDate": "2026-01-05T09:00:00Z",
+        "Recurrence": 1,
+        "AllowMaybeGoing": true,
+        "AllowNotGoing": true,
+        "OfficeIds": [],
+        "IsPinned": true,
+        "Location": "s-Location",
+        "TypeId": 35,
+        "Description": "s-Description",
+        "MaxParticipants": 6,
+        "MaxVirtualParticipants": 25,
+        "MaxOptions": 56,
+        "HostUserId": "s-HostUserId",
+        "HostUserFullName": "s-HostUserFullName",
+        "ResetParticipantList": true,
+        "IsShownInUpcomingEventsWidget": true,
+        "Options": [
+          {
+            "Id": 1,
+            "Option": "s-Option",
+            "Rule": 1
+          }
+        ],
+        "Questions": [
+          {
+            "Id": 1,
+            "Title": "s-Title",
+            "Order": 46,
+            "SelectType": "Multi",
+            "IsRequired": true,
+            "ShowIfOptionId": 88,
+            "Options": []
+          }
+        ],
+        "Reminders": [
+          {
+            "RemindBeforeInDays": 28,
+            "Type": 1,
+            "IsDisabled": true
+          }
+        ]
+      }
+    },
+    "hand-written 3 onto an existing one": {
+      "result": {
+        "Id": "000002bd-0000-0000-0000-000000000000",
+        "Name": "s-Name",
+        "ImageName": "s-ImageName",
+        "StartDate": "2026-02-02T16:00:00Z",
+        "EndDate": "2026-01-18T09:00:00Z",
+        "RegistrationDeadlineDate": "2026-01-05T09:00:00Z",
+        "Recurrence": 1,
+        "AllowMaybeGoing": true,
+        "AllowNotGoing": true,
+        "OfficeIds": [],
+        "IsPinned": true,
+        "Location": "s-Location",
+        "TypeId": 35,
+        "Description": "s-Description",
+        "MaxParticipants": 6,
+        "MaxVirtualParticipants": 25,
+        "MaxOptions": 56,
+        "HostUserId": "s-HostUserId",
+        "HostUserFullName": "s-HostUserFullName",
+        "ResetParticipantList": true,
+        "IsShownInUpcomingEventsWidget": true,
+        "Options": [
+          {
+            "Id": 1,
+            "Option": "s-Option",
+            "Rule": 1
+          }
+        ],
+        "Questions": [
+          {
+            "Id": 1,
+            "Title": "s-Title",
+            "Order": 46,
+            "SelectType": "Multi",
+            "IsRequired": true,
+            "ShowIfOptionId": 88,
+            "Options": []
+          }
+        ],
+        "Reminders": [
+          {
+            "RemindBeforeInDays": 28,
+            "Type": 1,
+            "IsDisabled": true
+          }
+        ]
+      },
+      "navigations": {
+        "OfficeIds": "replaced",
+        "Options": "replaced",
+        "Questions": "replaced",
+        "Reminders": "replaced"
+      }
+    }
+  }
+}

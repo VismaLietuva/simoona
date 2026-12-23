@@ -1,0 +1,108 @@
+{
+  "source": "Shrooms.Premium.Presentation.WebViewModels.Events.EventParticipantReportViewModel, Shrooms.Premium",
+  "destination": "Shrooms.Premium.DataTransferObjects.Models.Events.EventParticipantReportDto, Shrooms.Premium",
+  "cases": {
+    "generated": {
+      "result": {
+        "Id": "s-Id",
+        "FirstName": "s-FirstName",
+        "LastName": "s-LastName",
+        "EmploymentDate": "2026-01-01T20:00:00Z",
+        "QualificationLevel": "s-QualificationLevel",
+        "JobTitle": "s-JobTitle",
+        "ManagerFirstName": "s-ManagerFirstName",
+        "ManagerLastName": "s-ManagerLastName",
+        "ManagerId": "s-ManagerId",
+        "Kudos": 46.0,
+        "TotalVisitedEventCount": 49,
+        "VisitedEvents": [
+          {
+            "Id": "000002bd-0000-0000-0000-000000000000",
+            "Name": "s-Name",
+            "TypeName": "s-TypeName",
+            "StartDate": "2026-02-02T16:00:00Z",
+            "EndDate": "2026-01-18T09:00:00Z"
+          }
+        ],
+        "Projects": [
+          {
+            "Id": 1,
+            "Name": "s-Name"
+          }
+        ]
+      }
+    },
+    "generated onto an existing one": {
+      "result": {
+        "Id": "s-Id",
+        "FirstName": "s-FirstName",
+        "LastName": "s-LastName",
+        "EmploymentDate": "2026-01-01T20:00:00Z",
+        "QualificationLevel": "s-QualificationLevel",
+        "JobTitle": "s-JobTitle",
+        "ManagerFirstName": "s-ManagerFirstName",
+        "ManagerLastName": "s-ManagerLastName",
+        "ManagerId": "s-ManagerId",
+        "Kudos": 46.0,
+        "TotalVisitedEventCount": 49,
+        "VisitedEvents": [
+          {
+            "Id": "000002bd-0000-0000-0000-000000000000",
+            "Name": "s-Name",
+            "TypeName": "s-TypeName",
+            "StartDate": "2026-02-02T16:00:00Z",
+            "EndDate": "2026-01-18T09:00:00Z"
+          }
+        ],
+        "Projects": [
+          {
+            "Id": 1,
+            "Name": "s-Name"
+          }
+        ]
+      },
+      "navigations": {
+        "Projects": "replaced",
+        "VisitedEvents": "replaced"
+      }
+    },
+    "empty": {
+      "result": {
+        "Id": null,
+        "FirstName": null,
+        "LastName": null,
+        "EmploymentDate": null,
+        "QualificationLevel": null,
+        "JobTitle": null,
+        "ManagerFirstName": null,
+        "ManagerLastName": null,
+        "ManagerId": null,
+        "Kudos": null,
+        "TotalVisitedEventCount": 0,
+        "VisitedEvents": [],
+        "Projects": []
+      }
+    },
+    "empty onto an existing one": {
+      "result": {
+        "Id": null,
+        "FirstName": null,
+        "LastName": null,
+        "EmploymentDate": null,
+        "QualificationLevel": null,
+        "JobTitle": null,
+        "ManagerFirstName": null,
+        "ManagerLastName": null,
+        "ManagerId": null,
+        "Kudos": null,
+        "TotalVisitedEventCount": 0,
+        "VisitedEvents": [],
+        "Projects": []
+      },
+      "navigations": {
+        "Projects": "replaced",
+        "VisitedEvents": "replaced"
+      }
+    }
+  }
+}

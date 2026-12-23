@@ -1,0 +1,30 @@
+{
+  "source": "Shrooms.Premium.Presentation.WebViewModels.Lotteries.EditStartedLotteryViewModel, Shrooms.Premium",
+  "destination": "Shrooms.Premium.DataTransferObjects.Models.Lotteries.EditStartedLotteryDto, Shrooms.Premium",
+  "cases": {
+    "generated": {
+      "result": {
+        "Id": 1,
+        "Description": "s-Description"
+      }
+    },
+    "generated onto an existing one": {
+      "result": {
+        "Id": 1,
+        "Description": "s-Description"
+      }
+    },
+    "empty": {
+      "result": {
+        "Id": 0,
+        "Description": null
+      }
+    },
+    "empty onto an existing one": {
+      "result": {
+        "Id": 0,
+        "Description": null
+      }
+    }
+  }
+}

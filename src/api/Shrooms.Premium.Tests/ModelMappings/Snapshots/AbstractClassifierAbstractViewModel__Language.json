@@ -1,0 +1,138 @@
+{
+  "source": "Shrooms.Presentation.WebViewModels.Models.AbstractClassifierAbstractViewModel, Shrooms.Presentation.WebViewModels",
+  "destination": "Shrooms.DataLayer.EntityModels.Models.Language, Shrooms.DataLayer.EntityModels",
+  "cases": {
+    "generated": {
+      "result": {
+        "Name": "s-Name",
+        "Value": "s-Value",
+        "ParentId": 55,
+        "Parent": null,
+        "SortOrder": "s-SortOrder",
+        "Children": null,
+        "OrganizationId": 38,
+        "Organization": null,
+        "IsDeleted": false,
+        "Id": 1,
+        "Created": "0001-01-01T00:00:00Z",
+        "CreatedBy": null,
+        "Modified": "0001-01-01T00:00:00Z",
+        "ModifiedBy": null
+      }
+    },
+    "generated onto an existing one": {
+      "result": {
+        "Name": "s-Name",
+        "Value": "s-Value",
+        "ParentId": 55,
+        "Parent": null,
+        "SortOrder": "s-SortOrder",
+        "Children": [],
+        "OrganizationId": 38,
+        "Organization": {
+          "Name": "s-existing-Name",
+          "ShortName": "s-existing-ShortName",
+          "HostName": "s-existing-HostName",
+          "HasRestrictedAccess": true,
+          "ShroomsModules": [],
+          "WelcomeEmail": "s-existing-WelcomeEmail",
+          "RequiresUserConfirmation": true,
+          "CalendarId": "s-existing-CalendarId",
+          "TimeZone": "s-existing-TimeZone",
+          "CultureCode": "s-existing-CultureCode",
+          "BookAppAuthorizationGuid": "s-existing-BookAppAuthorizationGuid",
+          "AuthenticationProviders": "s-existing-AuthenticationProviders",
+          "KudosYearlyMultipliers": "s-existing-KudosYearlyMultipliers",
+          "VacationOrderPrefix": "s-existing-VacationOrderPrefix",
+          "VacationOrderStartNumber": 75,
+          "VacationOrderLetterhead": "s-existing-VacationOrderLetterhead",
+          "VacationOrderCity": "s-existing-VacationOrderCity",
+          "VacationOrderSignature": "s-existing-VacationOrderSignature",
+          "IsDeleted": true,
+          "Id": 38,
+          "Created": "2026-02-09T23:00:00Z",
+          "CreatedBy": "s-existing-CreatedBy",
+          "Modified": "2026-01-01T08:00:00Z",
+          "ModifiedBy": "s-existing-ModifiedBy"
+        },
+        "IsDeleted": true,
+        "Id": 1,
+        "Created": "2026-02-09T23:00:00Z",
+        "CreatedBy": "s-existing-CreatedBy",
+        "Modified": "2026-01-01T08:00:00Z",
+        "ModifiedBy": "s-existing-ModifiedBy"
+      },
+      "navigations": {
+        "Children": "kept with its items",
+        "Organization": "kept",
+        "Parent": "left null"
+      }
+    },
+    "empty": {
+      "result": {
+        "Name": null,
+        "Value": null,
+        "ParentId": null,
+        "Parent": null,
+        "SortOrder": null,
+        "Children": null,
+        "OrganizationId": 0,
+        "Organization": null,
+        "IsDeleted": false,
+        "Id": 0,
+        "Created": "0001-01-01T00:00:00Z",
+        "CreatedBy": null,
+        "Modified": "0001-01-01T00:00:00Z",
+        "ModifiedBy": null
+      }
+    },
+    "empty onto an existing one": {
+      "result": {
+        "Name": null,
+        "Value": null,
+        "ParentId": null,
+        "Parent": null,
+        "SortOrder": null,
+        "Children": [],
+        "OrganizationId": 0,
+        "Organization": {
+          "Name": "s-existing-Name",
+          "ShortName": "s-existing-ShortName",
+          "HostName": "s-existing-HostName",
+          "HasRestrictedAccess": true,
+          "ShroomsModules": [],
+          "WelcomeEmail": "s-existing-WelcomeEmail",
+          "RequiresUserConfirmation": true,
+          "CalendarId": "s-existing-CalendarId",
+          "TimeZone": "s-existing-TimeZone",
+          "CultureCode": "s-existing-CultureCode",
+          "BookAppAuthorizationGuid": "s-existing-BookAppAuthorizationGuid",
+          "AuthenticationProviders": "s-existing-AuthenticationProviders",
+          "KudosYearlyMultipliers": "s-existing-KudosYearlyMultipliers",
+          "VacationOrderPrefix": "s-existing-VacationOrderPrefix",
+          "VacationOrderStartNumber": 75,
+          "VacationOrderLetterhead": "s-existing-VacationOrderLetterhead",
+          "VacationOrderCity": "s-existing-VacationOrderCity",
+          "VacationOrderSignature": "s-existing-VacationOrderSignature",
+          "IsDeleted": true,
+          "Id": 38,
+          "Created": "2026-02-09T23:00:00Z",
+          "CreatedBy": "s-existing-CreatedBy",
+          "Modified": "2026-01-01T08:00:00Z",
+          "ModifiedBy": "s-existing-ModifiedBy"
+        },
+        "IsDeleted": true,
+        "Id": 0,
+        "Created": "2026-02-09T23:00:00Z",
+        "CreatedBy": "s-existing-CreatedBy",
+        "Modified": "2026-01-01T08:00:00Z",
+        "ModifiedBy": "s-existing-ModifiedBy"
+      },
+      "navigations": {
+        "Children": "kept with its items",
+        "Organization": "kept",
+        "Parent": "left null"
+      }
+    }
+  }
+}

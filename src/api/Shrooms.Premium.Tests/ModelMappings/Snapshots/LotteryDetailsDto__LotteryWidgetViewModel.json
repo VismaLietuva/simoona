@@ -1,0 +1,38 @@
+{
+  "source": "Shrooms.Premium.DataTransferObjects.Models.Lotteries.LotteryDetailsDto, Shrooms.Premium",
+  "destination": "Shrooms.Premium.Presentation.WebViewModels.Lotteries.LotteryWidgetViewModel, Shrooms.Premium",
+  "cases": {
+    "generated": {
+      "result": {
+        "Id": 1,
+        "Title": "s-Title",
+        "EndDate": "2026-01-18T09:00:00Z",
+        "EntryFee": 54
+      }
+    },
+    "generated onto an existing one": {
+      "result": {
+        "Id": 1,
+        "Title": "s-Title",
+        "EndDate": "2026-01-18T09:00:00Z",
+        "EntryFee": 54
+      }
+    },
+    "empty": {
+      "result": {
+        "Id": 0,
+        "Title": null,
+        "EndDate": "0001-01-01T00:00:00Z",
+        "EntryFee": 0
+      }
+    },
+    "empty onto an existing one": {
+      "result": {
+        "Id": 0,
+        "Title": null,
+        "EndDate": "0001-01-01T00:00:00Z",
+        "EntryFee": 0
+      }
+    }
+  }
+}

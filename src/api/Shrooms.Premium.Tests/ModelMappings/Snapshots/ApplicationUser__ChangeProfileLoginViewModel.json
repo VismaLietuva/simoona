@@ -1,0 +1,44 @@
+{
+  "source": "Shrooms.DataLayer.EntityModels.Models.ApplicationUser, Shrooms.DataLayer.EntityModels",
+  "destination": "Shrooms.Presentation.WebViewModels.Models.ChangeProfile.ChangeProfileLoginViewModel, Shrooms.Presentation.WebViewModels",
+  "cases": {
+    "generated": {
+      "result": {
+        "UserName": "s-UserName",
+        "OldPassword": null,
+        "NewPassword": null,
+        "Id": "s-Id"
+      }
+    },
+    "generated onto an existing one": {
+      "result": {
+        "UserName": "s-UserName",
+        "OldPassword": "s-existing-OldPassword",
+        "NewPassword": "s-existing-NewPassword",
+        "Id": "s-Id"
+      }
+    },
+    "empty": {
+      "result": {
+        "UserName": null,
+        "OldPassword": null,
+        "NewPassword": null,
+        "Id": null
+      },
+      "noise": [
+        "Id"
+      ]
+    },
+    "empty onto an existing one": {
+      "result": {
+        "UserName": null,
+        "OldPassword": "s-existing-OldPassword",
+        "NewPassword": "s-existing-NewPassword",
+        "Id": null
+      },
+      "noise": [
+        "Id"
+      ]
+    }
+  }
+}

@@ -4,7 +4,7 @@ using Shrooms.Premium.Presentation.WebViewModels.KudosShop;
 
 namespace Shrooms.Premium.Presentation.ModelMappings.Profiles
 {
-    /// <summary>Mapster translation of the <see cref="KudosShopProfile"/> AutoMapper profile.</summary>
+    /// <summary>The kudos shop maps.</summary>
     public class KudosShopRegister : IRegister
     {
         public void Register(TypeAdapterConfig config)

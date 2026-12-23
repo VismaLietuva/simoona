@@ -5,7 +5,7 @@ using Shrooms.Presentation.WebViewModels.Models.Projects;
 
 namespace Shrooms.Presentation.ModelMappings.Profiles
 {
-    /// <summary>Mapster translation of the <see cref="Projects"/> AutoMapper profile.</summary>
+    /// <summary>The project maps.</summary>
     public class ProjectsRegister : IRegister
     {
         public void Register(TypeAdapterConfig config)

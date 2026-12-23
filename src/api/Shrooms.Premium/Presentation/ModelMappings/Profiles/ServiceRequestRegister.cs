@@ -7,7 +7,7 @@ using Shrooms.Premium.Presentation.WebViewModels.ServiceRequests;
 
 namespace Shrooms.Premium.Presentation.ModelMappings.Profiles
 {
-    /// <summary>Mapster translation of the <see cref="ServiceRequestProfile"/> AutoMapper profile.</summary>
+    /// <summary>The service request maps.</summary>
     public class ServiceRequestRegister : IRegister
     {
         public void Register(TypeAdapterConfig config)

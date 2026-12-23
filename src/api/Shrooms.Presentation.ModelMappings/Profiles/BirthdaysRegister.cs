@@ -4,7 +4,7 @@ using Shrooms.Presentation.WebViewModels.Models.Birthday;
 
 namespace Shrooms.Presentation.ModelMappings.Profiles
 {
-    /// <summary>Mapster translation of the <see cref="Birthdays"/> AutoMapper profile.</summary>
+    /// <summary>The birthday maps.</summary>
     public class BirthdaysRegister : IRegister
     {
         public void Register(TypeAdapterConfig config)

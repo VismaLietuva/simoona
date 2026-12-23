@@ -1,0 +1,176 @@
+{
+  "source": "Shrooms.DataLayer.EntityModels.Models.Kudos.KudosLog, Shrooms.DataLayer.EntityModels",
+  "destination": "Shrooms.Presentation.WebViewModels.Models.Users.Kudos.UserKudosInformationViewModel, Shrooms.Presentation.WebViewModels",
+  "cases": {
+    "generated": {
+      "result": {
+        "Type": null,
+        "Comments": "s-Comments",
+        "IsCommentHidden": true,
+        "Points": 81.0,
+        "MultiplyBy": 65,
+        "Sender": null,
+        "Created": "2026-02-08T10:00:00Z"
+      }
+    },
+    "generated onto an existing one": {
+      "result": {
+        "Type": {
+          "Id": 38,
+          "Name": "s-existing-Name",
+          "Value": 54.0,
+          "Type": 6,
+          "Hidden": true,
+          "IsNecessary": true,
+          "Description": "s-existing-Description",
+          "IsActive": true
+        },
+        "Comments": "s-Comments",
+        "IsCommentHidden": true,
+        "Points": 81.0,
+        "MultiplyBy": 65,
+        "Sender": {
+          "Id": "s-existing-Id",
+          "FirstName": "s-existing-FirstName",
+          "LastName": "s-existing-LastName",
+          "UserName": "s-existing-UserName",
+          "Email": "s-existing-Email",
+          "JobTitle": "s-existing-JobTitle",
+          "Skills": [],
+          "Bio": "s-existing-Bio",
+          "EmploymentDate": "2026-01-03T09:00:00Z",
+          "IsAbsent": true,
+          "AbsentComment": "s-existing-AbsentComment",
+          "RoomId": 57,
+          "Room": {
+            "Name": "s-existing-Name",
+            "Number": "s-existing-Number",
+            "Coordinates": "s-existing-Coordinates",
+            "FloorId": 48,
+            "Floor": null,
+            "ApplicationUsers": null,
+            "Office": null,
+            "ApplicationUsersCount": 0,
+            "RoomTypeId": 45,
+            "RoomType": null,
+            "Id": 38
+          },
+          "PictureId": "s-existing-PictureId",
+          "Organization": {
+            "Name": "s-existing-Name",
+            "ShortName": "s-existing-ShortName",
+            "Id": 38
+          },
+          "OrganizationId": 75,
+          "TotalKudos": 65.0,
+          "SecurityStamp": "s-existing-SecurityStamp",
+          "PostedUserPhoto": null,
+          "Map": "s-existing-Map",
+          "QualificationLevelId": 41,
+          "QualificationLevel": {
+            "Name": "s-existing-Name",
+            "ApplicationUsers": null,
+            "SortOrder": 3,
+            "Id": 38
+          },
+          "QualificationLevelName": "s-existing-Name",
+          "Roles": [],
+          "FullName": "s-existing-FirstName s-existing-LastName",
+          "IsAdmin": true,
+          "IsNewUser": true,
+          "HasRoom": true
+        },
+        "Created": "2026-02-08T10:00:00Z"
+      },
+      "navigations": {
+        "Sender": "kept",
+        "Type": "kept"
+      }
+    },
+    "empty": {
+      "result": {
+        "Type": null,
+        "Comments": null,
+        "IsCommentHidden": false,
+        "Points": 0.0,
+        "MultiplyBy": 0,
+        "Sender": null,
+        "Created": "0001-01-01T00:00:00Z"
+      }
+    },
+    "empty onto an existing one": {
+      "result": {
+        "Type": {
+          "Id": 38,
+          "Name": "s-existing-Name",
+          "Value": 54.0,
+          "Type": 6,
+          "Hidden": true,
+          "IsNecessary": true,
+          "Description": "s-existing-Description",
+          "IsActive": true
+        },
+        "Comments": null,
+        "IsCommentHidden": false,
+        "Points": 0.0,
+        "MultiplyBy": 0,
+        "Sender": {
+          "Id": "s-existing-Id",
+          "FirstName": "s-existing-FirstName",
+          "LastName": "s-existing-LastName",
+          "UserName": "s-existing-UserName",
+          "Email": "s-existing-Email",
+          "JobTitle": "s-existing-JobTitle",
+          "Skills": [],
+          "Bio": "s-existing-Bio",
+          "EmploymentDate": "2026-01-03T09:00:00Z",
+          "IsAbsent": true,
+          "AbsentComment": "s-existing-AbsentComment",
+          "RoomId": 57,
+          "Room": {
+            "Name": "s-existing-Name",
+            "Number": "s-existing-Number",
+            "Coordinates": "s-existing-Coordinates",
+            "FloorId": 48,
+            "Floor": null,
+            "ApplicationUsers": null,
+            "Office": null,
+            "ApplicationUsersCount": 0,
+            "RoomTypeId": 45,
+            "RoomType": null,
+            "Id": 38
+          },
+          "PictureId": "s-existing-PictureId",
+          "Organization": {
+            "Name": "s-existing-Name",
+            "ShortName": "s-existing-ShortName",
+            "Id": 38
+          },
+          "OrganizationId": 75,
+          "TotalKudos": 65.0,
+          "SecurityStamp": "s-existing-SecurityStamp",
+          "PostedUserPhoto": null,
+          "Map": "s-existing-Map",
+          "QualificationLevelId": 41,
+          "QualificationLevel": {
+            "Name": "s-existing-Name",
+            "ApplicationUsers": null,
+            "SortOrder": 3,
+            "Id": 38
+          },
+          "QualificationLevelName": "s-existing-Name",
+          "Roles": [],
+          "FullName": "s-existing-FirstName s-existing-LastName",
+          "IsAdmin": true,
+          "IsNewUser": true,
+          "HasRoom": true
+        },
+        "Created": "0001-01-01T00:00:00Z"
+      },
+      "navigations": {
+        "Sender": "kept",
+        "Type": "kept"
+      }
+    }
+  }
+}

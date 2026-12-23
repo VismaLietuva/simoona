@@ -1,0 +1,70 @@
+{
+  "source": "Shrooms.Premium.DataTransferObjects.Models.Groups.GroupTypeDto, Shrooms.Premium",
+  "destination": "Shrooms.Premium.Presentation.WebViewModels.Groups.GroupTypeViewModel, Shrooms.Premium",
+  "cases": {
+    "generated": {
+      "result": {
+        "Name": "s-Name",
+        "SortOrder": 66,
+        "IsTemporary": true,
+        "HasGroupTag": true,
+        "CreationPolicy": 1,
+        "ApprovalQuestions": "s-ApprovalQuestions",
+        "KudosTypeId": 19,
+        "KudosTypeName": "s-KudosTypeName",
+        "KudosTypeValue": 63.0,
+        "AwardTemplate": "s-AwardTemplate",
+        "GroupCount": 48,
+        "Id": 1
+      }
+    },
+    "generated onto an existing one": {
+      "result": {
+        "Name": "s-Name",
+        "SortOrder": 66,
+        "IsTemporary": true,
+        "HasGroupTag": true,
+        "CreationPolicy": 1,
+        "ApprovalQuestions": "s-ApprovalQuestions",
+        "KudosTypeId": 19,
+        "KudosTypeName": "s-KudosTypeName",
+        "KudosTypeValue": 63.0,
+        "AwardTemplate": "s-AwardTemplate",
+        "GroupCount": 48,
+        "Id": 1
+      }
+    },
+    "empty": {
+      "result": {
+        "Name": null,
+        "SortOrder": 0,
+        "IsTemporary": false,
+        "HasGroupTag": false,
+        "CreationPolicy": 0,
+        "ApprovalQuestions": null,
+        "KudosTypeId": null,
+        "KudosTypeName": null,
+        "KudosTypeValue": null,
+        "AwardTemplate": null,
+        "GroupCount": 0,
+        "Id": 0
+      }
+    },
+    "empty onto an existing one": {
+      "result": {
+        "Name": null,
+        "SortOrder": 0,
+        "IsTemporary": false,
+        "HasGroupTag": false,
+        "CreationPolicy": 0,
+        "ApprovalQuestions": null,
+        "KudosTypeId": null,
+        "KudosTypeName": null,
+        "KudosTypeValue": null,
+        "AwardTemplate": null,
+        "GroupCount": 0,
+        "Id": 0
+      }
+    }
+  }
+}

@@ -1,0 +1,74 @@
+{
+  "source": "Shrooms.DataLayer.EntityModels.Models.Multiwall.Comment, Shrooms.DataLayer.EntityModels",
+  "destination": "Shrooms.Presentation.WebViewModels.Models.CommentViewModel, Shrooms.Presentation.WebViewModels",
+  "cases": {
+    "generated": {
+      "result": {
+        "MessageBody": "s-MessageBody",
+        "Created": "2026-02-08T10:00:00Z",
+        "CreatedBy": "s-CreatedBy",
+        "IsLiked": false,
+        "Likes": [],
+        "PostId": 9,
+        "User": null,
+        "PictureId": null,
+        "Id": 1
+      }
+    },
+    "generated onto an existing one": {
+      "result": {
+        "MessageBody": "s-MessageBody",
+        "Created": "2026-02-08T10:00:00Z",
+        "CreatedBy": "s-CreatedBy",
+        "IsLiked": true,
+        "Likes": [],
+        "PostId": 9,
+        "User": {
+          "UserId": "s-existing-UserId",
+          "FullName": "s-existing-FullName",
+          "PictureId": "s-existing-PictureId"
+        },
+        "PictureId": "s-existing-PictureId",
+        "Id": 1
+      },
+      "navigations": {
+        "Likes": "replaced",
+        "User": "kept"
+      }
+    },
+    "empty": {
+      "result": {
+        "MessageBody": null,
+        "Created": "0001-01-01T00:00:00Z",
+        "CreatedBy": null,
+        "IsLiked": false,
+        "Likes": [],
+        "PostId": 0,
+        "User": null,
+        "PictureId": null,
+        "Id": 0
+      }
+    },
+    "empty onto an existing one": {
+      "result": {
+        "MessageBody": null,
+        "Created": "0001-01-01T00:00:00Z",
+        "CreatedBy": null,
+        "IsLiked": true,
+        "Likes": [],
+        "PostId": 0,
+        "User": {
+          "UserId": "s-existing-UserId",
+          "FullName": "s-existing-FullName",
+          "PictureId": "s-existing-PictureId"
+        },
+        "PictureId": "s-existing-PictureId",
+        "Id": 0
+      },
+      "navigations": {
+        "Likes": "replaced",
+        "User": "kept"
+      }
+    }
+  }
+}
