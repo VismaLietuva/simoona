@@ -156,6 +156,7 @@ namespace Shrooms.Domain.Services.Seats
 
             var seat = await _seatDbSet
                 .Include(candidate => candidate.Room)
+                .Include(candidate => candidate.Owner)
                 .FirstOrDefaultAsync(candidate => candidate.Id == args.SeatId
                                                   && candidate.OrganizationId == args.OrganizationId);
 
@@ -177,8 +178,9 @@ namespace Shrooms.Domain.Services.Seats
             var released = await _releaseDbSet
                 .FirstOrDefaultAsync(release => release.SeatId == seat.Id && release.Day == day);
 
+            // Owner is null for a soft-deleted user, even though OwnerId is still set.
             var ownedBySomeoneElse = seat.Type == SeatType.Permanent
-                                     && seat.OwnerId != null
+                                     && seat.Owner != null
                                      && seat.OwnerId != args.UserId
                                      && released == null;
 
