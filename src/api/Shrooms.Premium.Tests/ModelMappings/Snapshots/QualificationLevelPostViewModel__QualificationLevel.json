@@ -69,7 +69,7 @@
             "GoogleEmail": null,
             "FacebookEmail": null,
             "MicrosoftEmail": null,
-            "YearsEmployed": 0,
+            "YearsEmployed": null,
             "Id": "1",
             "UserName": null,
             "NormalizedUserName": null,
@@ -99,7 +99,8 @@
         "ApplicationUsers[0].Created",
         "ApplicationUsers[0].Modified",
         "ApplicationUsers[0].SecurityStamp",
-        "ApplicationUsers[0].ConcurrencyStamp"
+        "ApplicationUsers[0].ConcurrencyStamp",
+        "ApplicationUsers[0].YearsEmployed"
       ]
     },
     "generated onto an existing one": {
@@ -169,7 +170,7 @@
             "GoogleEmail": null,
             "FacebookEmail": null,
             "MicrosoftEmail": null,
-            "YearsEmployed": 0,
+            "YearsEmployed": null,
             "Id": "1",
             "UserName": null,
             "NormalizedUserName": null,
@@ -224,7 +225,8 @@
         "ApplicationUsers[0].Created",
         "ApplicationUsers[0].Modified",
         "ApplicationUsers[0].SecurityStamp",
-        "ApplicationUsers[0].ConcurrencyStamp"
+        "ApplicationUsers[0].ConcurrencyStamp",
+        "ApplicationUsers[0].YearsEmployed"
       ],
       "navigations": {
         "ApplicationUsers": "replaced",

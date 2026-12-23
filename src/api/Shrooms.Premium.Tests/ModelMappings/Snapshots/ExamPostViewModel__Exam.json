@@ -107,7 +107,7 @@
             "GoogleEmail": "s-existing-GoogleEmail",
             "FacebookEmail": "s-existing-FacebookEmail",
             "MicrosoftEmail": "s-existing-MicrosoftEmail",
-            "YearsEmployed": 0,
+            "YearsEmployed": null,
             "Id": "s-existing-Id",
             "UserName": "s-existing-UserName",
             "NormalizedUserName": "s-existing-NormalizedUserName",
@@ -159,6 +159,9 @@
         "Modified": "2026-01-01T08:00:00Z",
         "ModifiedBy": "s-existing-ModifiedBy"
       },
+      "noise": [
+        "ApplicationUsers[0].YearsEmployed"
+      ],
       "navigations": {
         "ApplicationUsers": "kept with its items",
         "Certificates": "kept with its items",
@@ -270,7 +273,7 @@
             "GoogleEmail": "s-existing-GoogleEmail",
             "FacebookEmail": "s-existing-FacebookEmail",
             "MicrosoftEmail": "s-existing-MicrosoftEmail",
-            "YearsEmployed": 0,
+            "YearsEmployed": null,
             "Id": "s-existing-Id",
             "UserName": "s-existing-UserName",
             "NormalizedUserName": "s-existing-NormalizedUserName",
@@ -322,6 +325,9 @@
         "Modified": "2026-01-01T08:00:00Z",
         "ModifiedBy": "s-existing-ModifiedBy"
       },
+      "noise": [
+        "ApplicationUsers[0].YearsEmployed"
+      ],
       "navigations": {
         "ApplicationUsers": "kept with its items",
         "Certificates": "kept with its items",

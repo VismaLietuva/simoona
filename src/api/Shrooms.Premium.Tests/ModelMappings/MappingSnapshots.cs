@@ -9,6 +9,7 @@ using System.Text.RegularExpressions;
 using Mapster;
 using Newtonsoft.Json;
 using Newtonsoft.Json.Linq;
+using Shrooms.DataLayer.EntityModels.Models;
 
 namespace Shrooms.Premium.Tests.ModelMappings
 {
@@ -22,6 +23,10 @@ namespace Shrooms.Premium.Tests.ModelMappings
     public static class MappingSnapshots
     {
         private const string ExistingSalt = "existing-";
+
+        // Members computed from today's date. Two runs in a row agree on them, so they would not show as noise, but the
+        // snapshot would stop matching once the date moves on.
+        private static readonly HashSet<string> ClockMembers = new() { nameof(ApplicationUser.YearsEmployed) };
 
         private static readonly JsonSerializerSettings ReadSettings = new() { DateParseHandling = DateParseHandling.None, FloatParseHandling = FloatParseHandling.Decimal };
 
@@ -203,7 +208,7 @@ namespace Shrooms.Premium.Tests.ModelMappings
             var errors = new List<string>();
             JToken result = Normalize(MappingSamples.ToJson(first, errors));
             var again = Normalize(MappingSamples.ToJson(Map(), new List<string>()));
-            var noise = MappingSamples.DifferingPaths(result, again);
+            var noise = MappingSamples.DifferingPaths(result, again).Union(ClockPaths(result)).ToList();
             if (noise.Contains("(value)"))
             {
                 // The result itself differs between runs, as an empty user's new Guid Id mapped to a string does.
@@ -252,6 +257,13 @@ namespace Shrooms.Premium.Tests.ModelMappings
             {
                 return null;
             }
+        }
+
+        private static IEnumerable<string> ClockPaths(JToken result)
+        {
+            return result is JContainer container
+                ? container.DescendantsAndSelf().OfType<JProperty>().Where(p => ClockMembers.Contains(p.Name)).Select(p => p.Path)
+                : Enumerable.Empty<string>();
         }
 
         private static string State(object before, List<object> itemsBefore, object after)

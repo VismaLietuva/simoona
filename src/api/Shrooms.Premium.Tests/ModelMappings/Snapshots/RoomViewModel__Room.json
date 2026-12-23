@@ -116,7 +116,7 @@
             "GoogleEmail": null,
             "FacebookEmail": null,
             "MicrosoftEmail": null,
-            "YearsEmployed": 0,
+            "YearsEmployed": null,
             "Id": "s-Id",
             "UserName": "s-UserName",
             "NormalizedUserName": null,
@@ -146,7 +146,8 @@
       "noise": [
         "ApplicationUsers[0].Created",
         "ApplicationUsers[0].Modified",
-        "ApplicationUsers[0].ConcurrencyStamp"
+        "ApplicationUsers[0].ConcurrencyStamp",
+        "ApplicationUsers[0].YearsEmployed"
       ]
     },
     "generated onto an existing one": {
@@ -313,7 +314,7 @@
             "GoogleEmail": null,
             "FacebookEmail": null,
             "MicrosoftEmail": null,
-            "YearsEmployed": 0,
+            "YearsEmployed": null,
             "Id": "s-Id",
             "UserName": "s-UserName",
             "NormalizedUserName": null,
@@ -368,7 +369,8 @@
       "noise": [
         "ApplicationUsers[0].Created",
         "ApplicationUsers[0].Modified",
-        "ApplicationUsers[0].ConcurrencyStamp"
+        "ApplicationUsers[0].ConcurrencyStamp",
+        "ApplicationUsers[0].YearsEmployed"
       ],
       "navigations": {
         "ApplicationUsers": "replaced",
@@ -534,7 +536,7 @@
             "GoogleEmail": null,
             "FacebookEmail": null,
             "MicrosoftEmail": null,
-            "YearsEmployed": 0,
+            "YearsEmployed": null,
             "Id": "s-Id",
             "UserName": "s-UserName",
             "NormalizedUserName": null,
@@ -564,7 +566,8 @@
       "noise": [
         "ApplicationUsers[0].Created",
         "ApplicationUsers[0].Modified",
-        "ApplicationUsers[0].ConcurrencyStamp"
+        "ApplicationUsers[0].ConcurrencyStamp",
+        "ApplicationUsers[0].YearsEmployed"
       ]
     },
     "hand-written 1 onto an existing one": {
@@ -678,7 +681,7 @@
             "GoogleEmail": null,
             "FacebookEmail": null,
             "MicrosoftEmail": null,
-            "YearsEmployed": 0,
+            "YearsEmployed": null,
             "Id": "s-Id",
             "UserName": "s-UserName",
             "NormalizedUserName": null,
@@ -733,7 +736,8 @@
       "noise": [
         "ApplicationUsers[0].Created",
         "ApplicationUsers[0].Modified",
-        "ApplicationUsers[0].ConcurrencyStamp"
+        "ApplicationUsers[0].ConcurrencyStamp",
+        "ApplicationUsers[0].YearsEmployed"
       ],
       "navigations": {
         "ApplicationUsers": "replaced",
@@ -875,7 +879,7 @@
             "GoogleEmail": null,
             "FacebookEmail": null,
             "MicrosoftEmail": null,
-            "YearsEmployed": 0,
+            "YearsEmployed": null,
             "Id": "s-Id",
             "UserName": "s-UserName",
             "NormalizedUserName": null,
@@ -905,7 +909,8 @@
       "noise": [
         "ApplicationUsers[0].Created",
         "ApplicationUsers[0].Modified",
-        "ApplicationUsers[0].ConcurrencyStamp"
+        "ApplicationUsers[0].ConcurrencyStamp",
+        "ApplicationUsers[0].YearsEmployed"
       ]
     },
     "hand-written 2 onto an existing one": {
@@ -1066,7 +1071,7 @@
             "GoogleEmail": null,
             "FacebookEmail": null,
             "MicrosoftEmail": null,
-            "YearsEmployed": 0,
+            "YearsEmployed": null,
             "Id": "s-Id",
             "UserName": "s-UserName",
             "NormalizedUserName": null,
@@ -1121,7 +1126,8 @@
       "noise": [
         "ApplicationUsers[0].Created",
         "ApplicationUsers[0].Modified",
-        "ApplicationUsers[0].ConcurrencyStamp"
+        "ApplicationUsers[0].ConcurrencyStamp",
+        "ApplicationUsers[0].YearsEmployed"
       ],
       "navigations": {
         "ApplicationUsers": "replaced",

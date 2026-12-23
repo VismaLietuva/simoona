@@ -406,7 +406,7 @@
             "GoogleEmail": "s-GoogleEmail",
             "FacebookEmail": "s-FacebookEmail",
             "MicrosoftEmail": "s-MicrosoftEmail",
-            "YearsEmployed": 0,
+            "YearsEmployed": null,
             "Id": "s-Id",
             "UserName": "s-UserName",
             "NormalizedUserName": "s-NormalizedUserName",
@@ -534,7 +534,7 @@
           "GoogleEmail": "s-GoogleEmail",
           "FacebookEmail": "s-FacebookEmail",
           "MicrosoftEmail": "s-MicrosoftEmail",
-          "YearsEmployed": 0,
+          "YearsEmployed": null,
           "Id": "s-Id",
           "UserName": "s-UserName",
           "NormalizedUserName": "s-NormalizedUserName",
@@ -646,7 +646,11 @@
         "LocalStartDate": "2026-02-02T18:00:00Z",
         "LocalEndDate": "2026-01-18T11:00:00Z",
         "LocalRegistrationDeadline": "2026-02-09T17:00:00Z"
-      }
+      },
+      "noise": [
+        "ResponsibleUser.Manager.YearsEmployed",
+        "ResponsibleUser.YearsEmployed"
+      ]
     },
     "hand-written 1 onto an existing one": {
       "result": {
@@ -930,7 +934,7 @@
             "GoogleEmail": "s-GoogleEmail",
             "FacebookEmail": "s-FacebookEmail",
             "MicrosoftEmail": "s-MicrosoftEmail",
-            "YearsEmployed": 0,
+            "YearsEmployed": null,
             "Id": "s-Id",
             "UserName": "s-UserName",
             "NormalizedUserName": "s-NormalizedUserName",
@@ -1058,7 +1062,7 @@
           "GoogleEmail": "s-GoogleEmail",
           "FacebookEmail": "s-FacebookEmail",
           "MicrosoftEmail": "s-MicrosoftEmail",
-          "YearsEmployed": 0,
+          "YearsEmployed": null,
           "Id": "s-Id",
           "UserName": "s-UserName",
           "NormalizedUserName": "s-NormalizedUserName",
@@ -1187,6 +1191,10 @@
         "LocalEndDate": "2026-01-18T11:00:00Z",
         "LocalRegistrationDeadline": "2026-02-09T17:00:00Z"
       },
+      "noise": [
+        "ResponsibleUser.Manager.YearsEmployed",
+        "ResponsibleUser.YearsEmployed"
+      ],
       "navigations": {
         "EventOptions": "replaced",
         "EventParticipants": "kept with its items",

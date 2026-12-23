@@ -74,7 +74,7 @@
             "GoogleEmail": null,
             "FacebookEmail": null,
             "MicrosoftEmail": null,
-            "YearsEmployed": 0,
+            "YearsEmployed": null,
             "Id": "s-Id",
             "UserName": null,
             "NormalizedUserName": null,
@@ -155,7 +155,7 @@
             "GoogleEmail": null,
             "FacebookEmail": null,
             "MicrosoftEmail": null,
-            "YearsEmployed": 0,
+            "YearsEmployed": null,
             "Id": "s-Id",
             "UserName": null,
             "NormalizedUserName": null,
@@ -190,7 +190,9 @@
         "Delegates[0].Created",
         "Delegates[0].Modified",
         "Delegates[0].SecurityStamp",
-        "Delegates[0].ConcurrencyStamp"
+        "Delegates[0].ConcurrencyStamp",
+        "Leads[0].YearsEmployed",
+        "Delegates[0].YearsEmployed"
       ]
     },
     "generated onto an existing one": {
@@ -263,7 +265,7 @@
             "GoogleEmail": "s-existing-GoogleEmail",
             "FacebookEmail": "s-existing-FacebookEmail",
             "MicrosoftEmail": "s-existing-MicrosoftEmail",
-            "YearsEmployed": 0,
+            "YearsEmployed": null,
             "Id": "s-existing-Id",
             "UserName": "s-existing-UserName",
             "NormalizedUserName": "s-existing-NormalizedUserName",
@@ -358,7 +360,7 @@
             "GoogleEmail": null,
             "FacebookEmail": null,
             "MicrosoftEmail": null,
-            "YearsEmployed": 0,
+            "YearsEmployed": null,
             "Id": "s-Id",
             "UserName": null,
             "NormalizedUserName": null,
@@ -439,7 +441,7 @@
             "GoogleEmail": null,
             "FacebookEmail": null,
             "MicrosoftEmail": null,
-            "YearsEmployed": 0,
+            "YearsEmployed": null,
             "Id": "s-Id",
             "UserName": null,
             "NormalizedUserName": null,
@@ -499,7 +501,10 @@
         "Delegates[0].Created",
         "Delegates[0].Modified",
         "Delegates[0].SecurityStamp",
-        "Delegates[0].ConcurrencyStamp"
+        "Delegates[0].ConcurrencyStamp",
+        "Members[0].YearsEmployed",
+        "Leads[0].YearsEmployed",
+        "Delegates[0].YearsEmployed"
       ],
       "navigations": {
         "Delegates": "replaced",
@@ -600,7 +605,7 @@
             "GoogleEmail": "s-existing-GoogleEmail",
             "FacebookEmail": "s-existing-FacebookEmail",
             "MicrosoftEmail": "s-existing-MicrosoftEmail",
-            "YearsEmployed": 0,
+            "YearsEmployed": null,
             "Id": "s-existing-Id",
             "UserName": "s-existing-UserName",
             "NormalizedUserName": "s-existing-NormalizedUserName",
@@ -668,6 +673,9 @@
         "Modified": "2026-01-01T08:00:00Z",
         "ModifiedBy": "s-existing-ModifiedBy"
       },
+      "noise": [
+        "Members[0].YearsEmployed"
+      ],
       "navigations": {
         "Delegates": "replaced",
         "Leads": "replaced",

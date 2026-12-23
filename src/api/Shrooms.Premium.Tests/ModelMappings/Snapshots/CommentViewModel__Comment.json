@@ -162,7 +162,7 @@
             "GoogleEmail": "s-existing-GoogleEmail",
             "FacebookEmail": "s-existing-FacebookEmail",
             "MicrosoftEmail": "s-existing-MicrosoftEmail",
-            "YearsEmployed": 0,
+            "YearsEmployed": null,
             "Id": "s-existing-Id",
             "UserName": "s-existing-UserName",
             "NormalizedUserName": "s-existing-NormalizedUserName",
@@ -290,7 +290,7 @@
           "GoogleEmail": "s-existing-GoogleEmail",
           "FacebookEmail": "s-existing-FacebookEmail",
           "MicrosoftEmail": "s-existing-MicrosoftEmail",
-          "YearsEmployed": 0,
+          "YearsEmployed": null,
           "Id": "s-existing-Id",
           "UserName": "s-existing-UserName",
           "NormalizedUserName": "s-existing-NormalizedUserName",
@@ -375,7 +375,7 @@
             "GoogleEmail": "s-existing-GoogleEmail",
             "FacebookEmail": "s-existing-FacebookEmail",
             "MicrosoftEmail": "s-existing-MicrosoftEmail",
-            "YearsEmployed": 0,
+            "YearsEmployed": null,
             "Id": "s-existing-Id",
             "UserName": "s-existing-UserName",
             "NormalizedUserName": "s-existing-NormalizedUserName",
@@ -447,7 +447,10 @@
         "ModifiedBy": "s-existing-ModifiedBy"
       },
       "noise": [
-        "Likes[0].Created"
+        "Likes[0].Created",
+        "Author.Manager.YearsEmployed",
+        "Author.YearsEmployed",
+        "Post.Author.YearsEmployed"
       ],
       "navigations": {
         "Author": "kept",
@@ -607,7 +610,7 @@
             "GoogleEmail": "s-existing-GoogleEmail",
             "FacebookEmail": "s-existing-FacebookEmail",
             "MicrosoftEmail": "s-existing-MicrosoftEmail",
-            "YearsEmployed": 0,
+            "YearsEmployed": null,
             "Id": "s-existing-Id",
             "UserName": "s-existing-UserName",
             "NormalizedUserName": "s-existing-NormalizedUserName",
@@ -735,7 +738,7 @@
           "GoogleEmail": "s-existing-GoogleEmail",
           "FacebookEmail": "s-existing-FacebookEmail",
           "MicrosoftEmail": "s-existing-MicrosoftEmail",
-          "YearsEmployed": 0,
+          "YearsEmployed": null,
           "Id": "s-existing-Id",
           "UserName": "s-existing-UserName",
           "NormalizedUserName": "s-existing-NormalizedUserName",
@@ -820,7 +823,7 @@
             "GoogleEmail": "s-existing-GoogleEmail",
             "FacebookEmail": "s-existing-FacebookEmail",
             "MicrosoftEmail": "s-existing-MicrosoftEmail",
-            "YearsEmployed": 0,
+            "YearsEmployed": null,
             "Id": "s-existing-Id",
             "UserName": "s-existing-UserName",
             "NormalizedUserName": "s-existing-NormalizedUserName",
@@ -885,6 +888,11 @@
         "Modified": "2026-01-01T08:00:00Z",
         "ModifiedBy": "s-existing-ModifiedBy"
       },
+      "noise": [
+        "Author.Manager.YearsEmployed",
+        "Author.YearsEmployed",
+        "Post.Author.YearsEmployed"
+      ],
       "navigations": {
         "Author": "kept",
         "Images": "kept with its items",
@@ -1043,7 +1051,7 @@
             "GoogleEmail": "s-existing-GoogleEmail",
             "FacebookEmail": "s-existing-FacebookEmail",
             "MicrosoftEmail": "s-existing-MicrosoftEmail",
-            "YearsEmployed": 0,
+            "YearsEmployed": null,
             "Id": "s-existing-Id",
             "UserName": "s-existing-UserName",
             "NormalizedUserName": "s-existing-NormalizedUserName",
@@ -1171,7 +1179,7 @@
           "GoogleEmail": "s-existing-GoogleEmail",
           "FacebookEmail": "s-existing-FacebookEmail",
           "MicrosoftEmail": "s-existing-MicrosoftEmail",
-          "YearsEmployed": 0,
+          "YearsEmployed": null,
           "Id": "s-existing-Id",
           "UserName": "s-existing-UserName",
           "NormalizedUserName": "s-existing-NormalizedUserName",
@@ -1256,7 +1264,7 @@
             "GoogleEmail": "s-existing-GoogleEmail",
             "FacebookEmail": "s-existing-FacebookEmail",
             "MicrosoftEmail": "s-existing-MicrosoftEmail",
-            "YearsEmployed": 0,
+            "YearsEmployed": null,
             "Id": "s-existing-Id",
             "UserName": "s-existing-UserName",
             "NormalizedUserName": "s-existing-NormalizedUserName",
@@ -1321,6 +1329,11 @@
         "Modified": "2026-01-01T08:00:00Z",
         "ModifiedBy": "s-existing-ModifiedBy"
       },
+      "noise": [
+        "Author.Manager.YearsEmployed",
+        "Author.YearsEmployed",
+        "Post.Author.YearsEmployed"
+      ],
       "navigations": {
         "Author": "kept",
         "Images": "kept with its items",

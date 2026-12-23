@@ -9,11 +9,23 @@ using Shrooms.Presentation.ModelMappings.MapsterSetup;
 namespace Shrooms.Premium.Tests.ModelMappings
 {
     /// <summary>
-    /// Every map gives what its snapshot in Snapshots/ says. The snapshots were taken when AutoMapper was removed, from
-    /// Mapster output the parity gate had proved equal to AutoMapper's, so they hold the behaviour the application was
-    /// written against. A change to a register that changes a result fails here: if the change is meant, run Regenerate
-    /// and review the snapshot diff with the code change.
+    /// Every map gives what its snapshot in Snapshots/ says. A change to a register that changes a result fails here: if the
+    /// change is meant, run Regenerate and review the snapshot diff with the code change.
     /// </summary>
+    /// <remarks>
+    /// The snapshots were taken from Mapster when AutoMapper was removed. Their results equal AutoMapper's, except:
+    /// <list type="bullet">
+    /// <item>The "generated" cases of nine maps. AutoMapper threw on them ("Missing type map configuration"), because a member
+    /// has no registered map; Mapster maps that member by name. FloorPostViewModel.Rooms and
+    /// QualificationLevelPostViewModel.ApplicationUsers become new entities this way. The others are ApplicationUserViewModel →
+    /// ApplicationUser, Certificate → CertificatePostViewModel, CommentViewModel → Comment, PostDto → EventPostViewModel,
+    /// RoomViewModel → Room, Room → RoomPostViewModel and UserKudosInformationDto → UserKudosInformationViewModel.</item>
+    /// <item>AbstractClassifierViewModel and AbstractClassifierPostViewModel onto an existing Language, which nothing in the
+    /// application does. AutoMapper used the Language map for it; Mapster uses the AbstractClassifier one, which keeps
+    /// OrganizationId ("empty") and refuses to create the abstract Parent and Children ("generated").</item>
+    /// </list>
+    /// Navigations are what Mapster does. It often assigns a new collection where AutoMapper refilled the existing one.
+    /// </remarks>
     [TestFixture]
     public class MappingSnapshotTests
     {
