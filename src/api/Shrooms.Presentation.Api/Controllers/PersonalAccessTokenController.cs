@@ -58,20 +58,24 @@ namespace Shrooms.Presentation.Api.Controllers
             }
 
             // A password reset ends the user's tokens but not their sessions: one that someone else holds
-            // must not make a new token. 401, so the web app asks for a new sign-in.
+            // must not make a new token.
             var user = GetUserAndOrganization();
-            if (!await _sessionStampService.IsCurrentAsync(User.GetSessionStamp(), user))
+            var sessionStamp = User.GetSessionStamp();
+            if (!await _sessionStampService.IsCurrentAsync(sessionStamp, user))
             {
-                return Unauthorized(new
-                {
-                    ErrorCode = ErrorCodes.PersonalAccessTokenSessionOutdated,
-                    ErrorMessage = "Sign in again to create a token"
-                });
+                return SessionOutdated();
             }
 
             try
             {
                 var created = await _personalAccessTokenService.CreateAsync(input, HttpContext.GetRequestedTenant(), user);
+
+                // A reset since the check above has already revoked the user's tokens, without this one.
+                if (!await _sessionStampService.IsCurrentAsync(sessionStamp, user))
+                {
+                    await _personalAccessTokenService.RevokeAsync(created.Id, user);
+                    return SessionOutdated();
+                }
 
                 // The body holds the secret: keep it out of every cache.
                 Response.Headers.CacheControl = "no-store";
@@ -102,6 +106,16 @@ namespace Shrooms.Presentation.Api.Controllers
             {
                 return NotFound();
             }
+        }
+
+        /// <summary>401, so the web app asks for a new sign-in.</summary>
+        private IActionResult SessionOutdated()
+        {
+            return Unauthorized(new
+            {
+                ErrorCode = ErrorCodes.PersonalAccessTokenSessionOutdated,
+                ErrorMessage = "Sign in again to create a token"
+            });
         }
     }
 }

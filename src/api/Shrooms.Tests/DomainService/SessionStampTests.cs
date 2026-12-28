@@ -4,7 +4,9 @@ using System.IdentityModel.Tokens.Jwt;
 using System.Linq;
 using System.Security.Claims;
 using System.Threading.Tasks;
+using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Identity;
+using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -14,11 +16,15 @@ using Shrooms.Authentification.Membership;
 using Shrooms.Contracts.Constants;
 using Shrooms.Contracts.DAL;
 using Shrooms.Contracts.DataTransferObjects;
+using Shrooms.Contracts.DataTransferObjects.Models.PersonalAccessTokens;
 using Shrooms.Contracts.Infrastructure;
 using Shrooms.DataLayer.DAL;
 using Shrooms.DataLayer.EntityModels.Models;
 using Shrooms.Domain.Services.Impersonate;
 using Shrooms.Domain.Services.Jwt;
+using Shrooms.Domain.Services.McpAccess;
+using Shrooms.Domain.Services.PersonalAccessTokens;
+using Shrooms.Presentation.Api.Controllers;
 using Shrooms.Presentation.Common.Helpers;
 
 namespace Shrooms.Tests.DomainService
@@ -98,6 +104,45 @@ namespace Shrooms.Tests.DomainService
         }
 
         [Test]
+        public async Task Unlinking_A_Login_Provider_Outdates_Earlier_Sessions()
+        {
+            var user = await _userManager.FindByIdAsync("ona");
+            await _userManager.AddLoginAsync(user, new UserLoginInfo("Google", "key", "Google"));
+            var before = await SignInAsync("ona");
+
+            await _userManager.RemoveLoginAsync(user, "Google", "key");
+
+            Assert.That(await IsCurrentAsync(before), Is.False);
+        }
+
+        [Test]
+        public async Task A_Reset_While_A_Token_Is_Being_Created_Leaves_No_Working_Token()
+        {
+            var session = await SignInAsync("ona");
+
+            // MCP access is read after the session is checked and before the token is saved.
+            var access = Substitute.For<IMcpAccessService>();
+            access.HasAccessAsync(default).ReturnsForAnyArgs(async _ =>
+            {
+                await ResetPasswordInAnotherRequestAsync("ona");
+                return true;
+            });
+            var request = new DefaultHttpContext { User = session, Items = { ["tenantName"] = "test" } };
+            var controller = new PersonalAccessTokenController(Tokens(_scope, access), _stamps)
+            {
+                ControllerContext = new ControllerContext { HttpContext = request }
+            };
+
+            var result = await controller.Create(new NewPersonalAccessTokenDto { Name = "laptop", ExpiresInDays = 90 });
+
+            using var check = _provider.CreateScope();
+            var rows = await check.ServiceProvider.GetRequiredService<ShroomsDbContext>().Set<PersonalAccessToken>().ToListAsync();
+            Assert.That(rows, Has.Count.EqualTo(1), "the reset has to land before the save");
+            Assert.That(rows[0].RevokedAt, Is.Not.Null);
+            Assert.That(((ObjectResult)result).StatusCode, Is.EqualTo(StatusCodes.Status401Unauthorized));
+        }
+
+        [Test]
         public async Task Wrong_Passwords_Do_Not_Outdate_A_Session()
         {
             var session = await SignInAsync("ona");
@@ -162,11 +207,31 @@ namespace Shrooms.Tests.DomainService
             Assert.That(await IsCurrentAsync(reverted), Is.False);
         }
 
-        private async Task ResetPasswordAsync(string id)
+        private Task ResetPasswordAsync(string id)
         {
-            var user = await _userManager.FindByIdAsync(id);
-            var result = await _userManager.ResetPasswordAsync(user, await _userManager.GeneratePasswordResetTokenAsync(user), "N3w-Passw0rd");
+            return ResetPasswordAsync(id, _userManager);
+        }
+
+        private static async Task ResetPasswordAsync(string id, ShroomsUserManager userManager)
+        {
+            var user = await userManager.FindByIdAsync(id);
+            var result = await userManager.ResetPasswordAsync(user, await userManager.GeneratePasswordResetTokenAsync(user), "N3w-Passw0rd");
             Assert.That(result.Succeeded, Is.True);
+        }
+
+        /// <summary>The same two steps as AccountController.ResetPassword, with a database context of its own.</summary>
+        private async Task ResetPasswordInAnotherRequestAsync(string id)
+        {
+            using var request = _provider.CreateScope();
+            await ResetPasswordAsync(id, request.ServiceProvider.GetRequiredService<ShroomsUserManager>());
+            await Tokens(request, Substitute.For<IMcpAccessService>()).RevokeAllAsync(new UserAndOrganizationDto { UserId = id, OrganizationId = 1 });
+        }
+
+        private static PersonalAccessTokenService Tokens(IServiceScope scope, IMcpAccessService access)
+        {
+            var clock = Substitute.For<ISystemClock>();
+            clock.UtcNow.Returns(new DateTime(2026, 12, 28, 12, 0, 0, DateTimeKind.Utc));
+            return new PersonalAccessTokenService(scope.ServiceProvider.GetRequiredService<IUnitOfWork2>(), access, clock);
         }
 
         private async Task<ClaimsPrincipal> SignInAsync(string id)

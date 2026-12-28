@@ -4,8 +4,9 @@ using Shrooms.Domain.Services.PersonalAccessTokens;
 namespace Shrooms.Domain.Services.Jwt
 {
     /// <summary>
-    /// Ties a session to the user's security stamp, which Identity changes on a password reset. The session
-    /// itself stays valid until it expires, but it can no longer make tokens or connect apps that outlive it.
+    /// Ties a session to the user's security stamp. The stamp changes on a password reset, and also when a
+    /// login provider is unlinked or an administrator changes the user's email. The session itself stays
+    /// valid until it expires, but it can no longer make tokens or connect apps that outlive it.
     /// </summary>
     public static class SessionStamp
     {

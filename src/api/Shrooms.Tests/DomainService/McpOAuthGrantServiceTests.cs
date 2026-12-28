@@ -29,6 +29,7 @@ namespace Shrooms.Tests.DomainService
         private static readonly UserAndOrganizationDto OwnerOrg = new UserAndOrganizationDto { UserId = Owner, OrganizationId = 1 };
         private static readonly UserAndOrganizationDto AdminOrg = new UserAndOrganizationDto { UserId = "admin", OrganizationId = 1 };
 
+        private DbContextOptions<ShroomsDbContext> _options;
         private ShroomsDbContext _dbContext;
         private DateTime _now;
         private McpAccessService _access;
@@ -38,10 +39,10 @@ namespace Shrooms.Tests.DomainService
         [SetUp]
         public async Task SetUp()
         {
-            var options = new DbContextOptionsBuilder<ShroomsDbContext>()
+            _options = new DbContextOptionsBuilder<ShroomsDbContext>()
                 .UseInMemoryDatabase(databaseName: Guid.NewGuid().ToString())
                 .Options;
-            _dbContext = new ShroomsDbContext(options);
+            _dbContext = new ShroomsDbContext(_options);
 
             _dbContext.Set<Organization>().Add(new Organization { Id = 1, ShortName = "Test", Name = "TestOrg", WelcomeEmail = "Welcome" });
             _dbContext.Set<ApplicationUser>().Add(new ApplicationUser { Id = Owner, UserName = Owner, OrganizationId = 1, EmailConfirmed = true, SecurityStamp = Stamp });
@@ -137,6 +138,28 @@ namespace Shrooms.Tests.DomainService
 
             Assert.That(result.Error, Is.EqualTo("invalid_grant"));
             Assert.That(await _dbContext.Set<PersonalAccessToken>().CountAsync(), Is.Zero);
+        }
+
+        [Test]
+        public async Task A_Reset_While_A_Code_Is_Being_Redeemed_Leaves_No_Working_Connection()
+        {
+            // MCP access is read after the user is loaded and before the connection is saved.
+            var access = Substitute.For<IMcpAccessService>();
+            access.HasAccessAsync(default).ReturnsForAnyArgs(async _ =>
+            {
+                await using var otherRequest = new ShroomsDbContext(_options);
+                (await otherRequest.Set<ApplicationUser>().SingleAsync(row => row.Id == Owner)).SecurityStamp = "after-the-reset";
+                await otherRequest.SaveChangesAsync(false);
+                return true;
+            });
+            var clock = Substitute.For<ISystemClock>();
+            clock.UtcNow.Returns(_now);
+
+            var result = await new TestGrantService(new UnitOfWork2(_dbContext), access, clock).IssueAsync(Authorization());
+
+            Assert.That(await _dbContext.Set<PersonalAccessToken>().CountAsync(row => row.RevokedAt == null), Is.Zero);
+            Assert.That(result.Error, Is.EqualTo("invalid_grant"));
+            Assert.That(result.Tokens, Is.Null);
         }
 
         [Test]
