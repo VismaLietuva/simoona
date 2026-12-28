@@ -47,6 +47,7 @@ namespace Shrooms.IoC
             services.AddScoped<ISyncTokenService, SyncTokenService>();
             services.AddScoped<IJwtTokenService, JwtTokenService>();
             services.AddScoped<IUserClaimsFactory, UserClaimsFactory>();
+            services.AddScoped<ISessionStampService, SessionStampService>();
             services.AddScoped<IPersonalAccessTokenService, PersonalAccessTokenService>();
             services.AddScoped<IMcpAccessService, McpAccessService>();
             services.AddScoped<IMcpOAuthGrantService, McpOAuthGrantService>();
