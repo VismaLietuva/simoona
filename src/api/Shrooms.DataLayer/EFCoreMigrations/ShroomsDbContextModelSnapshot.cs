@@ -17,7 +17,7 @@ namespace Shrooms.DataLayer.EFCoreMigrations
         {
 #pragma warning disable 612, 618
             modelBuilder
-                .HasAnnotation("ProductVersion", "10.0.11")
+                .HasAnnotation("ProductVersion", "10.0.16")
                 .HasAnnotation("Relational:MaxIdentifierLength", 128);
 
             SqlServerModelBuilderExtensions.UseIdentityColumns(modelBuilder);
@@ -468,6 +468,12 @@ namespace Shrooms.DataLayer.EFCoreMigrations
                     b.Property<TimeSpan?>("DailyMailingHour")
                         .HasColumnType("time");
 
+                    b.Property<DateTime?>("Deactivated")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("DeactivatedBy")
+                        .HasColumnType("nvarchar(max)");
+
                     b.Property<string>("Email")
                         .HasMaxLength(256)
                         .HasColumnType("nvarchar(256)");
@@ -510,6 +516,9 @@ namespace Shrooms.DataLayer.EFCoreMigrations
 
                     b.Property<string>("LastName")
                         .HasColumnType("nvarchar(max)");
+
+                    b.Property<DateTime?>("LastSignIn")
+                        .HasColumnType("datetime2");
 
                     b.Property<bool>("LockoutEnabled")
                         .HasColumnType("bit");

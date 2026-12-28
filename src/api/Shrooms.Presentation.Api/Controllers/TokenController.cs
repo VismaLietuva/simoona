@@ -95,6 +95,7 @@ namespace Shrooms.Presentation.Api.Controllers
             }
 
             var result = await _jwtTokenService.GenerateTokenAsync(user);
+            await _jwtTokenService.RecordSignInAsync(user.Id);
 
             return Ok(new
             {

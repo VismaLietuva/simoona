@@ -206,7 +206,16 @@ namespace Shrooms.Infrastructure.ExcelGenerator
             var columnRange = GetColumnRange(internalColumn);
             var columnStyle = columnRange.Style;
 
-            columnRange.Value = internalColumn.Column.Value ?? string.Empty;
+            if (internalColumn.Column.Formula == null)
+            {
+                columnRange.Value = internalColumn.Column.Value ?? string.Empty;
+            }
+            else
+            {
+                columnRange.Formula = internalColumn.Column.Formula;
+                columnRange.Calculate();
+            }
+
             columnRange.Style.Numberformat.Format = internalColumn.Column.Format ?? columnRange.Style.Numberformat.Format;
             columnRange.Style.Font.Bold = internalColumn.Column.SetBoldFont;
             columnRange.Style.VerticalAlignment = internalColumn.Column.SetHorizontalTextCenter ? ExcelVerticalAlignment.Center : columnRange.Style.VerticalAlignment;

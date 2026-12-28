@@ -81,5 +81,12 @@ namespace Shrooms.Domain.Services.Jwt
                 new JwtSecurityTokenHandler().WriteToken(token),
                 (int)TimeSpan.FromHours(hours).TotalSeconds);
         }
+
+        public Task RecordSignInAsync(string userId)
+        {
+            return _uow.GetDbSet<ApplicationUser>()
+                .Where(user => user.Id == userId)
+                .ExecuteUpdateAsync(update => update.SetProperty(user => user.LastSignIn, DateTime.UtcNow));
+        }
     }
 }
