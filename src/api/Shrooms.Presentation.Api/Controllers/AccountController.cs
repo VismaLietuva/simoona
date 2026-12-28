@@ -510,6 +510,7 @@ namespace Shrooms.Presentation.Api.Controllers
             await HttpContext.SignOutAsync(IdentityConstants.ExternalScheme);
 
             var token = await _jwtTokenService.GenerateTokenAsync(user);
+            await _jwtTokenService.RecordSignInAsync(user.Id);
             var hash = $"access_token={Uri.EscapeDataString(token.Token)}&token_type=bearer&expires_in={token.ExpiresIn}";
             return Redirect(AppendHash(returnUrl, hash));
         }

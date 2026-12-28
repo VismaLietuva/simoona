@@ -1,5 +1,6 @@
 using System;
 using System.Linq;
+using System.Threading;
 using System.Threading.Tasks;
 using Microsoft.EntityFrameworkCore;
 using Shrooms.DataLayer.EntityModels.Models;
@@ -8,13 +9,13 @@ namespace Shrooms.Premium.Domain.Services.Vacations
 {
     internal static class VacationOrganizationExtensions
     {
-        public static async Task<string> TimeZoneAsync(this DbSet<Organization> organizations, int organizationId)
+        public static async Task<string> TimeZoneAsync(this DbSet<Organization> organizations, int organizationId, CancellationToken cancellationToken = default)
         {
             return await organizations
                 .AsNoTracking()
                 .Where(organization => organization.Id == organizationId)
                 .Select(organization => organization.TimeZone)
-                .FirstOrDefaultAsync();
+                .FirstOrDefaultAsync(cancellationToken);
         }
 
         /// <summary>Today in the organisation's zone — not UTC, which is a day behind late in the evening.</summary>
