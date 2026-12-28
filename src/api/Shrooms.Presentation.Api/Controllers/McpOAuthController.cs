@@ -17,6 +17,7 @@ using Newtonsoft.Json;
 using Shrooms.Contracts.Constants;
 using Shrooms.Contracts.DataTransferObjects;
 using Shrooms.Contracts.Enums;
+using Shrooms.Domain.Services.Jwt;
 using Shrooms.Domain.Services.McpAccess;
 using Shrooms.Domain.Services.McpOAuth;
 using Shrooms.Domain.Services.PersonalAccessTokens;
@@ -196,6 +197,7 @@ namespace Shrooms.Presentation.Api.Controllers
         [HttpPost]
         [Route("authorize/decision")]
         [ProducesResponseType(StatusCodes.Status200OK)]
+        [ProducesResponseType(StatusCodes.Status401Unauthorized)]
         public async Task<IActionResult> Decision([FromBody] DecisionRequest decision)
         {
             if (decision == null || !_protector.TryUnprotect<PendingRequest>(McpOAuthProtector.RequestPurpose, decision.Request, out var pending))
@@ -214,7 +216,14 @@ namespace Shrooms.Presentation.Api.Controllers
                 return StatusCode(StatusCodes.Status403Forbidden, new { ErrorCode = ErrorCodes.PersonalAccessTokenWhileImpersonating, ErrorMessage = "Apps cannot be connected while impersonating a user" });
             }
 
+            // Same as for a token: a session from before a password reset must not make a connection that outlives it.
             var user = GetUserAndOrganization();
+            var sessionStamp = User.GetSessionStamp();
+            if (!await HttpContext.RequestServices.GetRequiredService<ISessionStampService>().IsCurrentAsync(sessionStamp, user))
+            {
+                return Unauthorized(new { ErrorCode = ErrorCodes.PersonalAccessTokenSessionOutdated, ErrorMessage = "Sign in again to connect an app" });
+            }
+
             if (!await HttpContext.RequestServices.GetRequiredService<IMcpAccessService>().HasAccessAsync(user))
             {
                 return StatusCode(StatusCodes.Status403Forbidden, new { ErrorCode = ErrorCodes.McpAccessNotGranted, ErrorMessage = "An administrator has not given this user MCP access" });
@@ -235,6 +244,7 @@ namespace Shrooms.Presentation.Api.Controllers
                 OrganizationId = user.OrganizationId,
                 TenantKey = HttpContext.GetRequestedTenant(),
                 CodeId = Convert.ToHexStringLower(RandomNumberGenerator.GetBytes(32)),
+                SessionStamp = sessionStamp,
             };
 
             var parameters = new Dictionary<string, string>
@@ -356,6 +366,7 @@ namespace Shrooms.Presentation.Api.Controllers
                 ClientName = code.ClientName,
                 Scope = code.Scope,
                 CodeId = code.CodeId,
+                SessionStamp = code.SessionStamp,
             });
 
             return TokenResponse(result);
@@ -592,6 +603,8 @@ namespace Shrooms.Presentation.Api.Controllers
             public string TenantKey { get; set; }
 
             public string CodeId { get; set; }
+
+            public string SessionStamp { get; set; }
         }
     }
 }

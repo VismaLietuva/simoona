@@ -7,6 +7,7 @@ using Microsoft.AspNetCore.Mvc;
 using Shrooms.Contracts.Constants;
 using Shrooms.Contracts.DataTransferObjects.Models.PersonalAccessTokens;
 using Shrooms.Contracts.Exceptions;
+using Shrooms.Domain.Services.Jwt;
 using Shrooms.Domain.Services.PersonalAccessTokens;
 using Shrooms.Presentation.Common.Controllers;
 using Shrooms.Presentation.Common.Filters;
@@ -24,10 +25,12 @@ namespace Shrooms.Presentation.Api.Controllers
     public class PersonalAccessTokenController : BaseController
     {
         private readonly IPersonalAccessTokenService _personalAccessTokenService;
+        private readonly ISessionStampService _sessionStampService;
 
-        public PersonalAccessTokenController(IPersonalAccessTokenService personalAccessTokenService)
+        public PersonalAccessTokenController(IPersonalAccessTokenService personalAccessTokenService, ISessionStampService sessionStampService)
         {
             _personalAccessTokenService = personalAccessTokenService;
+            _sessionStampService = sessionStampService;
         }
 
         [HttpGet]
@@ -40,6 +43,7 @@ namespace Shrooms.Presentation.Api.Controllers
         [HttpPost]
         [ProducesResponseType(typeof(CreatedPersonalAccessTokenDto), StatusCodes.Status200OK)]
         [ProducesResponseType(StatusCodes.Status400BadRequest)]
+        [ProducesResponseType(StatusCodes.Status401Unauthorized)]
         [ProducesResponseType(StatusCodes.Status403Forbidden)]
         public async Task<IActionResult> Create([FromBody] NewPersonalAccessTokenDto input)
         {
@@ -53,9 +57,25 @@ namespace Shrooms.Presentation.Api.Controllers
                 });
             }
 
+            // A password reset ends the user's tokens but not their sessions: one that someone else holds
+            // must not make a new token.
+            var user = GetUserAndOrganization();
+            var sessionStamp = User.GetSessionStamp();
+            if (!await _sessionStampService.IsCurrentAsync(sessionStamp, user))
+            {
+                return SessionOutdated();
+            }
+
             try
             {
-                var created = await _personalAccessTokenService.CreateAsync(input, HttpContext.GetRequestedTenant(), GetUserAndOrganization());
+                var created = await _personalAccessTokenService.CreateAsync(input, HttpContext.GetRequestedTenant(), user);
+
+                // A reset since the check above has already revoked the user's tokens, without this one.
+                if (!await _sessionStampService.IsCurrentAsync(sessionStamp, user))
+                {
+                    await _personalAccessTokenService.RevokeAsync(created.Id, user);
+                    return SessionOutdated();
+                }
 
                 // The body holds the secret: keep it out of every cache.
                 Response.Headers.CacheControl = "no-store";
@@ -86,6 +106,16 @@ namespace Shrooms.Presentation.Api.Controllers
             {
                 return NotFound();
             }
+        }
+
+        /// <summary>401, so the web app asks for a new sign-in.</summary>
+        private IActionResult SessionOutdated()
+        {
+            return Unauthorized(new
+            {
+                ErrorCode = ErrorCodes.PersonalAccessTokenSessionOutdated,
+                ErrorMessage = "Sign in again to create a token"
+            });
         }
     }
 }

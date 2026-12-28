@@ -10,12 +10,16 @@ using System.Text;
 using System.Threading.Tasks;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.WebUtilities;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using NSubstitute;
 using NUnit.Framework;
+using Shrooms.Contracts.DataTransferObjects;
 using Shrooms.Contracts.Enums;
 using Shrooms.Contracts.Infrastructure;
+using Shrooms.Domain.Services.Jwt;
+using Shrooms.Domain.Services.McpAccess;
 using Shrooms.Domain.Services.McpOAuth;
 using Shrooms.Presentation.Api.Controllers;
 using Shrooms.Presentation.Api.McpHosting.OAuth;
@@ -27,6 +31,7 @@ namespace Shrooms.Tests.Infrastructure
     public class McpOAuthTests
     {
         private const string RedirectUri = "https://claude.ai/api/mcp/auth_callback";
+        private const string CurrentStamp = "current";
         private const string Verifier = "dBjftJeZ4CVP-mB92K27uhbUJU1p1r_wW1gFWFOEjXk";
         private const string Challenge = "E9Melhoa2OwvFrEMTJguCHaoeK1t8URWbuGJSstw-cM";
 
@@ -566,6 +571,32 @@ namespace Shrooms.Tests.Infrastructure
             Assert.That(((ContentResult)decline).Content, Does.Contain("access_denied"));
         }
 
+        [TestCase("before-the-reset")]
+        [TestCase(null)]
+        public async Task A_Session_From_Before_A_Password_Reset_Cannot_Connect_An_App_But_Can_Decline(string stamp)
+        {
+            var approve = await Decide(approve: true, impersonated: false, stamp);
+            Assert.That(((ObjectResult)approve).StatusCode, Is.EqualTo(401), "the web app answers a 401 with a new sign-in");
+
+            var decline = await Decide(approve: false, impersonated: false, stamp);
+            Assert.That(((ContentResult)decline).Content, Does.Contain("access_denied"));
+        }
+
+        [Test]
+        public async Task An_Approval_Hands_The_Stamp_Of_Its_Session_To_The_Token_Endpoint()
+        {
+            var clientId = _clients.Register(new[] { RedirectUri }, "Claude", null, null, null, null).Client.ClientId;
+
+            var approve = (ContentResult)await Decide(approve: true, impersonated: false, CurrentStamp, clientId);
+            var callback = JsonDocument.Parse(approve.Content).RootElement.GetProperty("redirectUrl").GetString();
+            var code = QueryHelpers.ParseQuery(new Uri(callback).Query)["code"].ToString();
+            var grants = Grants();
+            var (result, _) = await Token(grants, Form(clientId, code));
+
+            Assert.That(result.StatusCode, Is.EqualTo(200));
+            await grants.Received(1).IssueAsync(Arg.Is<McpOAuthAuthorization>(a => a.UserId == "owner" && a.SessionStamp == CurrentStamp));
+        }
+
         [Test]
         public async Task Token_Refuses_Unknown_Grant_Types()
         {
@@ -664,11 +695,11 @@ namespace Shrooms.Tests.Infrastructure
             return ((ContentResult)await controller.Token(), context);
         }
 
-        private async Task<IActionResult> Decide(bool approve, bool impersonated)
+        private async Task<IActionResult> Decide(bool approve, bool impersonated, string stamp = CurrentStamp, string clientId = "c")
         {
             var request = _protector.Protect(
                 McpOAuthProtector.RequestPurpose,
-                new { ClientId = "c", ClientName = "Claude", RedirectUri, CodeChallenge = Challenge, State = "s", RequestedScope = PersonalAccessTokenScope.ReadOnly },
+                new { ClientId = clientId, ClientName = "Claude", RedirectUri, CodeChallenge = Challenge, State = "s", RequestedScope = PersonalAccessTokenScope.ReadOnly },
                 TimeSpan.FromMinutes(5));
             var claims = new List<Claim> { new(ClaimTypes.NameIdentifier, "owner"), new(WebApiConstants.ClaimOrganizationId, "1") };
             if (impersonated)
@@ -676,10 +707,25 @@ namespace Shrooms.Tests.Infrastructure
                 claims.Add(new Claim(WebApiConstants.ClaimUserImpersonation, true.ToString()));
             }
 
+            if (stamp != null)
+            {
+                claims.Add(new Claim(WebApiConstants.ClaimSessionStamp, stamp));
+            }
+
+            var stamps = Substitute.For<ISessionStampService>();
+            stamps.IsCurrentAsync(CurrentStamp, Arg.Is<UserAndOrganizationDto>(u => u.UserId == "owner" && u.OrganizationId == 1)).Returns(true);
+            var access = Substitute.For<IMcpAccessService>();
+            access.HasAccessAsync(default).ReturnsForAnyArgs(true);
+
             var controller = new McpOAuthController(_urls, _protector, _clients, new ConfigurationBuilder().Build());
             controller.ControllerContext = new ControllerContext
             {
-                HttpContext = new DefaultHttpContext { User = new ClaimsPrincipal(new ClaimsIdentity(claims, "Bearer")) },
+                HttpContext = new DefaultHttpContext
+                {
+                    User = new ClaimsPrincipal(new ClaimsIdentity(claims, "Bearer")),
+                    RequestServices = new ServiceCollection().AddSingleton(stamps).AddSingleton(access).BuildServiceProvider(),
+                    Items = { ["tenantName"] = "test" },
+                },
             };
             return await controller.Decision(new McpOAuthController.DecisionRequest { Request = request, Approve = approve });
         }

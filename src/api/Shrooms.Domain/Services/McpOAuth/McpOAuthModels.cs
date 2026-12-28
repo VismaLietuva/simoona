@@ -19,6 +19,9 @@ namespace Shrooms.Domain.Services.McpOAuth
 
         /// <summary>The code's random id; a code can be redeemed once.</summary>
         public string CodeId { get; set; }
+
+        /// <summary>The stamp of the session that approved the app; a password reset since then voids the code.</summary>
+        public string SessionStamp { get; set; }
     }
 
     public class McpOAuthTokens

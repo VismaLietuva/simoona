@@ -140,5 +140,6 @@ namespace Shrooms.Contracts.Constants
         public const int PersonalAccessTokenNotFound = 2203;
         public const int PersonalAccessTokenNotAllowed = 2204;
         public const int PersonalAccessTokenWhileImpersonating = 2205;
+        public const int PersonalAccessTokenSessionOutdated = 2206;
     }
 }
