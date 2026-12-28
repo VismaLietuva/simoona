@@ -147,6 +147,37 @@ To use these plugins in production environment you will have to put [ImageResize
 </resizer>
 ```
 
+### 4. Google Calendar for events
+
+By default, joining an event emails the person an `.ics` invitation. An organization with a Google Workspace account that Simoona may manage gets one shared calendar entry per event instead. The entry is created when the first person joins, and its guest list follows Simoona: people who join (in person or virtually) are added, and people who leave or are removed are taken off. Only people with the event permission are added. A person who joins gets Google's invitation email, which also covers guests whose settings add an entry only once they answer. A person who leaves gets no email; the entry just disappears from their calendar. Changing the time, place or name emails every guest, and so does deleting the event. Changes made in Google are overwritten by the next sync.
+
+To confirm on STAGE before going live: that adding a guest emails only that guest, not everyone already on the entry.
+
+The sync runs as a Hangfire job, so it is retried while Google is unreachable. Jobs for the same event take turns, under a Hangfire lock. Settings are read per organization, keyed by the organization's short name:
+
+```json
+"GoogleCalendarSync": {
+  "Organizations": {
+    "visma": {
+      "ClientId": "...apps.googleusercontent.com",
+      "ClientSecret": "...",
+      "RefreshToken": "...",
+      "CalendarId": "primary"
+    }
+  }
+}
+```
+
+An organization without a complete section keeps the `.ics` emails. Keep the secret and the refresh token in user-secrets or Key Vault, never in `appsettings.json`.
+
+To get the refresh token:
+
+1. In a Google Cloud project, enable the Google Calendar API and create an OAuth client of type *Web application*. Add `https://developers.google.com/oauthplayground` as a redirect URI. If the project belongs to the organization's Workspace, make the consent screen *Internal*. An *External* app in testing loses its refresh tokens after 7 days.
+2. In the [OAuth 2.0 Playground](https://developers.google.com/oauthplayground), open the settings, tick *Use your own OAuth credentials* and enter the client. Authorize the scope `https://www.googleapis.com/auth/calendar.events`, signing in as the account the entries should belong to, then exchange the code for tokens.
+3. Copy the refresh token into the settings. The account's password is not stored anywhere.
+
+If the Workspace restricts third-party apps, an administrator has to mark the OAuth client as trusted first.
+
 ## EntityFramework Database Migrations
 
 1. Open model (e.g. `ServiceRequest.cs`) and add new property, for example:

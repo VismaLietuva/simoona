@@ -15,6 +15,7 @@ using Shrooms.Premium.Constants;
 using Shrooms.Premium.DataTransferObjects.Models.Events;
 using Shrooms.Premium.Domain.DomainServiceValidators.Events;
 using Shrooms.Premium.Domain.Services.Events;
+using Shrooms.Premium.Domain.Services.Events.Calendar.Sync;
 using Shrooms.Premium.Domain.Services.Events.Participation;
 using Shrooms.Premium.Domain.Services.Events.Utilities;
 using Shrooms.Premium.Domain.Services.OfficeMap;
@@ -79,7 +80,8 @@ namespace Shrooms.Premium.Tests.DomainService
                 markdownConverter,
                 _officeMapService,
                 _systemClock,
-                eventQuestionWriter);
+                eventQuestionWriter,
+                Substitute.For<IEventCalendarSyncScheduler>());
         }
 
         [TestCase(1)]

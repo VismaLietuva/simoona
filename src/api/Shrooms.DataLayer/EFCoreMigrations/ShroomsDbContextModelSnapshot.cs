@@ -2923,7 +2923,7 @@ namespace Shrooms.DataLayer.EFCoreMigrations
                     b.HasIndex("IsAlreadySeen")
                         .HasDatabaseName("ix_notification_IsAlreadySeen");
 
-                    b.HasIndex("UserId");
+                    b.HasIndex("UserId", "IsAlreadySeen");
 
                     b.ToTable("NotificationUsers");
                 });
