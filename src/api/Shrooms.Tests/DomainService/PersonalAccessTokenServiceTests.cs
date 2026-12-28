@@ -15,6 +15,7 @@ using Shrooms.DataLayer.DAL;
 using Shrooms.DataLayer.EntityModels.Models;
 using Shrooms.Domain.Services.McpAccess;
 using Shrooms.Domain.Services.PersonalAccessTokens;
+using DataAnnotations = System.ComponentModel.DataAnnotations;
 
 namespace Shrooms.Tests.DomainService
 {
@@ -80,6 +81,20 @@ namespace Shrooms.Tests.DomainService
             Assert.That(row.UserId, Is.EqualTo(Owner));
             Assert.That(row.Name, Is.EqualTo("MCP"));
             Assert.That(row.ExpiresAt, Is.EqualTo(_now.AddDays(30)));
+        }
+
+        [TestCase(0, true)]
+        [TestCase(1, true)]
+        [TestCase(7, false)]
+        [TestCase(-1, false)]
+        public void Only_A_Real_Access_Level_Passes_Validation(int scope, bool valid)
+        {
+            // ASP.NET Core answers 400 when this fails.
+            var input = NewToken(scope: (PersonalAccessTokenScope)scope);
+
+            Assert.That(
+                DataAnnotations.Validator.TryValidateObject(input, new DataAnnotations.ValidationContext(input), null, validateAllProperties: true),
+                Is.EqualTo(valid));
         }
 
         [Test]

@@ -51,13 +51,18 @@ public static class ToolCatalog
         return tools.Select(tool => tool.Area).Distinct(StringComparer.Ordinal).Order(StringComparer.Ordinal).ToList();
     }
 
-    /// <summary>MCP tools for the entries; each call gets a fresh tool-class instance from the request's services.</summary>
+    /// <summary>
+    /// MCP tools for the entries; each call gets a fresh tool-class instance from the request's services,
+    /// and a wrong argument comes back with the reason.
+    /// </summary>
     public static IEnumerable<McpServerTool> Create(IEnumerable<ToolEntry> tools)
     {
-        return tools.Select(entry => entry.Method.IsStatic
-            ? McpServerTool.Create(entry.Method, target: null)
-            : McpServerTool.Create(
-                entry.Method,
-                request => ActivatorUtilities.CreateInstance(request.Services!, entry.ToolType)));
+        return tools.Select(entry => new ArgumentCheckingTool(
+            entry.Method.IsStatic
+                ? McpServerTool.Create(entry.Method, target: null)
+                : McpServerTool.Create(
+                    entry.Method,
+                    request => ActivatorUtilities.CreateInstance(request.Services!, entry.ToolType)),
+            entry.Method));
     }
 }
