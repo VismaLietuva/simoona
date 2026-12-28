@@ -81,6 +81,13 @@ namespace Shrooms.Premium.Tests.Controllers.WebApi
             AssertRequiresPermission(typeof(EventController), nameof(EventController.GetPagedReportParticipants), AdministrationPermissions.Event);
         }
 
+        // It counts every pending group in the organization, not just the caller's own.
+        [Test]
+        public void GroupsPendingCount_RequiresGroupsAdministrationPermission()
+        {
+            AssertRequiresPermission(typeof(GroupsController), nameof(GroupsController.PendingCount), AdministrationPermissions.Groups);
+        }
+
         [Test]
         public void WebhookControllers_OptOutOfFallbackPolicyAndUseBasicAuthentication()
         {
