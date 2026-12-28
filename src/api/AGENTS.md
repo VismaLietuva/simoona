@@ -58,7 +58,7 @@ Confirming a new user always adds the `User` role and a pending welcome kudos, a
 
 ### Organization filter
 
-`EfRepository` scopes `IOrganization` entities to the signed-in user's `OrganizationId` claim, and falls back to the `DefaultOrganizationId` setting only when there is no request user (background work). One local API serves tenants whose organizations have different ids, so do not filter request data by `DefaultOrganizationId`.
+`EfRepository` scopes `IOrganization` entities to the signed-in user's `OrganizationId` claim, and falls back to the `DefaultOrganizationId` setting only when there is no user (scheduled jobs). Work started with `IAsyncRunner` outlives the request but keeps its user. One local API serves tenants whose organizations have different ids, so do not filter request data by `DefaultOrganizationId`.
 
 ## NuGet packages
 
