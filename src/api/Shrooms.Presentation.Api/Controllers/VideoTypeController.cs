@@ -43,6 +43,7 @@ namespace Shrooms.Presentation.Api.Controllers
         [Route("Create")]
         [PermissionAuthorize(Permission = AdministrationPermissions.VideoLibrary)]
         [ProducesResponseType(StatusCodes.Status200OK)]
+        [AllowPersonalAccessToken]
         public async Task<IActionResult> Create(NewVideoTypeViewModel videoTypeViewModel)
         {
             if (!ModelState.IsValid)
