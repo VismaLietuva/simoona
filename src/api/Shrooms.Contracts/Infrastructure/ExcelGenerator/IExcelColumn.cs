@@ -16,6 +16,8 @@ namespace Shrooms.Contracts.Infrastructure.ExcelGenerator
 
         object Value { get; set; }
 
+        string Formula { get; set; }
+
         ExcelBorderStylePicker BorderTop { get; set; }
 
         ExcelBorderStylePicker BorderBottom { get; set; }

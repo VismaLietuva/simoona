@@ -10,5 +10,7 @@ namespace Shrooms.Domain.Services.Jwt
     public interface IJwtTokenService
     {
         Task<JwtTokenResult> GenerateTokenAsync(ApplicationUser user, IEnumerable<Claim> extraClaims = null);
+
+        Task RecordSignInAsync(string userId);
     }
 }

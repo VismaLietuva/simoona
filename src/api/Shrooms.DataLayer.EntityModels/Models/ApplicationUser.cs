@@ -100,6 +100,12 @@ namespace Shrooms.DataLayer.EntityModels.Models
 
         public bool IsDeleted { get; set; }
 
+        public DateTime? Deactivated { get; set; }
+
+        public string DeactivatedBy { get; set; }
+
+        public DateTime? LastSignIn { get; set; }
+
         public virtual ICollection<Exam> Exams { get; set; }
 
         public virtual ICollection<Certificate> Certificates { get; set; }
