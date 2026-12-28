@@ -5,7 +5,9 @@ using Microsoft.AspNetCore.Mvc;
 using NSubstitute;
 using NUnit.Framework;
 using Shrooms.Contracts.Constants;
+using Shrooms.Contracts.DataTransferObjects;
 using Shrooms.Contracts.DataTransferObjects.Models.PersonalAccessTokens;
+using Shrooms.Domain.Services.Jwt;
 using Shrooms.Domain.Services.PersonalAccessTokens;
 using Shrooms.Premium.DataTransferObjects.Models.Vacations;
 using Shrooms.Premium.Domain.Services.Vacations;
@@ -21,12 +23,13 @@ namespace Shrooms.Tests.Controllers.WebApi
     {
         private static readonly Claim Impersonation = new Claim(WebApiConstants.ClaimUserImpersonation, true.ToString());
         private static readonly Claim Token = new Claim(PersonalAccessTokenConstants.ClaimTokenId, "7");
+        private static readonly Claim Stamp = new Claim(WebApiConstants.ClaimSessionStamp, "current");
 
         [Test]
         public async Task An_Impersonating_Administrator_Cannot_Create_A_Token()
         {
             var tokens = Substitute.For<IPersonalAccessTokenService>();
-            var controller = new PersonalAccessTokenController(tokens) { ControllerContext = SignedIn(Impersonation) };
+            var controller = new PersonalAccessTokenController(tokens, Stamps()) { ControllerContext = SignedIn(Impersonation) };
 
             var result = await controller.Create(new NewPersonalAccessTokenDto { Name = "laptop", ExpiresInDays = 90 });
 
@@ -38,11 +41,25 @@ namespace Shrooms.Tests.Controllers.WebApi
         public async Task A_Normal_Session_Can_Create_A_Token()
         {
             var tokens = Substitute.For<IPersonalAccessTokenService>();
-            var controller = new PersonalAccessTokenController(tokens) { ControllerContext = SignedIn() };
+            var controller = new PersonalAccessTokenController(tokens, Stamps()) { ControllerContext = SignedIn(Stamp) };
 
             await controller.Create(new NewPersonalAccessTokenDto { Name = "laptop", ExpiresInDays = 90 });
 
             await tokens.ReceivedWithAnyArgs(1).CreateAsync(default, default, default);
+        }
+
+        [TestCase("before-the-reset")]
+        [TestCase(null)]
+        public async Task A_Session_From_Before_A_Password_Reset_Cannot_Create_A_Token(string stamp)
+        {
+            var tokens = Substitute.For<IPersonalAccessTokenService>();
+            var claims = stamp == null ? System.Array.Empty<Claim>() : new[] { new Claim(WebApiConstants.ClaimSessionStamp, stamp) };
+            var controller = new PersonalAccessTokenController(tokens, Stamps()) { ControllerContext = SignedIn(claims) };
+
+            var result = await controller.Create(new NewPersonalAccessTokenDto { Name = "laptop", ExpiresInDays = 90 });
+
+            Assert.That(((ObjectResult)result).StatusCode, Is.EqualTo(StatusCodes.Status401Unauthorized));
+            await tokens.DidNotReceiveWithAnyArgs().CreateAsync(default, default, default);
         }
 
         [TestCase("approved")]
@@ -89,6 +106,13 @@ namespace Shrooms.Tests.Controllers.WebApi
             await Vacations(requests).EditRequest(3, new VacationAdminPatchViewModel { DateFrom = "2026-12-01", Note = "moved" });
 
             await requests.ReceivedWithAnyArgs(1).AdminEditAsync(default, default, default);
+        }
+
+        private static ISessionStampService Stamps()
+        {
+            var stamps = Substitute.For<ISessionStampService>();
+            stamps.IsCurrentAsync("current", Arg.Is<UserAndOrganizationDto>(user => user.UserId == "user" && user.OrganizationId == 1)).Returns(true);
+            return stamps;
         }
 
         private static VacationsAdministrationController Vacations(IVacationRequestService requests, params Claim[] claims)

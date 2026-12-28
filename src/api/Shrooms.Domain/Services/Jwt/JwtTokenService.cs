@@ -1,6 +1,8 @@
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.IdentityModel.Tokens;
 using Shrooms.Authentification.Membership;
+using Shrooms.Contracts.Constants;
 using Shrooms.Contracts.DAL;
 using Shrooms.DataLayer.EntityModels.Models;
 using System;
@@ -41,6 +43,12 @@ namespace Shrooms.Domain.Services.Jwt
                 claims.AddRange(extraClaims);
             }
 
+            // Only a real sign-in gets the current stamp; impersonation hands on the one it was started with.
+            if (!claims.Exists(claim => claim.Type == WebApiConstants.ClaimSessionStamp))
+            {
+                claims.Add(new Claim(WebApiConstants.ClaimSessionStamp, SessionStamp.Of(user.SecurityStamp)));
+            }
+
             var key = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(jwtKey));
             var creds = new SigningCredentials(key, SecurityAlgorithms.HmacSha256);
             var expires = DateTime.UtcNow.AddHours(hours);
@@ -58,6 +66,13 @@ namespace Shrooms.Domain.Services.Jwt
             return new JwtTokenResult(
                 new JwtSecurityTokenHandler().WriteToken(token),
                 (int)TimeSpan.FromHours(hours).TotalSeconds);
+        }
+
+        public Task RecordSignInAsync(string userId)
+        {
+            return _uow.GetDbSet<ApplicationUser>()
+                .Where(user => user.Id == userId)
+                .ExecuteUpdateAsync(update => update.SetProperty(user => user.LastSignIn, DateTime.UtcNow));
         }
     }
 }
