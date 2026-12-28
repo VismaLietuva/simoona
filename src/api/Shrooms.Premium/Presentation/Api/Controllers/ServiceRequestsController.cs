@@ -449,6 +449,7 @@ namespace Shrooms.Premium.Presentation.Api.Controllers
         [HttpPost]
         [PermissionAuthorize(Permission = AdministrationPermissions.ServiceRequest)]
         [ProducesResponseType(StatusCodes.Status200OK)]
+        [AllowPersonalAccessToken]
         public async Task<IActionResult> CreateCategory(ServiceRequestCategoryCreateViewModel category)
         {
             if (!ModelState.IsValid)
