@@ -29,6 +29,8 @@ using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.AspNetCore.RateLimiting;
 using Shrooms.Presentation.Api.Filters;
 using Shrooms.Presentation.Api.Helpers;
+using Shrooms.Presentation.Api.Authentication;
+using Shrooms.Presentation.Api.McpHosting;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -112,12 +114,21 @@ if (!isLocalEnvironment && jwtKey.StartsWith("your-secret-key", StringComparison
 }
 var jwtIssuer = builder.Configuration["JwtIssuer"] ?? Shrooms.Domain.Services.Jwt.JwtTokenService.DefaultIssuer;
 var jwtAudience = builder.Configuration["JwtAudience"] ?? Shrooms.Domain.Services.Jwt.JwtTokenService.DefaultAudience;
+// Bearer values that start with smn_pat_ are personal access tokens (scripts, MCP clients); the rest are JWTs.
+const string BearerOrPersonalAccessTokenScheme = "BearerOrPersonalAccessToken";
 builder.Services.AddAuthentication(options =>
 {
-    options.DefaultAuthenticateScheme = JwtBearerDefaults.AuthenticationScheme;
-    options.DefaultChallengeScheme = JwtBearerDefaults.AuthenticationScheme;
-    options.DefaultScheme = JwtBearerDefaults.AuthenticationScheme;
+    options.DefaultAuthenticateScheme = BearerOrPersonalAccessTokenScheme;
+    options.DefaultChallengeScheme = BearerOrPersonalAccessTokenScheme;
+    options.DefaultScheme = BearerOrPersonalAccessTokenScheme;
 })
+.AddPolicyScheme(BearerOrPersonalAccessTokenScheme, BearerOrPersonalAccessTokenScheme, options =>
+{
+    options.ForwardDefaultSelector = context => PersonalAccessTokenAuthenticationHandler.CarriesToken(context.Request)
+        ? PersonalAccessTokenConstants.AuthenticationScheme
+        : JwtBearerDefaults.AuthenticationScheme;
+})
+.AddScheme<AuthenticationSchemeOptions, PersonalAccessTokenAuthenticationHandler>(PersonalAccessTokenConstants.AuthenticationScheme, null)
 .AddJwtBearer(options =>
 {
     options.TokenValidationParameters = new TokenValidationParameters
@@ -352,6 +363,9 @@ builder.Services.AddSwaggerGen(c =>
 
 builder.Services.AddSwaggerGenNewtonsoftSupport();
 
+// Hosted MCP endpoint (/api/mcp) for AI assistants, signed in with personal access tokens.
+builder.Services.AddHostedMcp(builder.Configuration);
+
 // Application Insights
 builder.Services.AddApplicationInsightsTelemetry();
 
@@ -534,6 +548,8 @@ if (Directory.Exists(spaRootPath))
         var requestPath = context.Request.Path;
         if (!context.Request.PathBase.HasValue
             && !requestPath.StartsWithSegments("/api")
+            && !requestPath.StartsWithSegments("/.well-known")
+            && !requestPath.StartsWithSegments("/oauth")
             && !Path.HasExtension(requestPath.Value ?? string.Empty)
             && File.Exists(spaIndexPath))
         {
@@ -566,6 +582,8 @@ if (app.Environment.IsDevelopment())
 }
 
 app.UseAuthentication();
+app.UseMiddleware<PersonalAccessTokenGuardMiddleware>();
+app.UseHostedMcpChallenge();
 app.UseMiddleware<MultiTenancyMiddleware>();
 app.UseMiddleware<ImageResizerMiddleware>();
 app.UseAuthorization();
@@ -584,7 +602,8 @@ if (app.Environment.IsDevelopment())
 }
 
 app.MapControllers();
-app.MapHub<NotificationHub>("/signalr");
+app.MapHostedMcp();
+app.MapHub<NotificationHub>("/signalr").WithMetadata(new DisallowPersonalAccessTokenAttribute());
 app.MapHealthChecks("/healthz").AllowAnonymous();
 app.MapEmailPreview();
 

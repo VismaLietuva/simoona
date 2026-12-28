@@ -147,7 +147,7 @@ namespace Shrooms.Domain.Services.Administration
             }
 
             await shroomsContext.Database
-                .ExecuteSqlRawAsync("UPDATE [dbo].[AspNetUsers] SET [IsDeleted] = '0' WHERE Email = @email", new SqlParameter("@email", email));
+                .ExecuteSqlRawAsync("UPDATE [dbo].[AspNetUsers] SET [IsDeleted] = '0', [Deactivated] = NULL, [DeactivatedBy] = NULL WHERE Email = @email", new SqlParameter("@email", email));
 
             var user = await _userManager.FindByEmailAsync(email);
             await AddNewUserRolesAsync(user.Id);
