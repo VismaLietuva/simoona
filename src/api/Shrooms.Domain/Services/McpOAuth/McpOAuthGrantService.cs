@@ -8,6 +8,7 @@ using Shrooms.Contracts.DataTransferObjects;
 using Shrooms.Contracts.Enums;
 using Shrooms.Contracts.Infrastructure;
 using Shrooms.DataLayer.EntityModels.Models;
+using Shrooms.Domain.Services.Jwt;
 using Shrooms.Domain.Services.McpAccess;
 using Shrooms.Domain.Services.PersonalAccessTokens;
 
@@ -56,6 +57,11 @@ namespace Shrooms.Domain.Services.McpOAuth
             if (!await MayUseMcpAsync(user) || IsLockedOut(user))
             {
                 return McpOAuthGrantResult.InvalidGrant("The user can no longer use the MCP server.");
+            }
+
+            if (!SessionStamp.Matches(authorization.SessionStamp, user.SecurityStamp))
+            {
+                return McpOAuthGrantResult.InvalidGrant("The user's sign-in changed after the app was approved. Connect the app again.");
             }
 
             var now = _clock.UtcNow;

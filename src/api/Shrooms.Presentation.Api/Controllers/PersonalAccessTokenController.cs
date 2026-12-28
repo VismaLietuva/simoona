@@ -7,6 +7,7 @@ using Microsoft.AspNetCore.Mvc;
 using Shrooms.Contracts.Constants;
 using Shrooms.Contracts.DataTransferObjects.Models.PersonalAccessTokens;
 using Shrooms.Contracts.Exceptions;
+using Shrooms.Domain.Services.Jwt;
 using Shrooms.Domain.Services.PersonalAccessTokens;
 using Shrooms.Presentation.Common.Controllers;
 using Shrooms.Presentation.Common.Filters;
@@ -24,10 +25,12 @@ namespace Shrooms.Presentation.Api.Controllers
     public class PersonalAccessTokenController : BaseController
     {
         private readonly IPersonalAccessTokenService _personalAccessTokenService;
+        private readonly ISessionStampService _sessionStampService;
 
-        public PersonalAccessTokenController(IPersonalAccessTokenService personalAccessTokenService)
+        public PersonalAccessTokenController(IPersonalAccessTokenService personalAccessTokenService, ISessionStampService sessionStampService)
         {
             _personalAccessTokenService = personalAccessTokenService;
+            _sessionStampService = sessionStampService;
         }
 
         [HttpGet]
@@ -40,6 +43,7 @@ namespace Shrooms.Presentation.Api.Controllers
         [HttpPost]
         [ProducesResponseType(typeof(CreatedPersonalAccessTokenDto), StatusCodes.Status200OK)]
         [ProducesResponseType(StatusCodes.Status400BadRequest)]
+        [ProducesResponseType(StatusCodes.Status401Unauthorized)]
         [ProducesResponseType(StatusCodes.Status403Forbidden)]
         public async Task<IActionResult> Create([FromBody] NewPersonalAccessTokenDto input)
         {
@@ -53,9 +57,21 @@ namespace Shrooms.Presentation.Api.Controllers
                 });
             }
 
+            // A password reset ends the user's tokens but not their sessions: one that someone else holds
+            // must not make a new token. 401, so the web app asks for a new sign-in.
+            var user = GetUserAndOrganization();
+            if (!await _sessionStampService.IsCurrentAsync(User.GetSessionStamp(), user))
+            {
+                return Unauthorized(new
+                {
+                    ErrorCode = ErrorCodes.PersonalAccessTokenSessionOutdated,
+                    ErrorMessage = "Sign in again to create a token"
+                });
+            }
+
             try
             {
-                var created = await _personalAccessTokenService.CreateAsync(input, HttpContext.GetRequestedTenant(), GetUserAndOrganization());
+                var created = await _personalAccessTokenService.CreateAsync(input, HttpContext.GetRequestedTenant(), user);
 
                 // The body holds the secret: keep it out of every cache.
                 Response.Headers.CacheControl = "no-store";
