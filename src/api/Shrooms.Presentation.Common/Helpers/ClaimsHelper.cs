@@ -59,6 +59,12 @@ namespace Shrooms.Presentation.Common.Helpers
             return principal.HasClaim(DataLayerConstants.ClaimUserImpersonation, true.ToString());
         }
 
+        /// <summary>The user's security stamp, hashed, from when the session began (SessionStamp).</summary>
+        public static string GetSessionStamp(this ClaimsPrincipal principal)
+        {
+            return principal.FindFirst(WebApiConstants.ClaimSessionStamp)?.Value;
+        }
+
         /// <summary>The request signed in with a personal access token or a connected app, not a session.</summary>
         public static bool IsPersonalAccessToken(this ClaimsPrincipal principal)
         {

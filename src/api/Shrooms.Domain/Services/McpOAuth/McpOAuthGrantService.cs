@@ -8,6 +8,7 @@ using Shrooms.Contracts.DataTransferObjects;
 using Shrooms.Contracts.Enums;
 using Shrooms.Contracts.Infrastructure;
 using Shrooms.DataLayer.EntityModels.Models;
+using Shrooms.Domain.Services.Jwt;
 using Shrooms.Domain.Services.McpAccess;
 using Shrooms.Domain.Services.PersonalAccessTokens;
 
@@ -58,6 +59,11 @@ namespace Shrooms.Domain.Services.McpOAuth
                 return McpOAuthGrantResult.InvalidGrant("The user can no longer use the MCP server.");
             }
 
+            if (!SessionStamp.Matches(authorization.SessionStamp, user.SecurityStamp))
+            {
+                return SignInChanged();
+            }
+
             var now = _clock.UtcNow;
             var clientKey = PersonalAccessTokenFormat.Hash(authorization.ClientId);
 
@@ -77,7 +83,7 @@ namespace Shrooms.Domain.Services.McpOAuth
 
             var accessToken = PersonalAccessTokenFormat.Create(authorization.TenantKey);
             var refreshToken = PersonalAccessTokenFormat.CreateRefreshToken(authorization.TenantKey);
-            _tokens.Add(new PersonalAccessToken
+            var connection = new PersonalAccessToken
             {
                 OrganizationId = authorization.OrganizationId,
                 UserId = authorization.UserId,
@@ -90,7 +96,8 @@ namespace Shrooms.Domain.Services.McpOAuth
                 RefreshExpiresAt = now + RefreshTokenLifetime,
                 ClientKey = clientKey,
                 AuthorizationCodeId = codeKey
-            });
+            };
+            _tokens.Add(connection);
 
             try
             {
@@ -100,6 +107,19 @@ namespace Shrooms.Domain.Services.McpOAuth
             {
                 // Two redemptions raced; the unique index on AuthorizationCodeId let only one through.
                 return McpOAuthGrantResult.InvalidGrant("The authorization code was already used.");
+            }
+
+            // A reset since the check above has already revoked the user's connections, without this one. Only
+            // the column is read: a query for the user would return the instance loaded before the reset.
+            var stampNow = await _users
+                .Where(candidate => candidate.Id == authorization.UserId)
+                .Select(candidate => candidate.SecurityStamp)
+                .FirstOrDefaultAsync();
+            if (!SessionStamp.Matches(authorization.SessionStamp, stampNow))
+            {
+                connection.RevokedAt = _clock.UtcNow;
+                await _uow.SaveChangesAsync(false);
+                return SignInChanged();
             }
 
             return McpOAuthGrantResult.Success(Tokens(accessToken, refreshToken, authorization.Scope));
@@ -218,6 +238,11 @@ namespace Shrooms.Domain.Services.McpOAuth
             }
 
             return await _mcpAccessService.HasAccessAsync(new UserAndOrganizationDto { UserId = user.Id, OrganizationId = user.OrganizationId });
+        }
+
+        private static McpOAuthGrantResult SignInChanged()
+        {
+            return McpOAuthGrantResult.InvalidGrant("The user's sign-in changed after the app was approved. Connect the app again.");
         }
 
         private static McpOAuthTokens Tokens(string accessToken, string refreshToken, PersonalAccessTokenScope scope)
