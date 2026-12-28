@@ -271,6 +271,7 @@ namespace Shrooms.Presentation.Common.Controllers.Kudos
         [HttpPost]
         [PermissionAuthorize(Permission = AdministrationPermissions.Kudos)]
         [ProducesResponseType(StatusCodes.Status200OK)]
+        [AllowPersonalAccessToken]
         public async Task<IActionResult> CreateType([FromBody] NewKudosTypeViewModel model)
         {
             if (!ModelState.IsValid)
@@ -362,6 +363,7 @@ namespace Shrooms.Presentation.Common.Controllers.Kudos
         [PermissionAuthorize(Permission = AdministrationPermissions.Kudos)]
         [ProducesResponseType(StatusCodes.Status200OK)]
         [InvalidatesWidgetCache(WidgetCacheTag.WallWidgets)]
+        [AllowPersonalAccessToken]
         public async Task<IActionResult> ApproveKudos(int id)
         {
             try
@@ -378,6 +380,7 @@ namespace Shrooms.Presentation.Common.Controllers.Kudos
         [HttpPost]
         [PermissionAuthorize(Permission = AdministrationPermissions.Kudos)]
         [ProducesResponseType(StatusCodes.Status200OK)]
+        [AllowPersonalAccessToken]
         public async Task<IActionResult> RejectKudos([FromBody] KudosRejectViewModel kudosRejectModel)
         {
             if (!ModelState.IsValid)

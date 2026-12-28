@@ -401,6 +401,19 @@ namespace Shrooms.Premium.Tests.Controllers.WebApi
                 async () => await _sut.Get(1, cancellationToken: new CancellationToken(true)));
         }
 
+        [Test]
+        public async Task PendingCount_ReturnsTheCountForTheCallersOrganization_AndPassesTheToken()
+        {
+            using var source = new CancellationTokenSource();
+            _serviceRequestService
+                .GetPendingCountAsync(Arg.Is<UserAndOrganizationDto>(u => u.OrganizationId == 1 && u.UserId == CurrentUserId), source.Token)
+                .Returns(7);
+
+            var result = await _sut.PendingCount(source.Token);
+
+            Assert.That(result.GetContent<int>(), Is.EqualTo(7));
+        }
+
         [TestCase(true)]
         [TestCase(false)]
         public async Task GetPagedFiltered_RequestAborted_StopsTheQuery(bool isAdmin)
