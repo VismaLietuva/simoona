@@ -168,10 +168,12 @@ namespace Shrooms.Domain.Services.UserService
             var user = await _usersDbSet
                 .SingleAsync(u => u.Id == userToDelete && u.OrganizationId == userOrg.OrganizationId);
 
+            // Saves the shared context itself, so it runs before the changes that must be saved with the deletion.
+            await _userManager.RemoveLoginsAsync(userToDelete);
+
             ClearUserKudos(user);
             await UnassignUserFromWallsAsync(userToDelete, userOrg.OrganizationId);
             await FreeUserSeatsAsync(userToDelete, userOrg.OrganizationId);
-            await _userManager.RemoveLoginsAsync(userToDelete);
 
             _usersDbSet.Remove(user);
 
@@ -484,7 +486,9 @@ namespace Shrooms.Domain.Services.UserService
                 .ToListAsync();
             _seatReleasesDbSet.RemoveRange(releases);
 
-            var today = DateTime.UtcNow.Date;
+            var today = TimeZoneInfo.ConvertTimeFromUtc(
+                DateTime.UtcNow,
+                TZConvert.GetTimeZoneInfo(DataLayerConstants.DefaultTimeZone)).Date;
             var upcomingReservations = await _seatReservationsDbSet
                 .Where(reservation => reservation.OrganizationId == organizationId
                                       && reservation.ApplicationUserId == userId

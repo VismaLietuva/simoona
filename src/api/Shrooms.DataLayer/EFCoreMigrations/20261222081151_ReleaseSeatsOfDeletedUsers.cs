@@ -28,7 +28,7 @@ WHERE [owner].[IsDeleted] = 1;
 DELETE [reservation]
 FROM [dbo].[SeatReservations] [reservation]
 INNER JOIN [dbo].[AspNetUsers] [holder] ON [holder].[Id] = [reservation].[ApplicationUserId]
-WHERE [holder].[IsDeleted] = 1 AND [reservation].[Day] >= CAST(GETUTCDATE() AS date);");
+WHERE [holder].[IsDeleted] = 1 AND [reservation].[Day] >= CAST(SYSUTCDATETIME() AT TIME ZONE 'UTC' AT TIME ZONE 'FLE Standard Time' AS date);");
         }
 
         protected override void Down(MigrationBuilder migrationBuilder)
