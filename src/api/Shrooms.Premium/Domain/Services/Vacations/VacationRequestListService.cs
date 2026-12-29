@@ -61,21 +61,25 @@ namespace Shrooms.Premium.Domain.Services.Vacations
             return await PageAsync(query, args, Enrichment.Entitlement);
         }
 
-        public async Task<int> GetPendingTeamCountAsync(UserAndOrganizationDto userOrg)
+        public async Task<int> GetPendingTeamCountAsync(UserAndOrganizationDto userOrg, CancellationToken cancellationToken = default)
         {
             return await _requestDbSet
                 .AsNoTracking()
-                .CountAsync(request => request.OrganizationId == userOrg.OrganizationId
-                                       && request.Employee.ManagerId == userOrg.UserId
-                                       && request.Status == VacationRequestStatus.Pending);
+                .CountAsync(
+                    request => request.OrganizationId == userOrg.OrganizationId
+                               && request.Employee.ManagerId == userOrg.UserId
+                               && request.Status == VacationRequestStatus.Pending,
+                    cancellationToken);
         }
 
-        public async Task<bool> HasDirectReportsAsync(UserAndOrganizationDto userOrg)
+        public async Task<bool> HasDirectReportsAsync(UserAndOrganizationDto userOrg, CancellationToken cancellationToken = default)
         {
             return await _userDbSet
                 .AsNoTracking()
-                .AnyAsync(user => user.OrganizationId == userOrg.OrganizationId
-                                  && user.ManagerId == userOrg.UserId);
+                .AnyAsync(
+                    user => user.OrganizationId == userOrg.OrganizationId
+                            && user.ManagerId == userOrg.UserId,
+                    cancellationToken);
         }
 
         public async Task<IEnumerable<UserAutoCompleteDto>> GetTeamMembersForAutocompleteAsync(string search, UserAndOrganizationDto userOrg, CancellationToken cancellationToken = default)

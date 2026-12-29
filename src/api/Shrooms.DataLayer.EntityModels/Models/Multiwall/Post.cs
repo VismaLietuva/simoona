@@ -28,6 +28,10 @@ namespace Shrooms.DataLayer.EntityModels.Models.Multiwall
 
         public string SharedEventId { get; set; }
 
+        // A video library item shared to the wall. No foreign key: videos are soft-deleted, and a
+        // post about a removed video simply stops showing its card.
+        public int? SharedVideoId { get; set; }
+
         [ForeignKey("Wall")]
         public int WallId { get; set; }
 

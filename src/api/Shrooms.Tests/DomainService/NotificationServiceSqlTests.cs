@@ -194,6 +194,18 @@ namespace Shrooms.Tests.DomainService
             Assert.That(result.Select(n => n.Id), Is.EqualTo(new[] { own }));
         }
 
+        [TestCase(false)]
+        [TestCase(true)]
+        public async Task GetAllAsync_LeavesOutAnotherOrganization(bool includeRead)
+        {
+            AddNotification(_now.AddHours(-1), organizationId: _otherOrganizationId, readers: (Reader, false));
+            var own = AddNotification(_now.AddDays(-1), readers: (Reader, false));
+
+            var result = (await _service.GetAllAsync(_userOrg, includeRead)).ToList();
+
+            Assert.That(result.Select(n => n.Id), Is.EqualTo(new[] { own }));
+        }
+
         [Test]
         public async Task GetAllAsync_OverTheLimit_KeepsUnreadBeforeRead()
         {

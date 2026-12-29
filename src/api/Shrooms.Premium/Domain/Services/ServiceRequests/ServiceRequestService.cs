@@ -23,9 +23,10 @@ namespace Shrooms.Premium.Domain.Services.ServiceRequests
         private const string ServiceRequestStatusDone = "Done";
         private const string ServiceRequestCategoryKudos = "Kudos";
 
-        // A category can only be deleted once nothing is still being worked on under it.
-        // Requests in any other status (Done, Cancelled, Purchased) are historical and keep
-        // the deleted category name for display only.
+        // The statuses of a request that is still being worked on. A category can only be
+        // deleted once nothing is under it in one of these; requests in any other status
+        // (Done, Cancelled, Purchased) are historical and keep the deleted category name
+        // for display only.
         private static readonly string[] PendingServiceRequestStatuses = { "Open", "In Progress" };
 
         private readonly IUnitOfWork2 _uow;
@@ -377,6 +378,32 @@ namespace Shrooms.Premium.Domain.Services.ServiceRequests
 
             _serviceRequestCategoryDbSet.Remove(category);
             await _uow.SaveChangesAsync(userId);
+        }
+
+        public async Task<int> GetPendingCountAsync(UserAndOrganizationDto userAndOrganizationDto, CancellationToken cancellationToken = default)
+        {
+            var pending = _serviceRequestsDbSet
+                .Where(x => x.OrganizationId == userAndOrganizationDto.OrganizationId && PendingServiceRequestStatuses.Contains(x.Status.Title));
+
+            if (await _permissionService.UserHasPermissionAsync(userAndOrganizationDto, AdministrationPermissions.ServiceRequest, cancellationToken))
+            {
+                return await pending.CountAsync(cancellationToken);
+            }
+
+            // The rule the list applies: their own requests and the ones in categories they
+            // are assigned to. The category names are read first on purpose. Checking the
+            // assignment inside the count made SQL Server compare category names for every
+            // request, which cost more than the list this replaces; with the names known, and
+            // usually none, the count can go straight to the caller's own requests.
+            var userId = userAndOrganizationDto.UserId;
+
+            var assignedCategoryNames = await _serviceRequestCategoryDbSet
+                .Where(category => category.Assignees.Any(assignee => assignee.Id == userId))
+                .Select(category => category.Name)
+                .ToListAsync(cancellationToken);
+
+            return await pending
+                .CountAsync(x => x.EmployeeId == userId || assignedCategoryNames.Contains(x.CategoryName), cancellationToken);
         }
 
         private async Task<List<string>> GetCategoryAssigneesAsync(string categoryName)

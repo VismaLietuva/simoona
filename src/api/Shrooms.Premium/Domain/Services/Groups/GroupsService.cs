@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Threading;
 using System.Threading.Tasks;
 using Microsoft.EntityFrameworkCore;
 using Shrooms.Contracts.Constants;
@@ -78,6 +79,13 @@ namespace Shrooms.Premium.Domain.Services.Groups
             }
 
             return MapToDto(group, DateTime.UtcNow, userAndOrg.UserId);
+        }
+
+        public async Task<int> GetPendingCountAsync(UserAndOrganizationDto userAndOrg, CancellationToken cancellationToken = default)
+        {
+            // Status, not IsPending: IsPending is computed in memory and is not a column.
+            return await _groupsDbSet
+                .CountAsync(g => g.OrganizationId == userAndOrg.OrganizationId && g.Status == GroupStatus.Pending, cancellationToken);
         }
 
         public async Task CreateAsync(GroupPostDto dto)

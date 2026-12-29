@@ -72,6 +72,72 @@ namespace Shrooms.Premium.Tests.DomainService
                 async () => await _serviceRequestService.GetCategoriesAsync(new CancellationToken(true)));
         }
 
+        // The sidebar badge and the list heading: what the caller can see that is still being worked on.
+        [Test]
+        public async Task GetPendingCountAsync_Admin_CountsEveryOpenAndInProgressRequestOfTheOrganization()
+        {
+            MockRequestsForPendingCount();
+            MockPermissioService();
+
+            var count = await _serviceRequestService.GetPendingCountAsync(
+                new UserAndOrganizationDto { OrganizationId = 1, UserId = "AdminId" });
+
+            Assert.That(count, Is.EqualTo(4));
+        }
+
+        // Requests 1 and 3 are their own; request 2 is someone else's in a category nobody assigned them to.
+        [Test]
+        public async Task GetPendingCountAsync_RegularUser_CountsOnlyTheirOwnRequests()
+        {
+            MockRequestsForPendingCount();
+            MockPermissioService();
+
+            var count = await _serviceRequestService.GetPendingCountAsync(
+                new UserAndOrganizationDto { OrganizationId = 1, UserId = "UserId" });
+
+            Assert.That(count, Is.EqualTo(2));
+        }
+
+        // Requests 2 and 3 are in the category they are assigned to; they created none themselves.
+        [Test]
+        public async Task GetPendingCountAsync_Assignee_CountsRequestsInTheirCategories()
+        {
+            MockRequestsForPendingCount();
+
+            var count = await _serviceRequestService.GetPendingCountAsync(
+                new UserAndOrganizationDto { OrganizationId = 1, UserId = "AssigneeId" });
+
+            Assert.That(count, Is.EqualTo(2));
+        }
+
+        [Test]
+        public async Task GetPendingCountAsync_PassesTheTokenToThePermissionLookup()
+        {
+            MockRequestsForPendingCount();
+            using var source = new CancellationTokenSource();
+            var caller = new UserAndOrganizationDto { OrganizationId = 1, UserId = "UserId" };
+
+            await _serviceRequestService.GetPendingCountAsync(caller, source.Token);
+
+            await _permissionService.Received(1).UserHasPermissionAsync(caller, AdministrationPermissions.ServiceRequest, source.Token);
+        }
+
+        [TestCase(true)]
+        [TestCase(false)]
+        public async Task GetPendingCountAsync_RequestAborted_StopsTheQuery(bool isAdmin)
+        {
+            MockRequestsForPendingCount();
+            _permissionService
+                .UserHasPermissionAsync(Arg.Any<UserAndOrganizationDto>(), AdministrationPermissions.ServiceRequest, Arg.Any<CancellationToken>())
+                .Returns(isAdmin);
+
+            await Assert.ThrowsAsync(
+                Is.InstanceOf<OperationCanceledException>(),
+                async () => await _serviceRequestService.GetPendingCountAsync(
+                    new UserAndOrganizationDto { OrganizationId = 1, UserId = "UserId" },
+                    new CancellationToken(true)));
+        }
+
         // The request's creator, an assignee of its category and an admin may comment.
         [TestCase("UserId")]
         [TestCase("AssigneeId")]
@@ -539,6 +605,43 @@ namespace Shrooms.Premium.Tests.DomainService
 
             _serviceRequestCategoryDbSet.Received(1).Remove(Arg.Is<ServiceRequestCategory>(x => x.Id == 3));
             await _uow.Received(1).SaveChangesAsync("AdminId");
+        }
+
+        private void MockRequestsForPendingCount()
+        {
+            _serviceRequestsDbSet.SetDbSetDataForAsync(new List<ServiceRequest>
+            {
+                PendingCountRequest(1, 1, "UserId", "Hardware", "Open"),
+                PendingCountRequest(2, 1, "AnotherUserId", "Office", "In Progress"),
+                PendingCountRequest(3, 1, "UserId", "Office", "In Progress"),
+                PendingCountRequest(4, 1, "AnotherUserId", "Hardware", "Open"),
+                PendingCountRequest(5, 1, "UserId", "Hardware", "Done"),
+                PendingCountRequest(6, 1, "AnotherUserId", "Office", "Cancelled"),
+                PendingCountRequest(7, 2, "UserId", "Office", "Open")
+            }.AsQueryable());
+
+            _serviceRequestCategoryDbSet.SetDbSetDataForAsync(new List<ServiceRequestCategory>
+            {
+                new ServiceRequestCategory { Id = 1, Name = "Hardware", Assignees = new List<ApplicationUser>() },
+                new ServiceRequestCategory
+                {
+                    Id = 2,
+                    Name = "Office",
+                    Assignees = new List<ApplicationUser> { new ApplicationUser { Id = "AssigneeId" } }
+                }
+            }.AsQueryable());
+        }
+
+        private static ServiceRequest PendingCountRequest(int id, int organizationId, string employeeId, string categoryName, string status)
+        {
+            return new ServiceRequest
+            {
+                Id = id,
+                OrganizationId = organizationId,
+                EmployeeId = employeeId,
+                CategoryName = categoryName,
+                Status = new ServiceRequestStatus { Title = status }
+            };
         }
 
         private void MockServiceRequestsForCategoryDeletion()
