@@ -272,7 +272,7 @@ namespace Shrooms.Premium.Presentation.Api.Controllers
             var includable = (includeProperties ?? string.Empty)
                 .Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
                 .Where(path => IncludableNavigations.Contains(path, StringComparer.OrdinalIgnoreCase))
-                .Concat(new[] { nameof(ServiceRequest.Status), nameof(ServiceRequest.Employee), nameof(ServiceRequest.CoachDecisionBy) })
+                .Concat(new[] { nameof(ServiceRequest.Status), nameof(ServiceRequest.Employee), $"{nameof(ServiceRequest.Employee)}.{nameof(ApplicationUser.Manager)}", nameof(ServiceRequest.CoachDecisionBy) })
                 .Distinct(StringComparer.OrdinalIgnoreCase);
 
             return string.Join(", ", includable);

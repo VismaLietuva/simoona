@@ -49,7 +49,7 @@ namespace Shrooms.Premium.Presentation.ModelMappings.Profiles
                 .ForMember(dest => dest.AwaitingCoachDecision,
                     opt => opt.MapFrom(src => src.CategoryName == BusinessLayerConstants.AdditionalHardwareServiceCategory &&
                                               src.CoachDecision == null &&
-                                              src.Employee != null && src.Employee.ManagerId != null &&
+                                              src.Employee != null && src.Employee.Manager != null &&
                                               src.Status != null && ServiceRequestConstants.PendingStatuses.Contains(src.Status.Title)));
             CreateMap<ApplicationUser, ServiceRequestEmployeeViewModel>(MemberList.None);
             CreateMap<KudosShopItem, KudosShopItemViewModel>(MemberList.None);

@@ -119,6 +119,20 @@ namespace Shrooms.Premium.Tests.DomainService
         }
 
         [Test]
+        [SetCulture("en-US")]
+        public async Task NotifyAboutNewServiceRequestAsync_RequestersCoachIsDeleted_EmailsAssigneesAsBefore()
+        {
+            var sut = ServiceWith(BusinessLayerConstants.AdditionalHardwareServiceCategory, coachIsDeleted: true);
+
+            await sut.NotifyAboutNewServiceRequestAsync(new CreatedServiceRequestDto { ServiceRequestId = 7 });
+
+            Assert.That(SentEmails(), Is.EqualTo(new[] { "assignee@example.com: New service request" }));
+            await _mailTemplate.Received(1).GenerateAsync(
+                Arg.Is<NewServiceRequestEmailTemplateViewModel>(model => !model.IsForCoach && model.CoachFullName == null),
+                EmailPremiumTemplateCacheKeys.ServiceRequest);
+        }
+
+        [Test]
         [SetCulture("lt-LT")]
         public async Task NotifyAboutNewServiceRequestAsync_LithuanianCulture_TranslatesBothSubjects()
         {
@@ -151,7 +165,7 @@ namespace Shrooms.Premium.Tests.DomainService
                 EmailPremiumTemplateCacheKeys.ServiceRequestCoachDecision);
         }
 
-        private ServiceRequestNotificationService ServiceWith(string categoryName, string requestersCoachId = "coach", bool coachIsAssignee = false)
+        private ServiceRequestNotificationService ServiceWith(string categoryName, string requestersCoachId = "coach", bool coachIsAssignee = false, bool coachIsDeleted = false)
         {
             var category = new List<ServiceRequestCategory> { new ServiceRequestCategory { Name = categoryName } };
             var uow = Substitute.For<IUnitOfWork2>();
@@ -162,7 +176,7 @@ namespace Shrooms.Premium.Tests.DomainService
                 new ApplicationUser { Id = "coach", Email = "coach@example.com", FirstName = "Rasa", LastName = "Petraitiene", ServiceRequestCategoriesAssigned = coachIsAssignee ? category : new List<ServiceRequestCategory>() },
                 new ApplicationUser { Id = "assignee", Email = "assignee@example.com", ServiceRequestCategoriesAssigned = category },
                 new ApplicationUser { Id = "colleague", Email = "colleague@example.com", ServiceRequestCategoriesAssigned = new List<ServiceRequestCategory>() }
-            });
+            }.Where(user => !(coachIsDeleted && user.Id == "coach")).ToList());
             uow.MockDbSetForAsync(new List<ApplicationRole>());
             uow.MockDbSetForAsync(new List<IdentityUserRole<string>>());
             uow.MockDbSetForAsync(new List<ServiceRequestStatus>());

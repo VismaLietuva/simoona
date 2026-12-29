@@ -48,7 +48,7 @@ namespace Shrooms.Premium.Presentation.ModelMappings.Profiles
                 .Map(dest => dest.CoachDecisionAt, src => src.CoachDecisionAt.HasValue ? DateTime.SpecifyKind(src.CoachDecisionAt.Value, DateTimeKind.Utc) : (DateTime?)null)
                 .Map(dest => dest.AwaitingCoachDecision, src => src.CategoryName == BusinessLayerConstants.AdditionalHardwareServiceCategory &&
                                                                  src.CoachDecision == null &&
-                                                                 src.Employee != null && src.Employee.ManagerId != null &&
+                                                                 src.Employee != null && src.Employee.Manager != null &&
                                                                  src.Status != null && ServiceRequestConstants.PendingStatuses.Contains(src.Status.Title));
             config.NewConfig<ApplicationUser, ServiceRequestEmployeeViewModel>();
             config.NewConfig<KudosShopItem, KudosShopItemViewModel>();

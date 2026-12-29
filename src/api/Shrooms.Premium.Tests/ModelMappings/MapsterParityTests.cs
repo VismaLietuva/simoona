@@ -158,7 +158,7 @@ namespace Shrooms.Premium.Tests.ModelMappings
             },
             [(typeof(CoreEntities.ServiceRequest), typeof(ServiceRequestViewModel))] = new Func<object>[]
             {
-                () => Filled<CoreEntities.ServiceRequest>(r => (r.CategoryName, r.Status.Title, r.CoachDecision) = (BusinessLayerConstants.AdditionalHardwareServiceCategory, "Open", null)),
+                () => Filled<CoreEntities.ServiceRequest>(r => (r.CategoryName, r.Status.Title, r.CoachDecision, r.Employee.Manager) = (BusinessLayerConstants.AdditionalHardwareServiceCategory, "Open", null, new CoreEntities.ApplicationUser())),
                 () => Filled<CoreEntities.ServiceRequest>(r => (r.CategoryName, r.Status, r.Employee, r.CoachDecision) = (BusinessLayerConstants.AdditionalHardwareServiceCategory, null, null, null))
             }
         };

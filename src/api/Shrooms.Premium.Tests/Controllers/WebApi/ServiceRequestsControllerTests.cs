@@ -370,6 +370,7 @@ namespace Shrooms.Premium.Tests.Controllers.WebApi
             _requests[0].Status.Title = status;
             _requests[0].CoachDecision = decision;
             _requests[0].Employee.ManagerId = managerId;
+            _requests[0].Employee.Manager = managerId == null ? null : new ApplicationUser { Id = managerId };
 
             var rows = ToApiJson(await _sut.GetPagedFiltered())["pagedList"];
 
@@ -383,11 +384,24 @@ namespace Shrooms.Premium.Tests.Controllers.WebApi
         {
             _requests[0].CategoryName = BusinessLayerConstants.AdditionalHardwareServiceCategory;
             _requests[0].Employee.ManagerId = "coach";
+            _requests[0].Employee.Manager = new ApplicationUser { Id = "coach" };
             SignInAs(caller);
 
             var json = ToApiJson(((OkObjectResult)await _sut.Get(1)).Value);
 
             ClassicAssert.IsTrue((bool)json["awaitingCoachDecision"]);
+        }
+
+        [Test]
+        public async Task GetPagedFiltered_RequestersCoachIsDeleted_IsNotAwaitingTheCoach()
+        {
+            _requests[0].CategoryName = BusinessLayerConstants.AdditionalHardwareServiceCategory;
+            _requests[0].Employee.ManagerId = "deleted-coach";
+            _requests[0].Employee.Manager = null;
+
+            var row = ToApiJson(await _sut.GetPagedFiltered())["pagedList"].Single(r => (int)r["id"] == 1);
+
+            ClassicAssert.IsFalse((bool)row["awaitingCoachDecision"]);
         }
 
         [Test]
@@ -541,10 +555,10 @@ namespace Shrooms.Premium.Tests.Controllers.WebApi
         // The include list is the client's, and the repository loads any path on
         // the entity. Only what the response shows may be loaded; a nested user
         // graph would pull a manager's whole team or everyone in a room.
-        [TestCase("Priority, Status, Employee, KudosShopItem", "Priority, Status, Employee, KudosShopItem, CoachDecisionBy")]
-        [TestCase("Employee.Manager.ManagedUsers, Employee.JobPosition.Users, Employee.Room.ApplicationUsers", "Status, Employee, CoachDecisionBy")]
-        [TestCase("Employee, Employee.Organization, KudosShopItem.Organization", "Employee, Status, CoachDecisionBy")]
-        [TestCase(null, "Status, Employee, CoachDecisionBy")]
+        [TestCase("Priority, Status, Employee, KudosShopItem", "Priority, Status, Employee, KudosShopItem, Employee.Manager, CoachDecisionBy")]
+        [TestCase("Employee.Manager.ManagedUsers, Employee.JobPosition.Users, Employee.Room.ApplicationUsers", "Status, Employee, Employee.Manager, CoachDecisionBy")]
+        [TestCase("Employee, Employee.Organization, KudosShopItem.Organization", "Employee, Status, Employee.Manager, CoachDecisionBy")]
+        [TestCase(null, "Status, Employee, Employee.Manager, CoachDecisionBy")]
         public async Task GetPagedFiltered_ClientChoosesIncludes_LoadsOnlyWhatTheResponseShows(string requested, string loaded)
         {
             await _sut.GetPagedFiltered(requested);
@@ -559,7 +573,7 @@ namespace Shrooms.Premium.Tests.Controllers.WebApi
         {
             await _sut.Get(1, "Priority, Status, Employee, ServiceRequestCategory, Employee.Manager.ManagedUsers");
 
-            ClassicAssert.AreEqual("Priority, Status, Employee, CoachDecisionBy", _loadedIncludes);
+            ClassicAssert.AreEqual("Priority, Status, Employee, Employee.Manager, CoachDecisionBy", _loadedIncludes);
         }
 
         // Opening a request by id follows the list's rule: admins see every request,
