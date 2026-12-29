@@ -55,6 +55,7 @@
         public const string EventQuestionPayloadInvalid = "246";
         public const string EventQuestionNotFound = "247";
         public const string EventQuestionOptionNotFound = "248";
+        public const string EventIsCancelledCode = "249";
 
         // Service Request, 7**
         public const int ServiceRequestIsClosed = 700;

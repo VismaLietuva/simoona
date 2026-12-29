@@ -58,6 +58,11 @@ namespace Shrooms.Infrastructure.Email
             catch (SmtpException ex)
             {
                 LogSendFailure(ex);
+
+                if (email.ThrowOnSendFailure && ex is not SmtpFailedRecipientException)
+                {
+                    throw;
+                }
             }
         }
 

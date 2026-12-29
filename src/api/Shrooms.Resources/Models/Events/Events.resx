@@ -159,4 +159,7 @@
   <data name="NewEventEmailSubject" xml:space="preserve">
     <value>New event created: {0}</value>
   </data>
+  <data name="EventCancelledEmailSubject" xml:space="preserve">
+    <value>Event cancelled: {0}</value>
+  </data>
 </root>

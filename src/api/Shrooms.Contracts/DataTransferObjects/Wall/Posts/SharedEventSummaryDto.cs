@@ -40,6 +40,9 @@ namespace Shrooms.Contracts.DataTransferObjects.Wall.Posts
         // Joining needs the event page's wizard: the event asks questions, or a pick
         // from its flat options.
         public bool NeedsSignUpSteps { get; set; }
+
+        // Called off by the host: the card stays, the RSVP is locked.
+        public bool IsCancelled { get; set; }
     }
 
     public class SharedEventAttendeeDto

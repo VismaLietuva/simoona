@@ -16,6 +16,7 @@ namespace Shrooms.Premium.Constants
         public const string BookReport = "/EmailTemplates/Books/BookReport.cshtml";
         public const string BookTaken = "/EmailTemplates/Books/BookTaken.cshtml";
         public const string EventParticipantExpelled = "/EmailTemplates/Events/ParticipantExpelled.cshtml";
+        public const string EventCancelled = "/EmailTemplates/Events/EventCancelled.cshtml";
         public const string EventJoinRemind = "/EmailTemplates/Events/RemindToJoin.cshtml";
         public const string LoyaltyKudosReceived = "/EmailTemplates/LoyaltyKudos/LoyaltyKudosReceived.cshtml";
         public const string LoyaltyKudosDecreased = "/EmailTemplates/LoyaltyKudos/LoyaltyKudosDecreased.cshtml";

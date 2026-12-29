@@ -70,14 +70,16 @@ namespace Shrooms.Domain.Services.Email
             await SendEmailToReceiversInternalAsync(new List<string> { email }, subject, template, templateCacheKey, attachments);
         }
 
+        /// <param name="throwOnSendFailure">See <see cref="EmailDto.ThrowOnSendFailure"/>.</param>
         protected virtual async Task SendMultipleEmailsAsync<TEmailTemplate>(
             IEnumerable<string> emails,
             string subject,
             TEmailTemplate template,
-            string templateCacheKey)
+            string templateCacheKey,
+            bool throwOnSendFailure = false)
             where TEmailTemplate : BaseEmailTemplateViewModel
         {
-            await SendEmailToReceiversInternalAsync(emails, subject, template, templateCacheKey);
+            await SendEmailToReceiversInternalAsync(emails, subject, template, templateCacheKey, throwOnSendFailure: throwOnSendFailure);
         }
 
         protected virtual async Task SendMultipleEmailsAsync<TEmailTemplate>(
@@ -173,7 +175,8 @@ namespace Shrooms.Domain.Services.Email
             string subject,
             TEmailTemplate template,
             string templateCacheKey,
-            IEnumerable<Attachment> attachments = null)
+            IEnumerable<Attachment> attachments = null,
+            bool throwOnSendFailure = false)
             where TEmailTemplate : BaseEmailTemplateViewModel
         {
             var receivers = _receiverPermission == null
@@ -186,7 +189,7 @@ namespace Shrooms.Domain.Services.Email
             }
 
             var body = await _mailTemplate.GenerateAsync(template, templateCacheKey);
-            var emailDto = new EmailDto(receivers, subject, body);
+            var emailDto = new EmailDto(receivers, subject, body) { ThrowOnSendFailure = throwOnSendFailure };
             foreach (var attachment in attachments ?? Enumerable.Empty<Attachment>())
             {
                 emailDto.Attachments.Add(attachment);
