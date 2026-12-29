@@ -201,6 +201,11 @@ namespace Shrooms.Domain.Services.VideoLibrary
             await _uow.SaveChangesAsync(userOrg.UserId);
         }
 
+        public async Task CheckIfVideoExistsAsync(int id, int organizationId)
+        {
+            await FindAsync(_videosDbSet, id, organizationId);
+        }
+
         // Whoever added a video may change or remove it; administrators may touch any.
         private async Task EnsureCanEditAsync(VideoLibraryItem entity, UserAndOrganizationDto userOrg)
         {

@@ -53,6 +53,24 @@ namespace Shrooms.Presentation.Common.Helpers
             return orgNameClaim.Value;
         }
 
+        /// <summary>An administrator is acting as this user (ImpersonateService).</summary>
+        public static bool IsImpersonated(this ClaimsPrincipal principal)
+        {
+            return principal.HasClaim(DataLayerConstants.ClaimUserImpersonation, true.ToString());
+        }
+
+        /// <summary>The user's security stamp, hashed, from when the session began (SessionStamp).</summary>
+        public static string GetSessionStamp(this ClaimsPrincipal principal)
+        {
+            return principal.FindFirst(WebApiConstants.ClaimSessionStamp)?.Value;
+        }
+
+        /// <summary>The request signed in with a personal access token or a connected app, not a session.</summary>
+        public static bool IsPersonalAccessToken(this ClaimsPrincipal principal)
+        {
+            return principal.HasClaim(claim => claim.Type == PersonalAccessTokenConstants.ClaimTokenId);
+        }
+
         public static string GetOriginalUsername(this IPrincipal principal)
         {
             var claimsPrincipal = principal as ClaimsPrincipal;

@@ -157,6 +157,7 @@ namespace Shrooms.Premium.Presentation.Api.Controllers
         [Route("Approve")]
         [PermissionAuthorize(Permission = AdministrationPermissions.Groups)]
         [ProducesResponseType(StatusCodes.Status200OK)]
+        [AllowPersonalAccessToken]
         public async Task<IActionResult> Approve(int id)
         {
             try

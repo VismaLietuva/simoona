@@ -43,6 +43,7 @@ namespace Shrooms.Presentation.Api.Controllers
         [Route("Create")]
         [PermissionAuthorize(Permission = AdministrationPermissions.Project)]
         [ProducesResponseType(StatusCodes.Status200OK)]
+        [AllowPersonalAccessToken]
         public async Task<IActionResult> NewProject(NewProjectViewModel viewModel)
         {
             if (!ModelState.IsValid)

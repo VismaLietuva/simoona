@@ -607,6 +607,22 @@ namespace Shrooms.Tests.DomainService
         }
 
         [Test]
+        public async Task Should_Find_An_Existing_Video_Of_The_Organization()
+        {
+            await _videoLibraryService.CheckIfVideoExistsAsync(2, TestConstants.DefaultOrganizationId);
+        }
+
+        [TestCase(3, Description = "another organization's video")]
+        [TestCase(999, Description = "unknown id")]
+        public async Task Should_Not_Find_A_Video_Outside_The_Organization(int id)
+        {
+            var exception = await Assert.ThrowsAsync<ValidationException>(async () =>
+                await _videoLibraryService.CheckIfVideoExistsAsync(id, TestConstants.DefaultOrganizationId));
+
+            Assert.That(exception.ErrorCode, Is.EqualTo(ErrorCodes.ContentDoesNotExist));
+        }
+
+        [Test]
         public async Task Should_Create_Video_With_Trimmed_Materials_In_The_Given_Order()
         {
             var dto = NewVideoDto();

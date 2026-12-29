@@ -13,6 +13,7 @@ namespace Shrooms.Premium.IoC.Modules
             services.AddScoped<ITimeTableService, TimeTableService>();
             services.AddScoped<ITimePeriodService, TimePeriodService>();
             services.AddScoped<ITimeReportService, TimeReportService>();
+            services.AddScoped<ITimeAuditService, TimeAuditService>();
             services.AddScoped<ITimeOvertimeService, TimeOvertimeService>();
             services.AddScoped<ITimeOvertimeNotificationService, TimeOvertimeNotificationService>();
             services.AddScoped<ITimeReminderNotificationService, TimeReminderNotificationService>();
