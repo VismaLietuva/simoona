@@ -110,12 +110,11 @@ namespace Shrooms.Domain.Services.Email
         }
 
         /// <summary>
-        /// Sends every receiver an email with content of their own, checking the receivers' permission once.
+        /// Sends every receiver an email with a subject and content of their own, checking the receivers' permission once.
         /// A failed email does not stop the others; the failures are thrown together at the end.
         /// </summary>
         protected virtual async Task SendPersonalEmailsAsync<TEmailTemplate>(
-            IEnumerable<(string Email, TEmailTemplate Template)> emails,
-            string subject,
+            IEnumerable<(string Email, string Subject, TEmailTemplate Template)> emails,
             string templateCacheKey)
             where TEmailTemplate : BaseEmailTemplateViewModel
         {
@@ -131,7 +130,7 @@ namespace Shrooms.Domain.Services.Email
 
             var failures = new List<Exception>();
 
-            foreach (var (email, template) in emailList)
+            foreach (var (email, subject, template) in emailList)
             {
                 try
                 {

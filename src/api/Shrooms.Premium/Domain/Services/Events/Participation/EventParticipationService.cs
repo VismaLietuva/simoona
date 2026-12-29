@@ -507,18 +507,18 @@ namespace Shrooms.Premium.Domain.Services.Events.Participation
             _eventAnswerValidator.Validate(eventDto.Questions, chosenOptions);
         }
 
-        private void NotifyManagers(IEnumerable<UserEventAttendStatusChangeEmailDto> userEventAttendStatusChangeEmailDtos)
+        private void NotifyManagers(IEnumerable<UserEventAttendStatusChangeEmailDto> userAttendStatusDtos, bool isJoiningEvent)
         {
-            foreach (var user in userEventAttendStatusChangeEmailDtos)
-            {
-                if (user.ManagerEmail == null)
-                {
-                    continue;
-                }
+            var withManager = userAttendStatusDtos.Where(dto => dto.ManagerEmail != null).ToList();
 
-                _asyncRunner.Run<IEventNotificationService>(async notifier => await notifier.NotifyManagerAboutEventAsync(user, false),
-                    _uow.ConnectionName);
+            if (!withManager.Any())
+            {
+                return;
             }
+
+            _asyncRunner.Run<IEventNotificationService>(
+                async notifier => await notifier.NotifyManagersAboutEventAsync(withManager, isJoiningEvent),
+                _uow.ConnectionName);
         }
 
         private async Task ResetAttendeesAsync(Guid eventId, UserAndOrganizationDto userOrg, AttendingStatus? status)
@@ -563,7 +563,7 @@ namespace Shrooms.Premium.Domain.Services.Events.Participation
 
             var userEventAttendStatusDto = MapEventToUserEventAttendStatusChangeEmailDto(@event).ToList();
             await RemoveParticipantsAsync(@event, userOrg, status);
-            NotifyManagers(userEventAttendStatusDto);
+            NotifyManagers(userEventAttendStatusDto, isJoiningEvent: false);
         }
 
         private static Func<EventParticipant, bool> FilterParticipantByAttendStatus(AttendingStatus? status) =>
@@ -573,18 +573,10 @@ namespace Shrooms.Premium.Domain.Services.Events.Participation
             EventJoinValidationDto eventJoinValidationDto,
             List<EventParticipantFirstTimeJoinDto> firstTimeParticipants)
         {
-            foreach (var participant in firstTimeParticipants)
-            {
-                if (participant.ManagerId == null)
-                {
-                    continue;
-                }
+            var userAttendStatusDtos = firstTimeParticipants
+                .Select(participant => MapToUserEventAttendStatusChangeEmailDto(participant, eventJoinValidationDto));
 
-                var userAttendStatusDto = MapToUserEventAttendStatusChangeEmailDto(participant, eventJoinValidationDto);
-                _asyncRunner.Run<IEventNotificationService>(
-                    async notifier => await notifier.NotifyManagerAboutEventAsync(userAttendStatusDto, true),
-                    _uow.ConnectionName);
-            }
+            NotifyManagers(userAttendStatusDtos, isJoiningEvent: true);
         }
 
         private async Task NotifyManagerAsync(UserEventAttendStatusChangeEmailDto userAttendStatusDto)
@@ -594,16 +586,9 @@ namespace Shrooms.Premium.Domain.Services.Events.Participation
                 .Select(user => user.Email)
                 .FirstOrDefaultAsync();
 
-            if (managerEmail == null)
-            {
-                return;
-            }
-
             userAttendStatusDto.ManagerEmail = managerEmail;
 
-            _asyncRunner.Run<IEventNotificationService>(
-                async notifier => await notifier.NotifyManagerAboutEventAsync(userAttendStatusDto, false),
-                _uow.ConnectionName);
+            NotifyManagers(new[] { userAttendStatusDto }, isJoiningEvent: false);
         }
 
         private async Task JoinOrLeaveEventWallAsync(string responsibleUserId, string wallParticipantId, int wallId, UserAndOrganizationDto userOrg)

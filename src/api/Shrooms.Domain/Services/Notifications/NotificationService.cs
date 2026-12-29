@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
-﻿using System.Collections.Generic;
+﻿using System;
+using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
 using MapsterMapper;
@@ -69,12 +70,20 @@ namespace Shrooms.Domain.Services.Notifications
             {
                 case WallType.Events:
                     postType = NotificationType.EventPost;
-                    sources.EventId = _eventDbSet.FirstOrDefault(x => x.WallId == wallId)?.Id.ToString();
+                    var eventId = await _eventDbSet
+                        .Where(x => x.WallId == wallId)
+                        .Select(x => (Guid?)x.Id)
+                        .FirstOrDefaultAsync();
+                    sources.EventId = eventId?.ToString();
                     break;
 
                 case WallType.Project:
                     postType = NotificationType.ProjectPost;
-                    sources.ProjectId = _projectDbSet.FirstOrDefault(x => x.WallId == wallId)?.Id.ToString();
+                    var projectId = await _projectDbSet
+                        .Where(x => x.WallId == wallId)
+                        .Select(x => (int?)x.Id)
+                        .FirstOrDefaultAsync();
+                    sources.ProjectId = projectId?.ToString();
                     break;
             }
 

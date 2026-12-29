@@ -112,12 +112,27 @@ namespace Shrooms.Premium.Domain.Services.Email.Event
             await SendMultipleEmailsAsync(emails, "Join weekly event now", emailTemplateViewModel, EmailPremiumTemplateCacheKeys.EventJoinRemind);
         }
 
-        public async Task NotifyManagerAboutEventAsync(UserEventAttendStatusChangeEmailDto userAttendStatusDto, bool isJoiningEvent)
+        public async Task NotifyManagersAboutEventAsync(IReadOnlyCollection<UserEventAttendStatusChangeEmailDto> userAttendStatusDtos, bool isJoiningEvent)
         {
-            var organization = await _organizationService.GetOrganizationByIdAsync(userAttendStatusDto.OrganizationId);
+            if (!userAttendStatusDtos.Any())
+            {
+                return;
+            }
+
+            // Everyone in the batch joined or left the same event, so they share its organization and link.
+            var first = userAttendStatusDtos.First();
+            var organization = await _organizationService.GetOrganizationByIdAsync(first.OrganizationId);
             var userNotificationSettingsUrl = GetNotificationSettingsUrl(organization);
-            var eventUrl = _appSettings.EventUrl(organization.ShortName, userAttendStatusDto.EventId.ToString());
-            await SendManagerNotifyEmailAsync(userAttendStatusDto, userNotificationSettingsUrl, eventUrl, isJoiningEvent);
+            var eventUrl = _appSettings.EventUrl(organization.ShortName, first.EventId.ToString());
+
+            if (isJoiningEvent)
+            {
+                await SendCoacheesJoinedManagerEmailsAsync(userAttendStatusDtos, userNotificationSettingsUrl, eventUrl);
+            }
+            else
+            {
+                await SendCoacheesLeftManagerEmailsAsync(userAttendStatusDtos, userNotificationSettingsUrl, eventUrl);
+            }
         }
 
         public async Task NotifySharedEventAsync(SharedEventEmailDto shareEventEmailDto, UserAndOrganizationHubDto userOrgHubDto)
@@ -161,52 +176,24 @@ namespace Shrooms.Premium.Domain.Services.Email.Event
                 EmailPremiumTemplateCacheKeys.EventNew);
         }
 
-        private async Task SendManagerNotifyEmailAsync(UserEventAttendStatusChangeEmailDto userAttendStatusDto, string userNotificationSettingsUrl, string eventUrl, bool isJoiningEvent)
+        private Task SendCoacheesJoinedManagerEmailsAsync(IEnumerable<UserEventAttendStatusChangeEmailDto> userAttendStatusDtos, string userNotificationSettingsUrl, string eventUrl)
         {
-            if (!isJoiningEvent)
-            {
-                await SendCoacheeLeftManagerEmailAsync(userAttendStatusDto, userNotificationSettingsUrl, eventUrl);
-            }
-            else
-            {
-                await SendCoacheeJoinedManagerEmailAsync(userAttendStatusDto, userNotificationSettingsUrl, eventUrl);
-            }
+            var emails = userAttendStatusDtos.Select(dto => (
+                dto.ManagerEmail,
+                CreateSubject(Resources.Models.Events.Events.CoacheeJoinedEventEmailSubject, dto.FullName, dto.EventName),
+                new CoacheeJoinedEventEmailTemplateViewModel(userNotificationSettingsUrl, dto, eventUrl)));
+
+            return SendPersonalEmailsAsync(emails, EmailPremiumTemplateCacheKeys.CoacheeJoinedEvent);
         }
 
-        private async Task SendCoacheeJoinedManagerEmailAsync(UserEventAttendStatusChangeEmailDto userAttendStatusDto, string userNotificationSettingsUrl, string eventUrl)
+        private Task SendCoacheesLeftManagerEmailsAsync(IEnumerable<UserEventAttendStatusChangeEmailDto> userAttendStatusDtos, string userNotificationSettingsUrl, string eventUrl)
         {
-            var emailTemplateJoinViewModel = new CoacheeJoinedEventEmailTemplateViewModel(
-                userNotificationSettingsUrl,
-                userAttendStatusDto,
-                eventUrl);
-            var emailJoinSubject = CreateSubject(
-                Resources.Models.Events.Events.CoacheeJoinedEventEmailSubject,
-                userAttendStatusDto.FullName,
-                userAttendStatusDto.EventName);
+            var emails = userAttendStatusDtos.Select(dto => (
+                dto.ManagerEmail,
+                CreateSubject(Resources.Models.Events.Events.CoacheeLeftEventEmailSubject, dto.FullName, dto.EventName),
+                new CoacheeLeftEventEmailTemplateViewModel(userNotificationSettingsUrl, dto, eventUrl)));
 
-            await SendMultipleEmailsAsync(
-                new List<string> { userAttendStatusDto.ManagerEmail },
-                emailJoinSubject,
-                emailTemplateJoinViewModel,
-                EmailPremiumTemplateCacheKeys.CoacheeJoinedEvent);
-        }
-
-        private async Task SendCoacheeLeftManagerEmailAsync(UserEventAttendStatusChangeEmailDto userAttendStatusDto, string userNotificationSettingsUrl, string eventUrl)
-        {
-            var emailTemplateLeaveViewModel = new CoacheeLeftEventEmailTemplateViewModel(
-                userNotificationSettingsUrl,
-                userAttendStatusDto,
-                eventUrl);
-            var emailLeaveSubject = CreateSubject(
-                Resources.Models.Events.Events.CoacheeLeftEventEmailSubject,
-                userAttendStatusDto.FullName,
-                userAttendStatusDto.EventName);
-
-            await SendMultipleEmailsAsync(
-                new List<string> { userAttendStatusDto.ManagerEmail },
-                emailLeaveSubject,
-                emailTemplateLeaveViewModel,
-                EmailPremiumTemplateCacheKeys.CoacheeLeftEvent);
+            return SendPersonalEmailsAsync(emails, EmailPremiumTemplateCacheKeys.CoacheeLeftEvent);
         }
 
         private async Task RemindUsersAboutDeadlineDateOfJoinedEventAsync(EventReminderDeadlineEmailDto deadlineEmailDto, Organization organization, string userNotificationSettingsUrl)

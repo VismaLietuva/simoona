@@ -35,7 +35,9 @@ namespace Shrooms.Domain.Services.UserService
 
         Task<ApplicationUser> GetApplicationUserAsync(string id);
 
-        Task<IEnumerable<ApplicationUser>> GetUsersWithMentionNotificationsAsync(IEnumerable<string> mentionedUsersIds);
+        Task<UserContactDto> GetUserContactAsync(string id);
+
+        Task<IList<UserContactDto>> GetUsersWithMentionNotificationsAsync(IEnumerable<string> mentionedUsersIds);
 
         Task<ApplicationUser> GetApplicationUserOrDefaultAsync(string id);
         Task<IEnumerable<UserAutoCompleteDto>> GetUsersForAutocompleteAsync(string s, bool includeSelf, UserAndOrganizationDto userOrg, CancellationToken cancellationToken = default);

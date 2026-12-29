@@ -6,6 +6,7 @@ using Shrooms.Contracts.Constants;
 using Shrooms.Contracts.DAL;
 using Shrooms.Contracts.DataTransferObjects.EmailTemplateViewModels;
 using Shrooms.Contracts.DataTransferObjects.Models.Wall.Comments;
+using Shrooms.Contracts.DataTransferObjects.Users;
 using Shrooms.Contracts.Enums;
 using Shrooms.Contracts.Exceptions;
 using Shrooms.Contracts.Infrastructure;
@@ -70,7 +71,7 @@ namespace Shrooms.Domain.Services.Email.Posting
 
         public async Task NotifyAboutNewCommentAsync(CommentCreatedDto commentDto)
         {
-            var commentAuthor = await _userService.GetApplicationUserAsync(commentDto.CommentAuthor);
+            var commentAuthor = await _userService.GetUserContactAsync(commentDto.CommentAuthor);
             var organization = await _organizationService.GetOrganizationByIdAsync(commentAuthor.OrganizationId);
 
             var readPermission = WallReadPermission.For(commentDto.WallType);
@@ -130,7 +131,7 @@ namespace Shrooms.Domain.Services.Email.Posting
                 organization);
         }
 
-        private async Task SendMentionedUserEmailsAsync(int commentId, int postId, string commentAuthorFullName, IEnumerable<ApplicationUser> mentionedUsers, Organization organization)
+        private async Task SendMentionedUserEmailsAsync(int commentId, int postId, string commentAuthorFullName, IEnumerable<UserContactDto> mentionedUsers, Organization organization)
         {
             var organizationShortName = organization.ShortName;
             var comment = await _commentService.GetCommentBodyAsync(commentId);
@@ -158,7 +159,7 @@ namespace Shrooms.Domain.Services.Email.Posting
             }
         }
 
-        private async Task SendPostWatcherEmailsAsync(CommentCreatedDto commentDto, IList<string> emails, ApplicationUser commentAuthor, Organization organization)
+        private async Task SendPostWatcherEmailsAsync(CommentCreatedDto commentDto, IList<string> emails, UserContactDto commentAuthor, Organization organization)
         {
             var comment = await LoadCommentAsync(commentDto.CommentId);
             var wall = await _wallsDbSet.SingleAsync(w => w.Id == commentDto.WallId);
@@ -183,7 +184,7 @@ namespace Shrooms.Domain.Services.Email.Posting
             await SendMultipleEmailsAsync(emails, subject, emailTemplateViewModel, EmailTemplateCacheKeys.NewPostComment);
         }
 
-        private async Task<List<ApplicationUser>> KeepUsersWithPermissionAsync(IEnumerable<ApplicationUser> users, string permissionName)
+        private async Task<List<UserContactDto>> KeepUsersWithPermissionAsync(IEnumerable<UserContactDto> users, string permissionName)
         {
             var userList = users.ToList();
             var permittedIds = (await _permissionService.FilterUserIdsByPermissionAsync(userList.Select(u => u.Id), permissionName)).ToHashSet();
@@ -193,11 +194,10 @@ namespace Shrooms.Domain.Services.Email.Posting
 
         private async Task<IList<string>> GetPostWatchersEmailsAsync(string senderEmail, int postId, string commentAuthorId)
         {
-            var postWatchers = await _postService.GetPostWatchersForEmailNotificationsAsync(postId);
+            var watcherEmails = await _postService.GetPostWatcherEmailsAsync(postId, commentAuthorId);
 
-            return postWatchers
-                .Where(u => u.Email != senderEmail && u.Id != commentAuthorId)
-                .Select(u => u.Email)
+            return watcherEmails
+                .Where(email => email != senderEmail)
                 .Distinct()
                 .ToList();
         }
