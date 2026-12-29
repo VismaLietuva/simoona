@@ -457,6 +457,14 @@ namespace Shrooms.Premium.Tests.Controllers.WebApi
         }
 
         [Test]
+        public void CoachDecisionBody_WithoutDecision_IsRejectedInsteadOfUndoing()
+        {
+            Assert.Throws<JsonSerializationException>(() => JsonConvert.DeserializeObject<ServiceRequestCoachDecisionViewModel>(
+                "{ \"serviceRequestId\": 5 }",
+                ApiJsonSettings.Create()));
+        }
+
+        [Test]
         public void CoachDecisionBody_UndefinedDecision_FailsValidation()
         {
             var body = new ServiceRequestCoachDecisionViewModel { ServiceRequestId = 5, Decision = (ServiceRequestCoachDecision)5 };
