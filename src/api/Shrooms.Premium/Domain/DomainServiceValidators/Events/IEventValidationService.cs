@@ -18,6 +18,7 @@ namespace Shrooms.Premium.Domain.DomainServiceValidators.Events
         void CheckIfTypeDoesNotExist(bool eventTypeExists);
         void CheckIfResponsibleUserNotExists(bool userExists);
         void CheckIfEventEndDateIsExpired(DateTime endDate);
+        void CheckIfEventIsCancelled(DateTime? cancelledAt);
         void CheckIfEventStartDateIsExpired(DateTime startDate);
         void CheckIfOptionsAreDifferent(IEnumerable<NewEventOptionDto> options);
         void CheckIfSingleChoiceSelectedWithRule(ICollection<EventOption> options, OptionRules rule);

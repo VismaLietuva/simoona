@@ -20,6 +20,11 @@ namespace Shrooms.Infrastructure.FireAndForget
             _client.Enqueue(method);
         }
 
+        public void Enqueue<T>(Expression<Func<T, Task>> method)
+        {
+            _client.Enqueue(method);
+        }
+
         public string Schedule<T>(Expression<Func<T, Task>> method, DateTimeOffset enqueueAt)
         {
             return _client.Schedule(method, enqueueAt);
