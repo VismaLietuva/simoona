@@ -28,5 +28,7 @@ namespace Shrooms.Contracts.DataTransferObjects.Wall.Posts
         public IEnumerable<string> MentionedUsersIds { get; set; }
 
         public string SharedEventId { get; set; }
+
+        public int? SharedVideoId { get; set; }
     }
 }

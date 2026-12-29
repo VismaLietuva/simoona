@@ -40,7 +40,8 @@ namespace Shrooms.Domain.Services.Impersonate
             var extraClaims = new List<Claim>
             {
                 new Claim(DataLayerConstants.ClaimUserImpersonation, true.ToString()),
-                new Claim(DataLayerConstants.ClaimOriginalUsername, principal.Identity.Name)
+                new Claim(DataLayerConstants.ClaimOriginalUsername, principal.Identity.Name),
+                CallersSessionStamp(principal)
             };
 
             var originalUserId = principal.FindFirstValue(ClaimTypes.NameIdentifier);
@@ -76,7 +77,16 @@ namespace Shrooms.Domain.Services.Impersonate
                 throw new ServiceException($"User '{originalUserName}' was not found.");
             }
 
-            return (await _jwtTokenService.GenerateTokenAsync(originalUser)).Token;
+            return (await _jwtTokenService.GenerateTokenAsync(originalUser, new[] { CallersSessionStamp(principal) })).Token;
+        }
+
+        /// <summary>
+        /// Neither call asks for a password, so the new token must not look like a new sign-in: a session from
+        /// before a password reset would otherwise renew itself by impersonating someone and reverting.
+        /// </summary>
+        private static Claim CallersSessionStamp(ClaimsPrincipal principal)
+        {
+            return new Claim(WebApiConstants.ClaimSessionStamp, principal.FindFirstValue(WebApiConstants.ClaimSessionStamp) ?? string.Empty);
         }
     }
 }

@@ -2633,6 +2633,9 @@ namespace Shrooms.DataLayer.EFCoreMigrations
                     b.Property<string>("SharedEventId")
                         .HasColumnType("nvarchar(max)");
 
+                    b.Property<int?>("SharedVideoId")
+                        .HasColumnType("int");
+
                     b.Property<int>("WallId")
                         .HasColumnType("int");
 
@@ -2923,7 +2926,7 @@ namespace Shrooms.DataLayer.EFCoreMigrations
                     b.HasIndex("IsAlreadySeen")
                         .HasDatabaseName("ix_notification_IsAlreadySeen");
 
-                    b.HasIndex("UserId");
+                    b.HasIndex("UserId", "IsAlreadySeen");
 
                     b.ToTable("NotificationUsers");
                 });

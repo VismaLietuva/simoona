@@ -145,7 +145,7 @@ A token also cannot write to endpoints that only administrators may use (an `*_A
 
 The guard reads the permission from the endpoint's attribute. An action that is open to everyone and gives administrators more reach inside, such as editing someone else's post, stays open to tokens. If such an action can change who gets into Simoona, mark it `[DisallowPersonalAccessToken]`.
 
-Tokens and connected apps also end when their owner resets their password, and an administrator who is impersonating someone can neither create a token nor connect an app for them.
+Tokens and connected apps also end when their owner resets their password. Sessions from before the reset stay signed in until they expire, but they can no longer create a token or connect an app: the API answers 401 and the web app asks for a new sign-in (`SessionStamp`). The same goes for sessions from before the user unlinked a login provider or an administrator changed their email, but those two leave existing tokens and connected apps in place. An administrator who is impersonating someone can neither create a token nor connect an app for them.
 
 Every token request is logged with the token id, user, method, path and status (`PersonalAccessTokenGuardMiddleware`).
 

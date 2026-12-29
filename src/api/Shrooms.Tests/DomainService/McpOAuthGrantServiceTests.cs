@@ -9,6 +9,7 @@ using Shrooms.Contracts.Enums;
 using Shrooms.Contracts.Infrastructure;
 using Shrooms.DataLayer.DAL;
 using Shrooms.DataLayer.EntityModels.Models;
+using Shrooms.Domain.Services.Jwt;
 using Shrooms.Domain.Services.McpAccess;
 using Shrooms.Domain.Services.McpOAuth;
 using Shrooms.Domain.Services.PersonalAccessTokens;
@@ -23,10 +24,12 @@ namespace Shrooms.Tests.DomainService
         private const string Owner = "owner";
         private const string Tenant = "test";
         private const string Client = "smn_client_claude";
+        private const string Stamp = "before-the-reset";
 
         private static readonly UserAndOrganizationDto OwnerOrg = new UserAndOrganizationDto { UserId = Owner, OrganizationId = 1 };
         private static readonly UserAndOrganizationDto AdminOrg = new UserAndOrganizationDto { UserId = "admin", OrganizationId = 1 };
 
+        private DbContextOptions<ShroomsDbContext> _options;
         private ShroomsDbContext _dbContext;
         private DateTime _now;
         private McpAccessService _access;
@@ -36,13 +39,13 @@ namespace Shrooms.Tests.DomainService
         [SetUp]
         public async Task SetUp()
         {
-            var options = new DbContextOptionsBuilder<ShroomsDbContext>()
+            _options = new DbContextOptionsBuilder<ShroomsDbContext>()
                 .UseInMemoryDatabase(databaseName: Guid.NewGuid().ToString())
                 .Options;
-            _dbContext = new ShroomsDbContext(options);
+            _dbContext = new ShroomsDbContext(_options);
 
             _dbContext.Set<Organization>().Add(new Organization { Id = 1, ShortName = "Test", Name = "TestOrg", WelcomeEmail = "Welcome" });
-            _dbContext.Set<ApplicationUser>().Add(new ApplicationUser { Id = Owner, UserName = Owner, OrganizationId = 1, EmailConfirmed = true });
+            _dbContext.Set<ApplicationUser>().Add(new ApplicationUser { Id = Owner, UserName = Owner, OrganizationId = 1, EmailConfirmed = true, SecurityStamp = Stamp });
             _dbContext.SaveChanges(false);
 
             _now = new DateTime(2026, 12, 9, 12, 0, 0, DateTimeKind.Utc);
@@ -121,6 +124,51 @@ namespace Shrooms.Tests.DomainService
 
             Assert.That(result.Error, Is.EqualTo("invalid_grant"));
             Assert.That(await _dbContext.Set<PersonalAccessToken>().CountAsync(), Is.Zero);
+        }
+
+        [Test]
+        public async Task A_Code_From_Before_A_Password_Reset_Is_Refused()
+        {
+            var authorization = Authorization();
+            var user = await _dbContext.Set<ApplicationUser>().SingleAsync(row => row.Id == Owner);
+            user.SecurityStamp = "after-the-reset";
+            await _dbContext.SaveChangesAsync(false);
+
+            var result = await _service.IssueAsync(authorization);
+
+            Assert.That(result.Error, Is.EqualTo("invalid_grant"));
+            Assert.That(await _dbContext.Set<PersonalAccessToken>().CountAsync(), Is.Zero);
+        }
+
+        [Test]
+        public async Task A_Reset_While_A_Code_Is_Being_Redeemed_Leaves_No_Working_Connection()
+        {
+            // MCP access is read after the user is loaded and before the connection is saved.
+            var access = Substitute.For<IMcpAccessService>();
+            access.HasAccessAsync(default).ReturnsForAnyArgs(async _ =>
+            {
+                await using var otherRequest = new ShroomsDbContext(_options);
+                (await otherRequest.Set<ApplicationUser>().SingleAsync(row => row.Id == Owner)).SecurityStamp = "after-the-reset";
+                await otherRequest.SaveChangesAsync(false);
+                return true;
+            });
+            var clock = Substitute.For<ISystemClock>();
+            clock.UtcNow.Returns(_now);
+
+            var result = await new TestGrantService(new UnitOfWork2(_dbContext), access, clock).IssueAsync(Authorization());
+
+            Assert.That(await _dbContext.Set<PersonalAccessToken>().CountAsync(row => row.RevokedAt == null), Is.Zero);
+            Assert.That(result.Error, Is.EqualTo("invalid_grant"));
+            Assert.That(result.Tokens, Is.Null);
+        }
+
+        [Test]
+        public async Task A_Code_Without_A_Session_Stamp_Is_Refused()
+        {
+            var authorization = Authorization();
+            authorization.SessionStamp = null;
+
+            Assert.That((await _service.IssueAsync(authorization)).Error, Is.EqualTo("invalid_grant"));
         }
 
         [Test]
@@ -389,7 +437,8 @@ namespace Shrooms.Tests.DomainService
                 ClientId = clientId,
                 ClientName = "Claude",
                 Scope = PersonalAccessTokenScope.ReadWrite,
-                CodeId = codeId
+                CodeId = codeId,
+                SessionStamp = SessionStamp.Of(Stamp)
             };
         }
     }

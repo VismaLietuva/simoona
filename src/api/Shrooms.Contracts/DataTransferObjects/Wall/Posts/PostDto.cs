@@ -26,6 +26,11 @@ namespace Shrooms.Contracts.DataTransferObjects.Wall.Posts
         // Null when the post shares no event, the event is gone, or the viewer cannot see events.
         public SharedEventSummaryDto SharedEvent { get; set; }
 
+        public int? SharedVideoId { get; set; }
+
+        // Null when the post shares no video, the video is gone, or the viewer cannot open the video library.
+        public SharedVideoSummaryDto SharedVideo { get; set; }
+
         public IEnumerable<CommentDto> Comments { get; set; }
 
         public IEnumerable<LikeDto> Likes { get; set; }
