@@ -154,8 +154,12 @@ namespace Shrooms.Domain.Services.Seats
                 throw new ArgumentException("A booking needs a calendar day.", nameof(args));
             }
 
+            // A deleted user's token works until it expires, and the board hides their bookings.
+            await EnsureUserExistsAsync(args.UserId, args.OrganizationId);
+
             var seat = await _seatDbSet
                 .Include(candidate => candidate.Room)
+                .Include(candidate => candidate.Owner)
                 .FirstOrDefaultAsync(candidate => candidate.Id == args.SeatId
                                                   && candidate.OrganizationId == args.OrganizationId);
 
@@ -177,8 +181,9 @@ namespace Shrooms.Domain.Services.Seats
             var released = await _releaseDbSet
                 .FirstOrDefaultAsync(release => release.SeatId == seat.Id && release.Day == day);
 
+            // Owner is null for a soft-deleted user, even though OwnerId is still set.
             var ownedBySomeoneElse = seat.Type == SeatType.Permanent
-                                     && seat.OwnerId != null
+                                     && seat.Owner != null
                                      && seat.OwnerId != args.UserId
                                      && released == null;
 
@@ -538,11 +543,16 @@ namespace Shrooms.Domain.Services.Seats
                 return;
             }
 
-            var belongs = await _userDbSet
-                .AsNoTracking()
-                .AnyAsync(user => user.Id == ownerId && user.OrganizationId == organizationId);
+            await EnsureUserExistsAsync(ownerId, organizationId);
+        }
 
-            if (!belongs)
+        private async Task EnsureUserExistsAsync(string userId, int organizationId)
+        {
+            var exists = await _userDbSet
+                .AsNoTracking()
+                .AnyAsync(user => user.Id == userId && user.OrganizationId == organizationId);
+
+            if (!exists)
             {
                 throw new InvalidOperationException("Employee not found.");
             }
