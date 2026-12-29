@@ -12,6 +12,7 @@ namespace Shrooms.Premium.Domain.Services.Events
         Task UpdateEventAsync(EditEventDto eventDto);
         Task<CreateEventDto> CreateEventAsync(CreateEventDto newEventDto);
         Task DeleteAsync(Guid id, UserAndOrganizationDto userOrg);
+        Task CancelAsync(Guid id, string reason, UserAndOrganizationDto userOrg);
         Task ToggleEventPinAsync(Guid id);
         Task<EventDetailsDto> GetEventDetailsAsync(Guid id, UserAndOrganizationDto userOrg, CancellationToken cancellationToken = default);
         Task<EventReportDetailsDto> GetReportEventDetailsAsync(Guid id, UserAndOrganizationDto userOrg);
