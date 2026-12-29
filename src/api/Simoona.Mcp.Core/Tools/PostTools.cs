@@ -578,6 +578,7 @@ public sealed class PostTools
                 ["eventId"] = Text(sharedEvent["id"]),
                 ["name"] = Text(sharedEvent["name"]),
                 ["startDate"] = Utc(sharedEvent["startDate"]),
+                ["isCancelled"] = Flag(sharedEvent["isCancelled"]),
             };
         }
         else if (Text(post?["sharedEventId"]) is { Length: > 0 } sharedEventId)

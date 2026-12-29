@@ -112,7 +112,7 @@ public class PostToolTests
         Assert.That(post["isWatched"]!.GetValue<bool>(), Is.True);
         Assert.That(post["isEdited"]!.GetValue<bool>(), Is.False);
         Assert.That(post["isHidden"]!.GetValue<bool>(), Is.False);
-        Assert.That(post["sharedEvent"]!.ToJsonString(), Is.EqualTo("""{"eventId":"e1","name":"Marathon","startDate":"2026-12-01T07:00:00Z"}"""));
+        Assert.That(post["sharedEvent"]!.ToJsonString(), Is.EqualTo("""{"eventId":"e1","name":"Marathon","startDate":"2026-12-01T07:00:00Z","isCancelled":true}"""));
         Assert.That(post.Select(p => p.Key), Has.None.AnyOf("messageBody", "likes", "images", "canModerate", "createdBy", "modified", "lastEdit", "isLiked", "sharedEventId", "isHiddenFromAllWalls", "id"));
 
         // Three newest visible comments, oldest first; the deleted one is neither listed nor counted.
@@ -779,6 +779,7 @@ public class PostToolTests
                 ["imageName"] = "m.jpg",
                 ["location"] = "Vilnius",
                 ["startDate"] = "2026-12-01T07:00:00",
+                ["isCancelled"] = true,
                 ["attendees"] = new JsonArray(new JsonObject { ["userId"] = UserB, ["fullName"] = "Rita Runner" }),
             },
             ["wallId"] = 5,
