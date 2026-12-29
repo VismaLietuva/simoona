@@ -64,32 +64,31 @@ namespace Shrooms.Domain.Services.Email.Kudos
                 EmailTemplateCacheKeys.KudosRejected);
         }
 
-        public async Task NotifyAboutKudosSentAsync(AddKudosDto kudosDto)
+        public async Task NotifyAboutKudosSentAsync(KudosSentNotificationDto notification)
         {
-            var recipientEmail = await _usersDbSet
-                .Where(u => u.Id == kudosDto.ReceivingUser.Id)
-                .Select(u => u.Email)
-                .FirstOrDefaultAsync();
+            var receivers = await _usersDbSet
+                .Where(user => notification.ReceiverIds.Contains(user.Id) && user.Email != null)
+                .Select(user => new { user.Id, user.Email })
+                .ToListAsync();
 
-            if (recipientEmail == null)
+            if (!receivers.Any())
             {
                 return;
             }
 
-            var organization = await GetOrganizationAsync(kudosDto.KudosLog.OrganizationId);
+            var organization = await GetOrganizationAsync(notification.OrganizationId);
             var userNotificationSettingsUrl = GetNotificationSettingsUrl(organization);
-            var kudosProfileUrl = _appSettings.KudosProfileUrl(organization.ShortName, kudosDto.ReceivingUser.Id);
-            var emailTemplateViewModel = new KudosSentEmailTemplateViewModel(userNotificationSettingsUrl,
-                kudosDto.SendingUser.FullName,
-                kudosDto.TotalKudosPointsInLog,
-                await RenderCommentAsync(kudosDto.KudosLog.Comment, organization),
-                kudosProfileUrl);
+            var comment = await RenderCommentAsync(notification.Comment, organization);
 
-            await SendSingleEmailAsync(
-                recipientEmail,
-                Resources.Models.Kudos.Kudos.EmailSubject,
-                emailTemplateViewModel,
-                EmailTemplateCacheKeys.KudosSent);
+            // An email of their own for everyone: it links to the receiver's kudos profile.
+            var emails = receivers.Select(receiver => (receiver.Email, new KudosSentEmailTemplateViewModel(
+                userNotificationSettingsUrl,
+                notification.SenderFullName,
+                notification.PointsPerReceiver,
+                comment,
+                _appSettings.KudosProfileUrl(organization.ShortName, receiver.Id))));
+
+            await SendPersonalEmailsAsync(emails, Resources.Models.Kudos.Kudos.EmailSubject, EmailTemplateCacheKeys.KudosSent);
         }
 
         public async Task NotifyApprovedKudosRecipientAsync(KudosLog kudosLog)
