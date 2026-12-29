@@ -11,5 +11,12 @@ namespace Shrooms.Presentation.WebViewModels.Models.User
         public string Locale { get; set; }
 
         public bool? KudosCelebration { get; set; }
+
+        public bool? SeasonalThemesByDefault { get; set; }
+
+        [StringLength(32)]
+        public string SeasonalThemeSeen { get; set; }
+
+        public bool? SeasonalThemeKept { get; set; }
     }
 }
