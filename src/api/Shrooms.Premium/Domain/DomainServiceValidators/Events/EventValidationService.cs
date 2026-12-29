@@ -100,6 +100,15 @@ namespace Shrooms.Premium.Domain.DomainServiceValidators.Events
             }
         }
 
+        // A cancelled event is read-only: no RSVP changes, no edits, and it cannot be cancelled twice.
+        public void CheckIfEventIsCancelled(DateTime? cancelledAt)
+        {
+            if (cancelledAt != null)
+            {
+                throw new EventException(PremiumErrorCodes.EventIsCancelledCode);
+            }
+        }
+
         public void CheckIfJoiningNotEnoughChoicesProvided(int maxChoices, int choicesProvidedCount)
         {
             if (maxChoices > 0 && choicesProvidedCount == 0)

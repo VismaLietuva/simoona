@@ -1219,6 +1219,13 @@ namespace Shrooms.DataLayer.EFCoreMigrations
                     b.Property<bool>("AllowNotGoing")
                         .HasColumnType("bit");
 
+                    b.Property<string>("CancellationReason")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<DateTime?>("CancelledAt")
+                        .HasColumnType("datetime2");
+
                     b.Property<DateTime>("Created")
                         .HasColumnType("datetime2");
 
@@ -2633,6 +2640,9 @@ namespace Shrooms.DataLayer.EFCoreMigrations
                     b.Property<string>("SharedEventId")
                         .HasColumnType("nvarchar(max)");
 
+                    b.Property<int?>("SharedVideoId")
+                        .HasColumnType("int");
+
                     b.Property<int>("WallId")
                         .HasColumnType("int");
 
@@ -2923,7 +2933,7 @@ namespace Shrooms.DataLayer.EFCoreMigrations
                     b.HasIndex("IsAlreadySeen")
                         .HasDatabaseName("ix_notification_IsAlreadySeen");
 
-                    b.HasIndex("UserId");
+                    b.HasIndex("UserId", "IsAlreadySeen");
 
                     b.ToTable("NotificationUsers");
                 });

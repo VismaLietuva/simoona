@@ -18,6 +18,7 @@ using Shrooms.Premium.Domain.Services.Events;
 using Shrooms.Premium.Domain.Services.Events.Participation;
 using Shrooms.Premium.Domain.Services.Events.Utilities;
 using Shrooms.Premium.Domain.Services.OfficeMap;
+using Shrooms.Premium.Tests.DomainService.EventServices;
 using Shrooms.Tests.Extensions;
 using System;
 using System.Collections.Generic;
@@ -79,7 +80,10 @@ namespace Shrooms.Premium.Tests.DomainService
                 markdownConverter,
                 _officeMapService,
                 _systemClock,
-                eventQuestionWriter);
+                eventQuestionWriter,
+                Substitute.For<IJobScheduler>(),
+                Substitute.For<IEventCancellationWriter>(),
+                new UnlockedEventCancellation());
         }
 
         [TestCase(1)]

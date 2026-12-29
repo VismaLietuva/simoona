@@ -281,6 +281,7 @@ public class EventToolTests
         Assert.That(result["startsAt"]!.GetValue<string>(), Is.EqualTo("2099-01-10T16:00:00Z"));
         Assert.That(result["registrationOpen"]!.GetValue<bool>(), Is.True);
         Assert.That(result["hasEnded"]!.GetValue<bool>(), Is.False);
+        Assert.That(result["isCancelled"]!.GetValue<bool>(), Is.False);
         Assert.That(result["host"]!["fullName"]!.GetValue<string>(), Is.EqualTo("Hana Host"));
         Assert.That(result["host"]!.AsObject().Select(p => p.Key), Is.EquivalentTo(new[] { "userId", "fullName" }));
         Assert.That(result["host"]!["userId"]!.GetValue<string>(), Is.EqualTo("host-1"));
@@ -317,6 +318,38 @@ public class EventToolTests
         Assert.That(participants[0]!.AsObject().Select(p => p.Key), Is.EquivalentTo(new[] { "userId", "fullName", "status", "comment" }));
         Assert.That(result["menuOptions"]![0]!["pickedBy"]![0]!.GetValue<string>(), Is.EqualTo("Ona Ona"));
         Assert.That(result["questions"]![0]!["options"]![0]!["pickedBy"]![0]!.GetValue<string>(), Is.EqualTo("Ona Ona"));
+    }
+
+    [Test]
+    public async Task GetEvent_Shows_A_Cancelled_Event_As_Closed_Although_Its_Deadline_Is_Ahead()
+    {
+        var details = Parse(DetailsJson);
+        details["cancelledAt"] = "2098-12-20T08:30:00";
+        details["cancellationReason"] = "Venue closed";
+        _fake.On("GET Events/Details", details.ToJsonString());
+
+        var result = Parse(await Tools().GetEvent(EventId));
+
+        Assert.That(result["isCancelled"]!.GetValue<bool>(), Is.True);
+        Assert.That(result["cancelledAt"]!.GetValue<string>(), Is.EqualTo("2098-12-20T08:30:00Z"));
+        Assert.That(result["cancellationReason"]!.GetValue<string>(), Is.EqualTo("Venue closed"));
+        Assert.That(result["registrationOpen"]!.GetValue<bool>(), Is.False);
+    }
+
+    [TestCase(false)]
+    [TestCase(true)]
+    public async Task The_Event_Listings_Say_Whether_An_Event_Is_Cancelled(bool isCancelled)
+    {
+        var item = Parse(ListItemJson);
+        item["isCancelled"] = isCancelled;
+        _fake.On("GET Events", $"[{item.ToJsonString()}]")
+            .On("GET Events/MyEvents", $"[{item.ToJsonString()}]")
+            .On("GET Events/Search", $$"""{"pagedList":[{{item.ToJsonString()}}],"pageCount":1,"itemCount":1,"pageSize":20}""");
+
+        foreach (var listing in new[] { await Tools().ListUpcomingEvents(), await Tools().ListMyEvents(), await Tools().SearchEvents("quiz") })
+        {
+            Assert.That(Parse(listing)["items"]![0]!["isCancelled"]!.GetValue<bool>(), Is.EqualTo(isCancelled));
+        }
     }
 
     [Test]
@@ -792,6 +825,8 @@ public class EventToolTests
     [TestCase("""{"participatingStatus":3,"maxParticipants":10,"maxVirtualParticipants":0,"registrationDeadlineDate":"2099-01-01T00:00:00"}""", "virtual", "no virtual seats")]
     [TestCase("""{"participatingStatus":3,"maxParticipants":0,"maxVirtualParticipants":5,"registrationDeadlineDate":"2099-01-01T00:00:00"}""", "in_person", "no in-person seats")]
     [TestCase("""{"participatingStatus":2,"maxParticipants":10,"maxVirtualParticipants":5,"registrationDeadlineDate":"2000-01-01T00:00:00"}""", "in_person", "deadline has passed")]
+    [TestCase("""{"participatingStatus":3,"maxParticipants":10,"maxVirtualParticipants":5,"registrationDeadlineDate":"2099-01-01T00:00:00","cancelledAt":"2098-12-20T08:30:00"}""", "in_person", "is cancelled")]
+    [TestCase("""{"participatingStatus":1,"maxParticipants":10,"maxVirtualParticipants":5,"registrationDeadlineDate":"2099-01-01T00:00:00","cancelledAt":"2098-12-20T08:30:00"}""", "in_person", "is cancelled")]
     public async Task JoinEvent_Says_Why_The_Event_Cannot_Be_Joined(string details, string attendance, string expected)
     {
         _fake.On("GET Events/Details", details);
@@ -1009,6 +1044,29 @@ public class EventToolTests
 
         Assert.That(late!.Message, Does.Contain("deadline").And.Contain("217"));
         Assert.That(notThere!.Message, Does.Contain("nothing to leave"));
+    }
+
+    [Test]
+    public async Task Every_Change_To_An_Rsvp_Explains_That_The_Event_Is_Cancelled()
+    {
+        // Join too: the event can be cancelled between reading it and joining.
+        _fake.On("GET Events/Details", JoinableDetailsJson)
+            .On("GET Events/Options", FormJson)
+            .On("POST Events/Join", "\"249\"", HttpStatusCode.BadRequest)
+            .On("POST Events/UpdateAttendStatus", "\"249\"", HttpStatusCode.BadRequest)
+            .On("POST Events/Options", "\"249\"", HttpStatusCode.BadRequest);
+        var join = await Assert.ThrowsAsync<McpException>(() => Tools().JoinEvent(EventId, answerOptionIds: [11], menuOptionIds: [5]));
+        var answer = await Assert.ThrowsAsync<McpException>(() => Tools().SetEventRsvp(EventId, "maybe"));
+        var choices = await Assert.ThrowsAsync<McpException>(() => Tools().UpdateMyEventChoices(EventId, answerOptionIds: [11]));
+
+        _fake.On("GET Events/Details", ExistingRowDetails(1, going: 1, goingVirtually: 0));
+        _fake.On("DELETE Events/Leave", "\"249\"", HttpStatusCode.BadRequest);
+        var leave = await Assert.ThrowsAsync<McpException>(() => Tools().LeaveEvent(EventId));
+
+        foreach (var error in new[] { join, answer, choices, leave })
+        {
+            Assert.That(error!.Message, Does.Contain("is cancelled").And.Contain("249"));
+        }
     }
 
     [Test]

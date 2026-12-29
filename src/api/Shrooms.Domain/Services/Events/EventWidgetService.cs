@@ -27,6 +27,7 @@ namespace Shrooms.Domain.Services.Events
             return await _eventsDbSet.Include(e => e.EventType)
                 .Where(e => e.OrganizationId == organizationId &&
                             e.StartDate > _systemClock.UtcNow &&
+                            e.CancelledAt == null &&
                             e.EventType.CanBeDisplayedInUpcomingEventsWidget &&
                             e.IsShownInUpcomingEventsWidget)
                 .OrderBy(e => e.RegistrationDeadline)
