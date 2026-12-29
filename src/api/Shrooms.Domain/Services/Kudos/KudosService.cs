@@ -37,6 +37,9 @@ namespace Shrooms.Domain.Services.Kudos
         private const int TabOne = 1;
         private const int TabTwo = 2;
 
+        // Keeps the combined query far below SQL Server's limit of 2,100 parameters.
+        private const int ProfilesPerQuery = 50;
+
         private static readonly SemaphoreSlim _kudosLogLikeLock = new SemaphoreSlim(1, 1);
 
         private readonly IUnitOfWork2 _uow;
@@ -679,17 +682,18 @@ namespace Shrooms.Domain.Services.Kudos
 
         public async Task AddKudosLogAsync(AddKudosLogDto kudosDto, decimal? points = null)
         {
-            if (!await UserHasPermissionAsync(kudosDto))
+            var kudosType = await GetKudosTypeUntrackedAsync(kudosDto.PointsTypeId);
+
+            if (!await UserHasPermissionAsync(kudosDto, kudosType))
             {
                 throw new ValidationException(ErrorCodes.KudosTypeNotFound);
             }
 
-            await AddKudosRequestAsync(kudosDto, points);
+            await AddKudosRequestAsync(kudosDto, kudosType, points);
         }
 
-        private async Task<bool> UserHasPermissionAsync(AddKudosLogDto kudosDto)
+        private async Task<bool> UserHasPermissionAsync(AddKudosLogDto kudosDto, KudosType kudosType)
         {
-            var kudosType = _kudosTypesDbSet.AsNoTracking().FirstOrDefault(p => p.Id == kudosDto.PointsTypeId);
             if (kudosType is null)
             {
                 return false;
@@ -705,64 +709,83 @@ namespace Shrooms.Domain.Services.Kudos
 
         public async Task AddRefundKudosLogsAsync(IEnumerable<AddKudosLogDto> kudosLogs)
         {
-            foreach (var log in kudosLogs)
-            {
-                var kudosDto = await MapInitialInfoToDtoAsync(log);
+            var logs = kudosLogs.ToList();
+            var typeIds = logs.Select(log => log.PointsTypeId).Distinct().ToList();
+            var typesById = await _kudosTypesDbSet
+                .AsNoTracking()
+                .Where(type => typeIds.Contains(type.Id))
+                .ToDictionaryAsync(type => type.Id);
+            var usersById = await GetUsersByIdAsync(logs.SelectMany(log => new[] { log.UserId, log.ReceivingUserIds.First() }));
 
-                var applicationUser = await _usersDbSet.FindAsync(log.ReceivingUserIds.First());
-                kudosDto.ReceivingUser = _mapper.Map<ApplicationUserDto>(applicationUser);
+            foreach (var log in logs)
+            {
+                var kudosDto = CreateKudosDto(log, usersById.GetValueOrDefault(log.UserId), typesById.GetValueOrDefault(log.PointsTypeId));
+
+                kudosDto.ReceivingUser = _mapper.Map<ApplicationUserDto>(usersById[log.ReceivingUserIds.First()]);
 
                 InsertKudosLog(kudosDto, KudosStatus.Approved);
             }
         }
 
-        private async Task AddKudosRequestAsync(AddKudosLogDto kudosLog, decimal? points = null)
+        private async Task AddKudosRequestAsync(AddKudosLogDto kudosLog, KudosType kudosType, decimal? points)
         {
-            var kudosDto = await MapInitialInfoToDtoAsync(kudosLog, points);
+            var sendingUser = await _usersDbSet.FindAsync(kudosLog.UserId);
+            var kudosDto = CreateKudosDto(kudosLog, sendingUser, kudosType, points);
 
             var receivingUsers = await _usersDbSet
                 .Where(x => kudosLog.ReceivingUserIds.Contains(x.Id) && x.OrganizationId == kudosLog.OrganizationId)
                 .ToListAsync();
 
-            var sendingUser = await _usersDbSet
-                .FirstOrDefaultAsync(x => x.Id == kudosDto.SendingUser.Id && x.OrganizationId == kudosLog.OrganizationId);
-
             _kudosServiceValidator.CheckForEmptyUserList(receivingUsers);
+
+            var isSend = kudosType.Type == KudosTypeEnum.Send;
+            var minusKudosType = isSend ? await _kudosTypesDbSet.AsNoTracking().FirstAsync(n => n.Type == KudosTypeEnum.Minus) : null;
+            var sentThisMonth = isSend ? await GetPointsSentThisMonthAsync(kudosLog) : 0m;
 
             foreach (var receivingUser in receivingUsers)
             {
                 _kudosServiceValidator.ValidateUser(receivingUser);
                 kudosDto.ReceivingUser = _mapper.Map<ApplicationUserDto>(receivingUser);
                 kudosDto.IsCommentHidden = await IsMinusCommentHiddenAsync(kudosLog, kudosDto.KudosType.Type, receivingUser.Id);
-                await ChooseKudosifyTypeAsync(kudosDto);
+
+                switch (kudosDto.KudosType.Type)
+                {
+                    case KudosTypeEnum.Minus:
+                        await MinusKudosAsync(kudosDto);
+                        break;
+
+                    case KudosTypeEnum.Send:
+                        SendKudos(kudosDto, minusKudosType, sentThisMonth);
+                        break;
+
+                    default:
+                        AddNewKudos(kudosDto);
+                        break;
+                }
             }
 
             await _uow.SaveChangesAsync(false);
 
-            if (kudosDto.KudosType.Type != KudosTypeEnum.Send)
+            if (!isSend)
             {
                 return;
             }
 
-            foreach (var receivingUser in receivingUsers)
+            var notification = new KudosSentNotificationDto
             {
-                var notificationDto = new AddKudosDto
-                {
-                    KudosLog = kudosDto.KudosLog,
-                    ReceivingUser = _mapper.Map<ApplicationUserDto>(receivingUser),
-                    SendingUser = kudosDto.SendingUser,
-                    KudosType = kudosDto.KudosType,
-                    TotalKudosPointsInLog = kudosDto.TotalKudosPointsInLog,
-                    TotalPointsSent = kudosDto.TotalPointsSent,
-                    PictureId = kudosDto.PictureId,
-                    SentToId = kudosDto.SentToId
-                };
+                OrganizationId = kudosLog.OrganizationId,
+                SenderFullName = kudosDto.SendingUser.FullName,
+                ReceiverIds = receivingUsers.Select(user => user.Id).ToList(),
+                PointsPerReceiver = kudosDto.TotalKudosPointsInLog,
+                Comment = kudosLog.Comment
+            };
 
-                _asyncRunner.Run<IKudosNotificationService>(async notifier => await notifier.NotifyAboutKudosSentAsync(notificationDto), _uow.ConnectionName);
-                await UpdateProfileKudosAsync(receivingUser, kudosLog);
-            }
+            _asyncRunner.Run<IKudosNotificationService>(async notifier => await notifier.NotifyAboutKudosSentAsync(notification), _uow.ConnectionName);
 
-            await UpdateProfileKudosAsync(sendingUser, kudosLog);
+            // A second save on purpose: the sums are read after the new logs are stored, so they also
+            // include logs that other requests stored in the meantime.
+            await SetKudosToUserProfilesAsync(receivingUsers.Append(sendingUser), kudosLog);
+            await _uow.SaveChangesAsync(kudosLog.UserId);
         }
 
         public async Task<IEnumerable<KudosBasicDataDto>> GetKudosStatsAsync(int months, int amount, int organizationId)
@@ -856,50 +879,78 @@ namespace Shrooms.Domain.Services.Kudos
 
         public async Task UpdateProfileKudosAsync(ApplicationUser user, UserAndOrganizationDto userOrg)
         {
-            await SetKudosToUserProfileAsync(user, userOrg);
+            await SetKudosToUserProfilesAsync(new[] { user }, userOrg);
             await _uow.SaveChangesAsync(userOrg.UserId);
         }
 
         public async Task UpdateProfilesFromUserIdsAsync(IEnumerable<string> usersId, UserAndOrganizationDto userOrg)
         {
-            foreach (var id in usersId)
+            var ids = usersId.ToList();
+            var usersById = await GetUsersByIdAsync(ids);
+
+            // The indexer throws for a user that no longer exists, so a lottery refund is flagged as
+            // failed instead of being marked as refunded with someone left out.
+            await SetKudosToUserProfilesAsync(ids.Select(id => usersById[id]).Distinct(), userOrg);
+        }
+
+        // One UNION ALL branch per user, so SQL Server seeks each user's logs. A single GROUP BY over
+        // all the users reads fewer pages for a large group, but it scans the whole organization's
+        // logs, which made the usual send to one or two people slower than a query per user.
+        private async Task SetKudosToUserProfilesAsync(IEnumerable<ApplicationUser> users, UserAndOrganizationDto userOrg)
+        {
+            foreach (var batch in users.Chunk(ProfilesPerQuery))
             {
-                var user = await _usersDbSet.FindAsync(id);
-                await SetKudosToUserProfileAsync(user, userOrg);
+                var sumsByUserId = await batch
+                    .Select(user => SumProfileKudos(user, userOrg.OrganizationId))
+                    .Aggregate((all, next) => all.Concat(next))
+                    .ToDictionaryAsync(sums => sums.EmployeeId, StringComparer.OrdinalIgnoreCase);
+
+                foreach (var user in batch)
+                {
+                    SetKudosToUserProfile(user, sumsByUserId.GetValueOrDefault(user.Id));
+                }
             }
         }
 
-        private async Task SetKudosToUserProfileAsync(ApplicationUser user, UserAndOrganizationDto userOrg)
+        private IQueryable<ProfileKudosSums> SumProfileKudos(ApplicationUser user, int organizationId)
         {
-            var allUserKudosLogs = _kudosLogsDbSet
-                .Where(x =>
-                    x.EmployeeId == user.Id &&
-                    x.Status == KudosStatus.Approved &&
-                    x.Created >= user.EmploymentDate &&
-                    x.OrganizationId == userOrg.OrganizationId);
+            var userId = user.Id;
+            var employmentDate = user.EmploymentDate;
 
-            var kudosTotal = await allUserKudosLogs
-                .Where(x => x.KudosSystemType != KudosTypeEnum.Minus &&
-                            x.KudosSystemType != KudosTypeEnum.Refund &&
-                            x.KudosBasketId == null)
-                .SumAsync(x => (decimal?)x.Points);
+            return _kudosLogsDbSet
+                .Where(log =>
+                    log.EmployeeId == userId &&
+                    log.Status == KudosStatus.Approved &&
+                    log.Created >= employmentDate &&
+                    log.OrganizationId == organizationId)
+                .GroupBy(log => log.EmployeeId)
+                .Select(group => new ProfileKudosSums
+                {
+                    EmployeeId = group.Key,
+                    Received = group.Sum(log =>
+                        log.KudosBasketId == null && log.KudosSystemType != KudosTypeEnum.Minus && log.KudosSystemType != KudosTypeEnum.Refund
+                            ? log.Points
+                            : 0m),
+                    Spent = group.Sum(log => log.KudosBasketId != null || log.KudosSystemType == KudosTypeEnum.Minus ? log.Points : 0m),
+                    Refunded = group.Sum(log => log.KudosBasketId == null && log.KudosSystemType == KudosTypeEnum.Refund ? log.Points : 0m)
+                });
+        }
 
-            user.TotalKudos = Math.Round(kudosTotal ?? 0, MidpointRounding.AwayFromZero);
-
-            var spentKudos = await allUserKudosLogs
-                .Where(x => x.KudosSystemType == KudosTypeEnum.Minus ||
-                            x.KudosBasketId != null)
-                .SumAsync(x => (decimal?)x.Points);
-
-            var refundedKudos = await allUserKudosLogs
-                .Where(x => x.KudosSystemType == KudosTypeEnum.Refund &&
-                            x.KudosBasketId == null)
-                .SumAsync(x => (decimal?)x.Points) ?? 0;
-
-            spentKudos -= refundedKudos;
-
-            user.SpentKudos = Math.Round(spentKudos ?? 0, MidpointRounding.AwayFromZero);
+        // No sums means the user has no logs to count.
+        private static void SetKudosToUserProfile(ApplicationUser user, ProfileKudosSums sums)
+        {
+            user.TotalKudos = Math.Round(sums?.Received ?? 0, MidpointRounding.AwayFromZero);
+            user.SpentKudos = Math.Round((sums?.Spent ?? 0) - (sums?.Refunded ?? 0), MidpointRounding.AwayFromZero);
             user.RemainingKudos = user.TotalKudos - user.SpentKudos;
+        }
+
+        private async Task<Dictionary<string, ApplicationUser>> GetUsersByIdAsync(IEnumerable<string> userIds)
+        {
+            var ids = userIds.Distinct().ToList();
+
+            return await _usersDbSet
+                .Where(user => ids.Contains(user.Id))
+                .ToDictionaryAsync(user => user.Id, StringComparer.OrdinalIgnoreCase);
         }
 
         public async Task<bool> HasPendingKudosAsync(string employeeId)
@@ -985,12 +1036,12 @@ namespace Shrooms.Domain.Services.Kudos
             };
         }
 
-        private async Task<AddKudosDto> MapInitialInfoToDtoAsync(AddKudosLogDto kudosLog, decimal? overridenPoints = null)
-        {
-            var sendingUser = await _usersDbSet.FindAsync(kudosLog.UserId);
-            _kudosServiceValidator.ValidateUser(sendingUser);
+        private Task<KudosType> GetKudosTypeUntrackedAsync(int id) =>
+            _kudosTypesDbSet.AsNoTracking().FirstOrDefaultAsync(type => type.Id == id);
 
-            var kudosType = await _kudosTypesDbSet.AsNoTracking().FirstOrDefaultAsync(p => p.Id == kudosLog.PointsTypeId);
+        private AddKudosDto CreateKudosDto(AddKudosLogDto kudosLog, ApplicationUser sendingUser, KudosType kudosType, decimal? overridenPoints = null)
+        {
+            _kudosServiceValidator.ValidateUser(sendingUser);
             _kudosServiceValidator.ValidateKudosType(kudosType);
 
             return new AddKudosDto
@@ -1003,27 +1054,11 @@ namespace Shrooms.Domain.Services.Kudos
             };
         }
 
-        private async Task ChooseKudosifyTypeAsync(AddKudosDto kudos)
-        {
-            switch (kudos.KudosType.Type)
-            {
-                case KudosTypeEnum.Minus:
-                    await MinusKudosAsync(kudos);
-                    break;
-
-                case KudosTypeEnum.Send:
-                    await SendKudosAsync(kudos);
-                    break;
-
-                default:
-                    AddNewKudos(kudos);
-                    break;
-            }
-        }
-
         public async Task AddLotteryKudosLogAsync(AddKudosLogDto kudosLogDto, UserAndOrganizationDto userOrg)
         {
-            var kudosDto = await MapInitialInfoToDtoAsync(kudosLogDto);
+            var sendingUser = await _usersDbSet.FindAsync(kudosLogDto.UserId);
+            var kudosType = await GetKudosTypeUntrackedAsync(kudosLogDto.PointsTypeId);
+            var kudosDto = CreateKudosDto(kudosLogDto, sendingUser, kudosType);
 
             var receivingUser = await _usersDbSet
                 .FirstOrDefaultAsync(x => x.Id == kudosLogDto.UserId && x.OrganizationId == kudosLogDto.OrganizationId);
@@ -1051,35 +1086,30 @@ namespace Shrooms.Domain.Services.Kudos
             InsertKudosLog(kudos, KudosStatus.Pending);
         }
 
-        private async Task SendKudosAsync(AddKudosDto kudos)
+        private void SendKudos(AddKudosDto kudos, KudosType minusKudosType, decimal sentThisMonth)
         {
-            await ValidateSendKudosAsync(kudos);
-            await InsertSendKudosLogAsync(kudos);
+            ValidateSendKudos(kudos, sentThisMonth);
+
+            InsertKudosLog(kudos, KudosStatus.Approved);
+            InsertKudosLog(GenerateLogForKudosMinusOperation(kudos, minusKudosType), KudosStatus.Approved);
+
             kudos.TotalPointsSent += kudos.TotalKudosPointsInLog;
         }
 
-        private async Task ValidateSendKudosAsync(AddKudosDto kudos)
+        private void ValidateSendKudos(AddKudosDto kudos, decimal sentThisMonth)
         {
             _kudosServiceValidator.ValidateSendingToSameUserAsReceiving(kudos.SendingUser.Id, kudos.ReceivingUser.Id);
 
             _kudosServiceValidator.ValidateUserAvailableKudos(kudos.SendingUser.RemainingKudos, kudos.TotalKudosPointsInLog * kudos.KudosLog.ReceivingUserIds.Count());
 
-            await ValidateAvailableKudosThisMonthAsync(kudos, kudos.TotalKudosPointsInLog);
+            var availableToSendPerMonth = _settings.KudosAvailableToSendPerMonth ?? BusinessLayerConstants.DefaultKudosAvailableToSendPerMonth;
+            _kudosServiceValidator.ValidateUserAvailableKudosToSendPerMonth(
+                kudos.TotalKudosPointsInLog,
+                availableToSendPerMonth - sentThisMonth - kudos.TotalPointsSent);
         }
 
-        private async Task InsertSendKudosLogAsync(AddKudosDto kudos)
+        private static AddKudosDto GenerateLogForKudosMinusOperation(AddKudosDto kudos, KudosType minusKudosType)
         {
-            InsertKudosLog(kudos, KudosStatus.Approved);
-
-            var minusKudos = await GenerateLogForKudosMinusOperationAsync(kudos);
-
-            InsertKudosLog(minusKudos, KudosStatus.Approved);
-        }
-
-        private async Task<AddKudosDto> GenerateLogForKudosMinusOperationAsync(AddKudosDto kudos)
-        {
-            var minusKudosType = await _kudosTypesDbSet.AsNoTracking().FirstAsync(n => n.Type == KudosTypeEnum.Minus);
-
             var kudosLogForMinusKudos = new AddKudosLogDto
             {
                 PointsTypeId = minusKudosType.Id,
@@ -1108,25 +1138,20 @@ namespace Shrooms.Domain.Services.Kudos
             InsertKudosLog(kudos, KudosStatus.Pending);
         }
 
-        private async Task ValidateAvailableKudosThisMonthAsync(AddKudosDto kudos, decimal totalKudosPointsInLog)
+        private async Task<decimal> GetPointsSentThisMonthAsync(UserAndOrganizationDto userOrg)
         {
             var timestamp = DateTime.UtcNow;
             var monthStart = new DateTime(timestamp.Year, timestamp.Month, 1, 0, 0, 0, DateTimeKind.Utc);
             var nextMonthStart = monthStart.AddMonths(1);
 
             // Range form for the same reason as GetMonthlyKudosStatisticsAsync.
-            var currentMonthSum = await _kudosLogsDbSet
-                .Where(l => l.CreatedBy == kudos.SendingUser.Id &&
+            return await _kudosLogsDbSet
+                .Where(l => l.CreatedBy == userOrg.UserId &&
                             l.Created >= monthStart &&
                             l.Created < nextMonthStart &&
                             l.KudosSystemType == KudosTypeEnum.Send &&
-                            l.OrganizationId == kudos.KudosLog.OrganizationId)
+                            l.OrganizationId == userOrg.OrganizationId)
                 .SumAsync(p => (decimal?)p.Points) ?? 0m;
-
-            currentMonthSum += kudos.TotalPointsSent;
-
-            var availableToSendPerMonth = _settings.KudosAvailableToSendPerMonth ?? BusinessLayerConstants.DefaultKudosAvailableToSendPerMonth;
-            _kudosServiceValidator.ValidateUserAvailableKudosToSendPerMonth(totalKudosPointsInLog, availableToSendPerMonth - currentMonthSum);
         }
 
         // The flag is read from the service request, never from the caller, so a log can only
@@ -1275,5 +1300,16 @@ namespace Shrooms.Domain.Services.Kudos
         }
 
         private sealed record StatEmployee(string Name, string PictureId);
+
+        private sealed class ProfileKudosSums
+        {
+            public string EmployeeId { get; set; }
+
+            public decimal Received { get; set; }
+
+            public decimal Spent { get; set; }
+
+            public decimal Refunded { get; set; }
+        }
     }
 }

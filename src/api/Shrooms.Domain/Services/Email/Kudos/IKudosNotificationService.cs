@@ -7,7 +7,7 @@ namespace Shrooms.Domain.Services.Email.Kudos
     public interface IKudosNotificationService
     {
         Task NotifyRejectedKudosLogSenderAsync(KudosLog kudosLog);
-        Task NotifyAboutKudosSentAsync(AddKudosDto kudosDto);
+        Task NotifyAboutKudosSentAsync(KudosSentNotificationDto notification);
         Task NotifyApprovedKudosRecipientAsync(KudosLog kudosLog);
         Task NotifyApprovedKudosDecreaseRecipientAsync(KudosLog kudosLog);
     }
