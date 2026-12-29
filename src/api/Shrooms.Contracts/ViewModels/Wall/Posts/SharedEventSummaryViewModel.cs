@@ -31,6 +31,8 @@ namespace Shrooms.Contracts.ViewModels.Wall.Posts
         public IEnumerable<SharedEventAttendeeViewModel> Attendees { get; set; }
 
         public bool NeedsSignUpSteps { get; set; }
+
+        public bool IsCancelled { get; set; }
     }
 
     public class SharedEventAttendeeViewModel

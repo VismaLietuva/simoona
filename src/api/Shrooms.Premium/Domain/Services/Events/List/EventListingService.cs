@@ -148,6 +148,7 @@ namespace Shrooms.Premium.Domain.Services.Events.List
                 .Where(e => e.OrganizationId == userOrg.OrganizationId &&
                             foodTypeIds.Contains(e.EventTypeId) &&
                             e.EndDate > now &&
+                            e.CancelledAt == null &&
                             e.StartDate < horizon &&
                             e.EventParticipants.Any(p => p.ApplicationUserId == userOrg.UserId &&
                                                          p.AttendStatus == (int)AttendingStatus.Attending))
@@ -330,6 +331,7 @@ namespace Shrooms.Premium.Domain.Services.Events.List
                                                                         (participant.AttendStatus == (int)AttendingStatus.Attending ||
                                                                          participant.AttendStatus == (int)AttendingStatus.AttendingVirtually)) &&
                                                 e.EndDate < DateTime.UtcNow &&
+                                                e.CancelledAt == null &&
                                                 e.OrganizationId == userOrg.OrganizationId &&
                                                 (eventTypesLength == 0 || reportArgsDto.EventTypeIds.Contains(e.EventType.Id)))
                                     .OrderByDescending(e => e.EndDate)
@@ -350,6 +352,7 @@ namespace Shrooms.Premium.Domain.Services.Events.List
                                                                         (participant.AttendStatus == (int)AttendingStatus.Attending ||
                                                                          participant.AttendStatus == (int)AttendingStatus.AttendingVirtually)) &&
                                                 e.EndDate < DateTime.UtcNow &&
+                                                e.CancelledAt == null &&
                                                 e.OrganizationId == userOrg.OrganizationId &&
                                                 (eventTypesLength == 0 || reportArgsDto.EventTypeIds.Contains(e.EventType.Id)))
             };
@@ -366,6 +369,7 @@ namespace Shrooms.Premium.Domain.Services.Events.List
         {
             return e => e.EventParticipants.Any(participant => participant.ApplicationUserId == visitedArgsDto.UserId) &&
                             e.EndDate < DateTime.UtcNow &&
+                            e.CancelledAt == null &&
                             e.OrganizationId == userOrg.OrganizationId &&
                             (eventTypesLength == 0 || visitedArgsDto.EventTypeIds.Contains(e.EventType.Id));
         }
@@ -425,7 +429,8 @@ namespace Shrooms.Premium.Domain.Services.Events.List
                 ParticipatingStatus = e.EventParticipants.FirstOrDefault(p => p.ApplicationUserId == userId) != null
                     ? (AttendingStatus)e.EventParticipants.FirstOrDefault(p => p.ApplicationUserId == userId).AttendStatus
                     : AttendingStatus.Idle,
-                MaxChoices = e.MaxChoices
+                MaxChoices = e.MaxChoices,
+                IsCancelled = e.CancelledAt != null
             };
         }
 

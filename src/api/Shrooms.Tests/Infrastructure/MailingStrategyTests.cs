@@ -164,6 +164,47 @@ namespace Shrooms.Tests.Infrastructure
             Assert.That(_recipients, Is.EqualTo(actualSent.Select(x => x.To.Single().Address)));
         }
 
+        [Test]
+        public async Task SendEmailAsync_SendingFails_IsOnlyLoggedByDefault()
+        {
+            var service = ServiceWhoseServerFailsWith(new SmtpException("Server is down"));
+
+            await Assert.DoesNotThrowAsync(async () => await service.SendEmailAsync(_emailDto));
+        }
+
+        [Test]
+        public async Task SendEmailAsync_SendingFailsAndTheCallerRetries_Throws()
+        {
+            var service = ServiceWhoseServerFailsWith(new SmtpException("Server is down"));
+
+            var ex = await Assert.ThrowsAsync<SmtpException>(async () => await service.SendEmailAsync(_emailDto with { ThrowOnSendFailure = true }));
+
+            Assert.That(ex.Message, Is.EqualTo("Server is down"));
+        }
+
+        [Test]
+        public async Task SendEmailAsync_OneReceiverTurnedDown_IsNotThrownSoTheOthersAreNotEmailedAgain()
+        {
+            var one = ServiceWhoseServerFailsWith(new SmtpFailedRecipientException(SmtpStatusCode.MailboxUnavailable, _recipients[0]));
+            var several = ServiceWhoseServerFailsWith(new SmtpFailedRecipientsException("Two failed", new[]
+            {
+                new SmtpFailedRecipientException(SmtpStatusCode.MailboxUnavailable, _recipients[0]),
+                new SmtpFailedRecipientException(SmtpStatusCode.MailboxUnavailable, _recipients[1])
+            }));
+
+            await Assert.DoesNotThrowAsync(async () => await one.SendEmailAsync(_emailDto with { ThrowOnSendFailure = true }));
+            await Assert.DoesNotThrowAsync(async () => await several.SendEmailAsync(_emailDto with { ThrowOnSendFailure = true }));
+        }
+
+        private MailingService ServiceWhoseServerFailsWith(SmtpException exception)
+        {
+            var server = Substitute.For<IMailSendingService>();
+            server.IsMailSenderConfigured().Returns(true);
+            server.SendAsync(Arg.Any<IEnumerable<MailMessage>>()).Returns(Task.FromException(exception));
+
+            return new MailingService(server, _settings, new TelemetryClient(new TelemetryConfiguration()));
+        }
+
         private void TrackActualSent(List<MailMessage> actualSent)
         {
             _smtpService

@@ -1219,6 +1219,13 @@ namespace Shrooms.DataLayer.EFCoreMigrations
                     b.Property<bool>("AllowNotGoing")
                         .HasColumnType("bit");
 
+                    b.Property<string>("CancellationReason")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<DateTime?>("CancelledAt")
+                        .HasColumnType("datetime2");
+
                     b.Property<DateTime>("Created")
                         .HasColumnType("datetime2");
 
@@ -4745,6 +4752,9 @@ namespace Shrooms.DataLayer.EFCoreMigrations
 
                     b.Property<bool>("IsTutorialComplete")
                         .HasColumnType("bit");
+
+                    b.Property<DateTime?>("KudosCelebratedAt")
+                        .HasColumnType("datetime2");
 
                     b.Property<DateTime>("Modified")
                         .HasColumnType("datetime2");

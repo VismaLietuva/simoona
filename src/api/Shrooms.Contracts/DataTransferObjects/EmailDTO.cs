@@ -29,6 +29,13 @@ namespace Shrooms.Contracts.DataTransferObjects
         /// </summary>
         public bool KeepReceiversInTo { get; init; }
 
+        /// <summary>
+        /// Lets a failure to send reach the caller instead of only being logged. For background
+        /// jobs that are retried. Receivers the mail server turned down are still only logged:
+        /// the others have the message by then, and a retry would send it to them again.
+        /// </summary>
+        public bool ThrowOnSendFailure { get; init; }
+
         public EmailDto(string senderFullName, string senderEmail, IEnumerable<string> receivers, string subject, string body)
         {
             Body = body;

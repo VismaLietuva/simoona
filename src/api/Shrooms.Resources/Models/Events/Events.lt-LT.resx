@@ -159,4 +159,7 @@
   <data name="NewEventEmailSubject" xml:space="preserve">
     <value>Sukurtas naujas renginys: {0}</value>
   </data>
+  <data name="EventCancelledEmailSubject" xml:space="preserve">
+    <value>Renginys atšauktas: {0}</value>
+  </data>
 </root>
