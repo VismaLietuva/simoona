@@ -32,6 +32,7 @@ namespace Shrooms.Premium.DataTransferObjects.Models.Events
         public List<ResolvedEventQuestionDto> Questions { get; set; } = new List<ResolvedEventQuestionDto>();
 
         public DateTime RegistrationDeadline { get; set; }
+        public DateTime? CancelledAt { get; set; }
         public DateTime StartDate { get; set; }
         public List<EventParticipantAttendDto> Participants { get; set; }
         public string ResponsibleUserId { get; set; }

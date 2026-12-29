@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Threading;
 using System.Threading.Tasks;
 using Microsoft.EntityFrameworkCore;
 using NSubstitute;
@@ -248,6 +249,34 @@ namespace Shrooms.Premium.Tests.DomainService
                 Assert.That(forOutsider, Is.Empty);
                 Assert.That(forCreator.Single().IsPending, Is.True);
             });
+        }
+
+        // The sidebar badge of a groups administrator.
+        [Test]
+        public async Task Should_Count_The_Pending_Groups_Of_The_Organization()
+        {
+            _groupsDbSet.SetDbSetDataForAsync(new List<GroupEntity>
+            {
+                new GroupEntity { Id = 8, OrganizationId = 1, Name = "Pending force", Status = GroupStatus.Pending },
+                new GroupEntity { Id = 9, OrganizationId = 1, Name = "Another pending force", Status = GroupStatus.Pending },
+                new GroupEntity { Id = 10, OrganizationId = 1, Name = "Approved force", Status = GroupStatus.Approved },
+                new GroupEntity { Id = 11, OrganizationId = 2, Name = "Someone else's force", Status = GroupStatus.Pending }
+            });
+
+            var count = await _service.GetPendingCountAsync(
+                new UserAndOrganizationDto { OrganizationId = 1, UserId = "admin" });
+
+            Assert.That(count, Is.EqualTo(2));
+        }
+
+        [Test]
+        public async Task Should_Stop_Counting_Pending_Groups_When_The_Request_Is_Aborted()
+        {
+            await Assert.ThrowsAsync(
+                Is.InstanceOf<OperationCanceledException>(),
+                async () => await _service.GetPendingCountAsync(
+                    new UserAndOrganizationDto { OrganizationId = 1, UserId = "admin" },
+                    new CancellationToken(true)));
         }
 
         [Test]

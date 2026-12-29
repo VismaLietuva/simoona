@@ -9,9 +9,14 @@ using NUnit.Framework;
 using Shrooms.Contracts.Constants;
 using Shrooms.Contracts.DataTransferObjects;
 using Shrooms.Contracts.DataTransferObjects.Models.VideoLibrary;
+using Shrooms.Contracts.DataTransferObjects.Wall.Posts;
 using Shrooms.Contracts.Exceptions;
+using Shrooms.Contracts.Infrastructure;
+using Shrooms.Contracts.ViewModels.Wall.Posts;
 using Shrooms.Domain.Exceptions.Exceptions;
 using Shrooms.Domain.Services.VideoLibrary;
+using Shrooms.Domain.Services.Wall.Posts;
+using Shrooms.Presentation.Api.BackgroundWorkers;
 using Shrooms.Presentation.Api.Controllers;
 using Shrooms.Presentation.Api.Filters;
 using Shrooms.Contracts.ViewModels;
@@ -28,13 +33,17 @@ namespace Shrooms.Tests.Controllers.WebApi
     {
         private VideoLibraryController _videoLibraryController;
         private IVideoLibraryService _videoLibraryService;
+        private IPostService _postService;
+        private IAsyncRunner _asyncRunner;
 
         [SetUp]
         public void TestInitializer()
         {
             _videoLibraryService = Substitute.For<IVideoLibraryService>();
+            _postService = Substitute.For<IPostService>();
+            _asyncRunner = Substitute.For<IAsyncRunner>();
 
-            _videoLibraryController = new VideoLibraryController(ModelMapper.Create(), _videoLibraryService);
+            _videoLibraryController = new VideoLibraryController(ModelMapper.Create(), _videoLibraryService, _postService, _asyncRunner);
             _videoLibraryController.SetUpControllerForTesting();
         }
 
@@ -419,6 +428,77 @@ namespace Shrooms.Tests.Controllers.WebApi
             var result = await _videoLibraryController.Delete(1);
 
             Assert.That(((StatusCodeResult)result).StatusCode, Is.EqualTo(403));
+        }
+
+        [Test]
+        public async Task Share_Should_Post_The_Video_To_The_Wall()
+        {
+            _postService.CreateNewPostAsync(Arg.Any<NewPostDto>())
+                .Returns(new NewlyCreatedPostDto { Id = 42, WallId = 3, MessageBody = "Watch this", SharedVideoId = 7 });
+
+            var result = await _videoLibraryController.Share(new ShareVideoViewModel { Id = 7, WallId = 3, MessageBody = "Watch this" });
+
+            Assert.That(result, Is.InstanceOf<OkObjectResult>());
+            var post = (WallPostViewModel)((OkObjectResult)result).Value;
+            Assert.That(post.Id, Is.EqualTo(42));
+            Assert.That(post.SharedVideoId, Is.EqualTo(7));
+
+            await _videoLibraryService.Received(1).CheckIfVideoExistsAsync(7, 1);
+            await _postService.Received(1).CreateNewPostAsync(Arg.Is<NewPostDto>(dto =>
+                dto.SharedVideoId == 7 &&
+                dto.SharedEventId == null &&
+                dto.WallId == 3 &&
+                dto.MessageBody == "Watch this" &&
+                dto.UserId == "1" &&
+                dto.OrganizationId == 1 &&
+                dto.MentionedUserIds != null));
+        }
+
+        [Test]
+        public async Task Share_Should_Notify_Wall_Followers_Like_Any_New_Post()
+        {
+            _postService.CreateNewPostAsync(Arg.Any<NewPostDto>()).Returns(new NewlyCreatedPostDto { Id = 42 });
+
+            await _videoLibraryController.Share(new ShareVideoViewModel { Id = 7, WallId = 3, MessageBody = "Watch this" });
+
+            _asyncRunner.Received(1).Run(Arg.Any<Func<PostNotifier, Task>>(), Arg.Any<string>());
+        }
+
+        [Test]
+        public async Task Share_Should_Not_Post_A_Video_That_Does_Not_Exist()
+        {
+            _videoLibraryService.CheckIfVideoExistsAsync(Arg.Any<int>(), Arg.Any<int>())
+                .Returns<Task>(_ => throw new ValidationException(ErrorCodes.ContentDoesNotExist, "Video not found"));
+
+            var result = await _videoLibraryController.Share(new ShareVideoViewModel { Id = 7, WallId = 3, MessageBody = "Watch this" });
+
+            AssertBadRequestWithErrorCode(result, ErrorCodes.ContentDoesNotExist);
+            await _postService.DidNotReceive().CreateNewPostAsync(Arg.Any<NewPostDto>());
+            _asyncRunner.DidNotReceive().Run(Arg.Any<Func<PostNotifier, Task>>(), Arg.Any<string>());
+        }
+
+        [Test]
+        public async Task Share_Should_Return_Bad_Request_Without_A_Message()
+        {
+            var viewModel = new ShareVideoViewModel { Id = 7, WallId = 3, MessageBody = "" };
+            _videoLibraryController.Validate(viewModel);
+
+            var result = await _videoLibraryController.Share(viewModel);
+
+            Assert.That(result, Is.InstanceOf<BadRequestObjectResult>());
+            await _postService.DidNotReceive().CreateNewPostAsync(Arg.Any<NewPostDto>());
+        }
+
+        // Sharing writes a wall post, so it needs Post as well as access to the library.
+        [Test]
+        public void Share_Should_Need_Post_And_Video_Library_Permissions()
+        {
+            var share = typeof(VideoLibraryController).GetMethod(nameof(VideoLibraryController.Share));
+            var attribute = share.GetCustomAttribute<PermissionAuthorizeAttribute>();
+
+            Assert.That(attribute, Is.Not.Null);
+            Assert.That(attribute.Permission, Is.EqualTo(BasicPermissions.Post));
+            Assert.That(attribute.AnyOf, Is.EquivalentTo(new[] { BasicPermissions.VideoLibrary, AdministrationPermissions.VideoLibrary }));
         }
 
         private static List<VideoLibraryMaterialViewModel> ElevenMaterials()

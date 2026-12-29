@@ -70,14 +70,16 @@ namespace Shrooms.Domain.Services.Email
             await SendEmailToReceiversInternalAsync(new List<string> { email }, subject, template, templateCacheKey, attachments);
         }
 
+        /// <param name="throwOnSendFailure">See <see cref="EmailDto.ThrowOnSendFailure"/>.</param>
         protected virtual async Task SendMultipleEmailsAsync<TEmailTemplate>(
             IEnumerable<string> emails,
             string subject,
             TEmailTemplate template,
-            string templateCacheKey)
+            string templateCacheKey,
+            bool throwOnSendFailure = false)
             where TEmailTemplate : BaseEmailTemplateViewModel
         {
-            await SendEmailToReceiversInternalAsync(emails, subject, template, templateCacheKey);
+            await SendEmailToReceiversInternalAsync(emails, subject, template, templateCacheKey, throwOnSendFailure: throwOnSendFailure);
         }
 
         protected virtual async Task SendMultipleEmailsAsync<TEmailTemplate>(
@@ -107,6 +109,47 @@ namespace Shrooms.Domain.Services.Email
             await _mailingService.SendEmailsAsync(emailTimeZoneGroup.CreateEmails(receiverTimeZoneGroup, subject));
         }
 
+        /// <summary>
+        /// Sends every receiver an email with content of their own, checking the receivers' permission once.
+        /// A failed email does not stop the others; the failures are thrown together at the end.
+        /// </summary>
+        protected virtual async Task SendPersonalEmailsAsync<TEmailTemplate>(
+            IEnumerable<(string Email, TEmailTemplate Template)> emails,
+            string subject,
+            string templateCacheKey)
+            where TEmailTemplate : BaseEmailTemplateViewModel
+        {
+            var emailList = emails.ToList();
+
+            if (_receiverPermission != null && emailList.Any())
+            {
+                var permittedEmails = (await _permissionService.FilterEmailsByPermissionAsync(emailList.Select(e => e.Email), _receiverPermission))
+                    .ToHashSet(StringComparer.OrdinalIgnoreCase);
+
+                emailList = emailList.Where(e => e.Email != null && permittedEmails.Contains(e.Email)).ToList();
+            }
+
+            var failures = new List<Exception>();
+
+            foreach (var (email, template) in emailList)
+            {
+                try
+                {
+                    var body = await _mailTemplate.GenerateAsync(template, templateCacheKey);
+                    await _mailingService.SendEmailAsync(new EmailDto(new List<string> { email }, subject, body));
+                }
+                catch (Exception ex)
+                {
+                    failures.Add(ex);
+                }
+            }
+
+            if (failures.Any())
+            {
+                throw new AggregateException(failures);
+            }
+        }
+
         protected virtual string CreateSubject(string format, params string[] values)
         {
             return string.Format(format, values);
@@ -132,7 +175,8 @@ namespace Shrooms.Domain.Services.Email
             string subject,
             TEmailTemplate template,
             string templateCacheKey,
-            IEnumerable<Attachment> attachments = null)
+            IEnumerable<Attachment> attachments = null,
+            bool throwOnSendFailure = false)
             where TEmailTemplate : BaseEmailTemplateViewModel
         {
             var receivers = _receiverPermission == null
@@ -145,7 +189,7 @@ namespace Shrooms.Domain.Services.Email
             }
 
             var body = await _mailTemplate.GenerateAsync(template, templateCacheKey);
-            var emailDto = new EmailDto(receivers, subject, body);
+            var emailDto = new EmailDto(receivers, subject, body) { ThrowOnSendFailure = throwOnSendFailure };
             foreach (var attachment in attachments ?? Enumerable.Empty<Attachment>())
             {
                 emailDto.Attachments.Add(attachment);
