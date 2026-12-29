@@ -26,7 +26,6 @@ using Shrooms.Premium.Domain.DomainExceptions.Event;
 using Shrooms.Premium.Domain.DomainServiceValidators.Events;
 using Shrooms.Premium.Domain.Services.Email.Event;
 using Shrooms.Premium.Domain.Services.Events;
-using Shrooms.Premium.Domain.Services.Events.Calendar.Sync;
 using Shrooms.Premium.Domain.Services.Events.Participation;
 using Shrooms.Premium.Domain.Services.Events.Utilities;
 using Shrooms.Premium.Domain.Services.OfficeMap;
@@ -359,7 +358,6 @@ namespace Shrooms.Premium.Tests.DomainService.EventServices
                 Substitute.For<IWallService>(),
                 Substitute.For<IAsyncRunner>(),
                 answers,
-                Substitute.For<IEventCalendarSyncScheduler>(),
                 new EventCancellationLock(uow));
 
             await service.JoinAsync(new EventJoinDto
@@ -439,7 +437,6 @@ namespace Shrooms.Premium.Tests.DomainService.EventServices
                 Substitute.For<IOfficeMapService>(),
                 clock,
                 Substitute.For<IEventQuestionWriter>(),
-                Substitute.For<IEventCalendarSyncScheduler>(),
                 jobScheduler,
                 writer,
                 new EventCancellationLock(uow));

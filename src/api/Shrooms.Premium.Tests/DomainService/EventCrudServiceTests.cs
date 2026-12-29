@@ -23,7 +23,6 @@ using Shrooms.Premium.DataTransferObjects.Models.Events.Reminders;
 using Shrooms.Premium.Domain.DomainExceptions.Event;
 using Shrooms.Premium.Domain.DomainServiceValidators.Events;
 using Shrooms.Premium.Domain.Services.Events;
-using Shrooms.Premium.Domain.Services.Events.Calendar.Sync;
 using Shrooms.Premium.Domain.Services.Events.Participation;
 using Shrooms.Premium.Domain.Services.Events.Utilities;
 using Shrooms.Premium.Domain.Services.OfficeMap;
@@ -83,7 +82,6 @@ namespace Shrooms.Premium.Tests.DomainService
                 officeMapService,
                 _systemClock,
                 eventQuestionWriter,
-                Substitute.For<IEventCalendarSyncScheduler>(),
                 Substitute.For<IJobScheduler>(),
                 Substitute.For<IEventCancellationWriter>(),
                 new UnlockedEventCancellation());

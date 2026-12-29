@@ -21,7 +21,6 @@ using Shrooms.Premium.DataTransferObjects.Models.Events;
 using Shrooms.Premium.Domain.DomainExceptions.Event;
 using Shrooms.Premium.Domain.DomainServiceValidators.Events;
 using Shrooms.Premium.Domain.Services.Events;
-using Shrooms.Premium.Domain.Services.Events.Calendar.Sync;
 using Shrooms.Premium.Domain.Services.Events.Participation;
 using Shrooms.Premium.Domain.Services.Events.Utilities;
 using Shrooms.Premium.Domain.Services.OfficeMap;
@@ -46,7 +45,6 @@ namespace Shrooms.Premium.Tests.DomainService.EventServices
 
         private IUnitOfWork2 _uow;
         private IPermissionService _permissionService;
-        private IEventCalendarSyncScheduler _calendarSync;
         private IJobScheduler _jobScheduler;
         private IEventCancelledEmailJob _emailJob;
         private IEventCancellationWriter _cancellationWriter;
@@ -72,8 +70,6 @@ namespace Shrooms.Premium.Tests.DomainService.EventServices
             _permissionService
                 .UserHasPermissionAsync(Arg.Is<UserAndOrganizationDto>(u => u.UserId == AdminId), AdministrationPermissions.Event)
                 .Returns(true);
-
-            _calendarSync = Substitute.For<IEventCalendarSyncScheduler>();
 
             // Runs the queued job at once, so a test can assert on what would be emailed.
             _uow.ConnectionName.Returns("visma");
@@ -124,7 +120,6 @@ namespace Shrooms.Premium.Tests.DomainService.EventServices
                 Substitute.For<IOfficeMapService>(),
                 clock,
                 Substitute.For<IEventQuestionWriter>(),
-                _calendarSync,
                 _jobScheduler,
                 _cancellationWriter,
                 _cancellationLock);
@@ -138,7 +133,6 @@ namespace Shrooms.Premium.Tests.DomainService.EventServices
                 Substitute.For<IWallService>(),
                 Substitute.For<IAsyncRunner>(),
                 new EventAnswerValidator(),
-                _calendarSync,
                 _cancellationLock);
         }
 
@@ -182,16 +176,6 @@ namespace Shrooms.Premium.Tests.DomainService.EventServices
         }
 
         [Test]
-        public async Task CancelAsync_QueuesCalendarSync()
-        {
-            var @event = ArrangeEvent();
-
-            await _eventService.CancelAsync(@event.Id, null, User(HostId));
-
-            await _calendarSync.Received(1).RequestSyncAsync(@event.Id, OrganizationId);
-        }
-
-        [Test]
         public async Task CancelAsync_EmailsEveryoneWhoMightStillComeButNotTheCanceller()
         {
             var @event = ArrangeEvent(
@@ -216,18 +200,6 @@ namespace Shrooms.Premium.Tests.DomainService.EventServices
         }
 
         [Test]
-        public async Task CancelAsync_CalendarSyncFails_HasQueuedTheEmailAlready()
-        {
-            var @event = ArrangeEvent(Participant("going", AttendingStatus.Attending));
-            _calendarSync.RequestSyncAsync(@event.Id, OrganizationId).Returns(Task.FromException<bool>(new InvalidOperationException("No settings")));
-
-            await Assert.ThrowsAsync<InvalidOperationException>(
-                async () => await _eventService.CancelAsync(@event.Id, null, User(HostId)));
-
-            await _emailJob.ReceivedWithAnyArgs(1).SendAsync(default, default);
-        }
-
-        [Test]
         public async Task CancelAsync_EmailCannotBeQueued_LeavesTheEventToBeCancelledAgain()
         {
             var @event = ArrangeEvent(Participant("going", AttendingStatus.Attending));
@@ -246,7 +218,6 @@ namespace Shrooms.Premium.Tests.DomainService.EventServices
                 async () => await _eventService.CancelAsync(@event.Id, null, User(HostId)));
 
             Assert.That(@event.CancelledAt, Is.Null);
-            await _calendarSync.DidNotReceive().RequestSyncAsync(Arg.Any<Guid>(), Arg.Any<int>());
 
             queueIsDown = false;
             await _eventService.CancelAsync(@event.Id, null, User(HostId));
@@ -310,7 +281,6 @@ namespace Shrooms.Premium.Tests.DomainService.EventServices
                 async () => await _eventService.CancelAsync(@event.Id, "Second reason", User(HostId)));
 
             Assert.That(ex.Message, Is.EqualTo(PremiumErrorCodes.EventIsCancelledCode));
-            await _calendarSync.DidNotReceive().RequestSyncAsync(Arg.Any<Guid>(), Arg.Any<int>());
             AssertNoEmailQueued();
         }
 
@@ -541,7 +511,6 @@ namespace Shrooms.Premium.Tests.DomainService.EventServices
         {
             await _cancellationWriter.DidNotReceiveWithAnyArgs().TryCancelAsync(default, default, default, default, default, default);
             await _uow.DidNotReceive().SaveChangesAsync(Arg.Any<bool>());
-            await _calendarSync.DidNotReceive().RequestSyncAsync(Arg.Any<Guid>(), Arg.Any<int>());
             AssertNoEmailQueued();
         }
 

@@ -22,8 +22,6 @@ using Shrooms.Premium.DataTransferObjects.Models.Events;
 using Shrooms.Premium.Domain.DomainExceptions.Event;
 using Shrooms.Premium.Domain.DomainServiceValidators.Events;
 using Shrooms.Premium.Domain.Services.Email.Event;
-using Shrooms.Premium.Domain.Services.Events.Calendar;
-using Shrooms.Premium.Domain.Services.Events.Calendar.Sync;
 using Shrooms.Premium.Domain.Services.Events.Participation;
 using Shrooms.Tests.Extensions;
 
@@ -48,8 +46,6 @@ namespace Shrooms.Premium.Tests.DomainService.EventServices
         private IAsyncRunner _asyncRunner;
 
         private IEventAnswerValidator _eventAnswerValidator;
-
-        private IEventCalendarSyncScheduler _calendarSync;
 
         [SetUp]
         public void TestInitializer()
@@ -77,7 +73,6 @@ namespace Shrooms.Premium.Tests.DomainService.EventServices
             _wallService = Substitute.For<IWallService>();
             _asyncRunner = Substitute.For<IAsyncRunner>();
             _eventAnswerValidator = new EventAnswerValidator();
-            _calendarSync = Substitute.For<IEventCalendarSyncScheduler>();
 
             _eventParticipationService =
                 new EventParticipationService(
@@ -89,7 +84,6 @@ namespace Shrooms.Premium.Tests.DomainService.EventServices
                     _wallService,
                     _asyncRunner,
                     _eventAnswerValidator,
-                    _calendarSync,
                     new UnlockedEventCancellation());
         }
 
@@ -213,7 +207,6 @@ namespace Shrooms.Premium.Tests.DomainService.EventServices
                 _wallService,
                 _asyncRunner,
                 _eventAnswerValidator,
-                _calendarSync,
                 new UnlockedEventCancellation());
 
             var eventJoinDto = new EventJoinDto
@@ -247,7 +240,6 @@ namespace Shrooms.Premium.Tests.DomainService.EventServices
                 _wallService,
                 _asyncRunner,
                 _eventAnswerValidator,
-                _calendarSync,
                 new UnlockedEventCancellation());
 
             var eventJoinDto = new EventJoinDto
@@ -279,7 +271,6 @@ namespace Shrooms.Premium.Tests.DomainService.EventServices
                 _wallService,
                 _asyncRunner,
                 _eventAnswerValidator,
-                _calendarSync,
                 new UnlockedEventCancellation());
 
             var eventJoinDto = new EventJoinDto
@@ -309,7 +300,6 @@ namespace Shrooms.Premium.Tests.DomainService.EventServices
                 _wallService,
                 _asyncRunner,
                 _eventAnswerValidator,
-                _calendarSync,
                 new UnlockedEventCancellation());
 
             var eventJoinDto = new EventJoinDto
@@ -987,65 +977,6 @@ namespace Shrooms.Premium.Tests.DomainService.EventServices
                 .Do(_ => throw new EventException(PremiumErrorCodes.EventUserNotParticipating));
 
             await Assert.ThrowsAsync<EventException>(async () => await _eventParticipationService.UpdateSelectedOptionsAsync(dto), PremiumErrorCodes.EventUserNotParticipating);
-        }
-
-        [Test]
-        public async Task JoinAsync_OrganizationHasCalendarAccount_QueuesCalendarSyncInsteadOfIcsEmail()
-        {
-            var eventGuid = MockEventWithoutOptions();
-            MockUsers();
-            _systemClockMock.UtcNow.Returns(DateTime.Parse("2016-03-28"));
-            _calendarSync.RequestSyncAsync(eventGuid, 2).Returns(true);
-
-            await _eventParticipationService.JoinAsync(CreateJoinDto(eventGuid));
-
-            await _calendarSync.Received(1).RequestSyncAsync(eventGuid, 2);
-            _asyncRunner.DidNotReceive().Run(Arg.Any<Func<IEventCalendarService, Task>>(), Arg.Any<string>());
-        }
-
-        [Test]
-        public async Task JoinAsync_OrganizationHasNoCalendarAccount_SendsIcsEmail()
-        {
-            var eventGuid = MockEventWithoutOptions();
-            MockUsers();
-            _systemClockMock.UtcNow.Returns(DateTime.Parse("2016-03-28"));
-            _calendarSync.RequestSyncAsync(eventGuid, 2).Returns(false);
-
-            await _eventParticipationService.JoinAsync(CreateJoinDto(eventGuid));
-
-            _asyncRunner.Received(1).Run(Arg.Any<Func<IEventCalendarService, Task>>(), Arg.Any<string>());
-        }
-
-        [Test]
-        public async Task LeaveAsync_QueuesCalendarSync()
-        {
-            var eventId = MockLeaveEvent();
-
-            await _eventParticipationService.LeaveAsync(eventId, new UserAndOrganizationDto { OrganizationId = 2, UserId = "user" }, "leave comment");
-
-            await _calendarSync.Received(1).RequestSyncAsync(eventId, 2);
-        }
-
-        [Test]
-        public async Task ExpelAsync_QueuesCalendarSync()
-        {
-            var eventId = MockRemoveParticipant();
-
-            await _eventParticipationService.ExpelAsync(eventId, new UserAndOrganizationDto { OrganizationId = 2, UserId = "user" }, "user2");
-
-            await _calendarSync.Received(1).RequestSyncAsync(eventId, 2);
-        }
-
-        private static EventJoinDto CreateJoinDto(Guid eventId)
-        {
-            return new EventJoinDto
-            {
-                ChosenOptions = new List<int>(),
-                ParticipantIds = new List<string> { "testUserId" },
-                EventId = eventId,
-                UserId = "testUserId",
-                OrganizationId = 2
-            };
         }
 
         [Test]

@@ -23,7 +23,6 @@ using Shrooms.Premium.DataTransferObjects.Models.Events;
 using Shrooms.Premium.DataTransferObjects.Models.Events.Reminders;
 using Shrooms.Premium.Domain.DomainExceptions.Event;
 using Shrooms.Premium.Domain.DomainServiceValidators.Events;
-using Shrooms.Premium.Domain.Services.Events.Calendar.Sync;
 using Shrooms.Premium.Domain.Services.Events.Participation;
 using Shrooms.Premium.Domain.Services.Events.Utilities;
 using Shrooms.Premium.Domain.Services.OfficeMap;
@@ -43,7 +42,6 @@ namespace Shrooms.Premium.Domain.Services.Events
         private readonly IOfficeMapService _officeMapService;
         private readonly ISystemClock _systemClock;
         private readonly IEventQuestionWriter _eventQuestionWriter;
-        private readonly IEventCalendarSyncScheduler _calendarSync;
         private readonly IJobScheduler _jobScheduler;
         private readonly IEventCancellationWriter _cancellationWriter;
         private readonly IEventCancellationLock _cancellationLock;
@@ -67,7 +65,6 @@ namespace Shrooms.Premium.Domain.Services.Events
             IOfficeMapService officeMapService,
             ISystemClock systemClock,
             IEventQuestionWriter eventQuestionWriter,
-            IEventCalendarSyncScheduler calendarSync,
             IJobScheduler jobScheduler,
             IEventCancellationWriter cancellationWriter,
             IEventCancellationLock cancellationLock)
@@ -91,7 +88,6 @@ namespace Shrooms.Premium.Domain.Services.Events
             _officeMapService = officeMapService;
             _systemClock = systemClock;
             _eventQuestionWriter = eventQuestionWriter;
-            _calendarSync = calendarSync;
             _jobScheduler = jobScheduler;
             _cancellationWriter = cancellationWriter;
             _cancellationLock = cancellationLock;
@@ -148,9 +144,6 @@ namespace Shrooms.Premium.Domain.Services.Events
             {
                 throw new EventException(PremiumErrorCodes.EventIsCancelledCode);
             }
-
-            // The job sees the event cancelled and removes its calendar entry for everyone on it.
-            await _calendarSync.RequestSyncAsync(id, userOrg.OrganizationId);
         }
 
         // A Hangfire job rather than a fire-and-forget task: it survives a restart and is retried
@@ -211,9 +204,6 @@ namespace Shrooms.Premium.Domain.Services.Events
 
             await _uow.SaveChangesAsync(false);
             await _wallService.DeleteWallAsync(@event.WallId, userOrg, WallType.Events);
-
-            // The job finds the event gone and cancels its calendar entry for everyone on it.
-            await _calendarSync.RequestSyncAsync(id, userOrg.OrganizationId);
         }
 
         public async Task<EventEditDetailsDto> GetEventForEditingAsync(Guid id, UserAndOrganizationDto userOrg)
@@ -516,8 +506,6 @@ namespace Shrooms.Premium.Domain.Services.Events
             await _eventQuestionWriter.WriteAsync(eventToUpdate.Id, eventDto.Questions, eventDto.UserId);
 
             await _uow.SaveChangesAsync(false);
-
-            await _calendarSync.RequestSyncAsync(eventToUpdate.Id, eventDto.OrganizationId);
 
             eventToUpdate.Description = _markdownConverter.ConvertToHtml(eventToUpdate.Description);
         }

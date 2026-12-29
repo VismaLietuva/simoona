@@ -4,7 +4,6 @@ using Shrooms.Premium.Domain.DomainServiceValidators.Events;
 using Shrooms.Premium.Domain.Services.Email.Event;
 using Shrooms.Premium.Domain.Services.Events;
 using Shrooms.Premium.Domain.Services.Events.Calendar;
-using Shrooms.Premium.Domain.Services.Events.Calendar.Sync;
 using Shrooms.Premium.Domain.Services.Events.Export;
 using Shrooms.Premium.Domain.Services.Events.List;
 using Shrooms.Premium.Domain.Services.Events.Participation;
@@ -21,10 +20,6 @@ namespace Shrooms.Premium.IoC.Modules
             services.AddScoped<IEventExportService, EventExportService>();
             services.AddScoped<IEventListingService, EventListingService>();
             services.AddScoped<IEventCalendarService, EventCalendarService>();
-            services.AddScoped<IGoogleCalendarSettingsProvider, GoogleCalendarSettingsProvider>();
-            services.AddScoped<IEventCalendarSyncScheduler, EventCalendarSyncScheduler>();
-            services.AddScoped<IEventCalendarSyncService, EventCalendarSyncService>();
-            services.AddSingleton<IGoogleCalendarClientFactory, GoogleCalendarClientFactory>();
             services.AddScoped<IEventUtilitiesService, EventUtilitiesService>();
             services.AddScoped<IEventValidationService, EventValidationService>();
             services.AddScoped<IEventParticipationService, EventParticipationService>();
