@@ -6,6 +6,7 @@
       "result": {
         "MessageBody": "s-MessageBody",
         "SharedEventId": "s-Id",
+        "SharedVideoId": null,
         "WallId": 47,
         "Images": null,
         "MentionedUserIds": [],
@@ -17,6 +18,7 @@
       "result": {
         "MessageBody": "s-MessageBody",
         "SharedEventId": "s-Id",
+        "SharedVideoId": 62,
         "WallId": 47,
         "Images": [
           "s-existing-Images-item"
@@ -34,6 +36,7 @@
       "result": {
         "MessageBody": null,
         "SharedEventId": null,
+        "SharedVideoId": null,
         "WallId": 0,
         "Images": null,
         "MentionedUserIds": [],
@@ -45,6 +48,7 @@
       "result": {
         "MessageBody": null,
         "SharedEventId": null,
+        "SharedVideoId": 62,
         "WallId": 0,
         "Images": [
           "s-existing-Images-item"

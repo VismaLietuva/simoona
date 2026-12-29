@@ -1,0 +1,54 @@
+{
+  "source": "Shrooms.Contracts.DataTransferObjects.Wall.Posts.SharedVideoSummaryDto, Shrooms.Contracts",
+  "destination": "Shrooms.Contracts.ViewModels.Wall.Posts.SharedVideoSummaryViewModel, Shrooms.Contracts",
+  "cases": {
+    "generated": {
+      "result": {
+        "Id": 1,
+        "Title": "s-Title",
+        "Url": "s-Url",
+        "Description": "s-Description",
+        "PictureId": "s-PictureId",
+        "VideoTypeId": 20,
+        "VideoTypeTitle": "s-VideoTypeTitle",
+        "RecordedOn": "0001-01-01"
+      }
+    },
+    "generated onto an existing one": {
+      "result": {
+        "Id": 1,
+        "Title": "s-Title",
+        "Url": "s-Url",
+        "Description": "s-Description",
+        "PictureId": "s-PictureId",
+        "VideoTypeId": 20,
+        "VideoTypeTitle": "s-VideoTypeTitle",
+        "RecordedOn": "0001-01-01"
+      }
+    },
+    "empty": {
+      "result": {
+        "Id": 0,
+        "Title": null,
+        "Url": null,
+        "Description": null,
+        "PictureId": null,
+        "VideoTypeId": null,
+        "VideoTypeTitle": null,
+        "RecordedOn": "0001-01-01"
+      }
+    },
+    "empty onto an existing one": {
+      "result": {
+        "Id": 0,
+        "Title": null,
+        "Url": null,
+        "Description": null,
+        "PictureId": null,
+        "VideoTypeId": null,
+        "VideoTypeTitle": null,
+        "RecordedOn": "0001-01-01"
+      }
+    }
+  }
+}

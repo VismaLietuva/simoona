@@ -1,0 +1,66 @@
+{
+  "source": "Shrooms.Presentation.WebViewModels.Models.VideoLibrary.ShareVideoViewModel, Shrooms.Presentation.WebViewModels",
+  "destination": "Shrooms.Contracts.DataTransferObjects.Wall.Posts.NewPostDto, Shrooms.Contracts",
+  "cases": {
+    "generated": {
+      "result": {
+        "MessageBody": "s-MessageBody",
+        "SharedEventId": null,
+        "SharedVideoId": 1,
+        "WallId": 47,
+        "Images": null,
+        "MentionedUserIds": [],
+        "OrganizationId": 0,
+        "UserId": null
+      }
+    },
+    "generated onto an existing one": {
+      "result": {
+        "MessageBody": "s-MessageBody",
+        "SharedEventId": "s-existing-SharedEventId",
+        "SharedVideoId": 1,
+        "WallId": 47,
+        "Images": [
+          "s-existing-Images-item"
+        ],
+        "MentionedUserIds": [],
+        "OrganizationId": 75,
+        "UserId": "s-existing-UserId"
+      },
+      "navigations": {
+        "Images": "kept with its items",
+        "MentionedUserIds": "replaced"
+      }
+    },
+    "empty": {
+      "result": {
+        "MessageBody": null,
+        "SharedEventId": null,
+        "SharedVideoId": 0,
+        "WallId": 0,
+        "Images": null,
+        "MentionedUserIds": [],
+        "OrganizationId": 0,
+        "UserId": null
+      }
+    },
+    "empty onto an existing one": {
+      "result": {
+        "MessageBody": null,
+        "SharedEventId": "s-existing-SharedEventId",
+        "SharedVideoId": 0,
+        "WallId": 0,
+        "Images": [
+          "s-existing-Images-item"
+        ],
+        "MentionedUserIds": [],
+        "OrganizationId": 75,
+        "UserId": "s-existing-UserId"
+      },
+      "navigations": {
+        "Images": "kept with its items",
+        "MentionedUserIds": "replaced"
+      }
+    }
+  }
+}

@@ -59,6 +59,17 @@
           "Attendees": [],
           "NeedsSignUpSteps": true
         },
+        "SharedVideoId": 25,
+        "SharedVideo": {
+          "Id": 1,
+          "Title": "s-Title",
+          "Url": "s-Url",
+          "Description": "s-Description",
+          "PictureId": "s-PictureId",
+          "VideoTypeId": 20,
+          "VideoTypeTitle": "s-VideoTypeTitle",
+          "RecordedOn": "0001-01-01"
+        },
         "WallId": 47,
         "WallName": "s-WallName",
         "EventId": "0000021d-0000-0000-0000-000000000000",
@@ -129,6 +140,17 @@
           "Attendees": [],
           "NeedsSignUpSteps": true
         },
+        "SharedVideoId": 25,
+        "SharedVideo": {
+          "Id": 1,
+          "Title": "s-Title",
+          "Url": "s-Url",
+          "Description": "s-Description",
+          "PictureId": "s-PictureId",
+          "VideoTypeId": 20,
+          "VideoTypeTitle": "s-VideoTypeTitle",
+          "RecordedOn": "0001-01-01"
+        },
         "WallId": 47,
         "WallName": "s-WallName",
         "EventId": "0000021d-0000-0000-0000-000000000000",
@@ -146,7 +168,8 @@
         "Comments": "replaced",
         "Images": "replaced",
         "Likes": "replaced",
-        "SharedEvent": "kept"
+        "SharedEvent": "kept",
+        "SharedVideo": "kept"
       }
     },
     "empty": {
@@ -162,6 +185,8 @@
         "Images": [],
         "SharedEventId": null,
         "SharedEvent": null,
+        "SharedVideoId": null,
+        "SharedVideo": null,
         "WallId": 0,
         "WallName": null,
         "EventId": null,
@@ -188,6 +213,8 @@
         "Images": [],
         "SharedEventId": null,
         "SharedEvent": null,
+        "SharedVideoId": null,
+        "SharedVideo": null,
         "WallId": 0,
         "WallName": null,
         "EventId": null,
@@ -205,7 +232,8 @@
         "Comments": "replaced",
         "Images": "replaced",
         "Likes": "replaced",
-        "SharedEvent": "cleared"
+        "SharedEvent": "cleared",
+        "SharedVideo": "cleared"
       }
     }
   }
