@@ -67,6 +67,25 @@ namespace Shrooms.Tests.DomainService
         }
 
         [Test]
+        public async Task Should_Return_The_Commented_Post_And_Its_Wall_When_Reacting_To_A_Comment()
+        {
+            var comment = new Comment
+            {
+                Id = 1,
+                PostId = 42,
+                Likes = new LikesCollection(),
+                Post = new Post { Id = 42, WallId = 7, Wall = new Wall { Id = 7, OrganizationId = 2 } }
+            };
+            _commentsDbSet.SetDbSetDataForAsync(new List<Comment> { comment }.AsQueryable());
+
+            var changedPost = await _commentService.ToggleLikeAsync(new AddLikeDto { Id = 1, Type = LikeTypeEnum.Like },
+                new UserAndOrganizationDto { UserId = "user1", OrganizationId = 2 });
+
+            Assert.That(changedPost.PostId, Is.EqualTo(42));
+            Assert.That(changedPost.WallId, Is.EqualTo(7));
+        }
+
+        [Test]
         public async Task Should_Add_Emoji_Reaction_To_Comment()
         {
             var comment = new Comment
