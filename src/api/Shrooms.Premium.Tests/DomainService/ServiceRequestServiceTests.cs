@@ -426,6 +426,21 @@ namespace Shrooms.Premium.Tests.DomainService
         }
 
         [Test]
+        public async Task SetCoachDecisionAsync_SameDecisionTwice_KeepsTheFirstAndNotifiesOnce()
+        {
+            var request = CoacheeRequest();
+            _serviceRequestsDbSet.SetDbSetDataForAsync(new[] { request });
+
+            await _serviceRequestService.SetCoachDecisionAsync(1, ServiceRequestCoachDecision.Approved, Coach());
+            var decidedAt = request.CoachDecisionAt;
+            await _serviceRequestService.SetCoachDecisionAsync(1, ServiceRequestCoachDecision.Approved, Coach());
+
+            ClassicAssert.AreEqual(decidedAt, request.CoachDecisionAt);
+            await _uow.Received(1).SaveChangesAsync(false);
+            _asyncRunner.ReceivedWithAnyArgs(1).Run<IServiceRequestNotificationService>(default, default);
+        }
+
+        [Test]
         public async Task SetCoachDecisionAsync_NoDecisionToTakeBack_SendsNothing()
         {
             _serviceRequestsDbSet.SetDbSetDataForAsync(new[] { CoacheeRequest() });

@@ -310,17 +310,16 @@ namespace Shrooms.Premium.Domain.Services.ServiceRequests
                 throw new ValidationException(PremiumErrorCodes.ServiceRequestIsClosed, "Service request is no longer pending");
             }
 
-            var hadDecision = serviceRequest.CoachDecision != null;
+            if (serviceRequest.CoachDecision == decision)
+            {
+                return;
+            }
+
             serviceRequest.CoachDecision = decision;
             serviceRequest.CoachDecisionById = decision == null ? null : userAndOrganizationDto.UserId;
             serviceRequest.CoachDecisionAt = decision == null ? null : DateTime.UtcNow;
 
             await _uow.SaveChangesAsync(false);
-
-            if (decision == null && !hadDecision)
-            {
-                return;
-            }
 
             var coachId = userAndOrganizationDto.UserId;
             _asyncRunner.Run<IServiceRequestNotificationService>(async notifier => await notifier.NotifyAboutCoachDecisionAsync(requestId, decision, coachId), _uow.ConnectionName);
