@@ -35,20 +35,28 @@ namespace Shrooms.Domain.Services.Kudos
         // Enough to feel like a haul, few enough to read in one screen.
         public const int MaxEntries = 5;
 
+        // A kudos gets its approval time just before it is saved. A read in between
+        // cannot see it, and marking that read as seen would skip it for good. So a
+        // read stops this far short of the present, well over what a save takes, and
+        // leaves anything newer for the next one.
+        public static readonly TimeSpan SaveAllowance = TimeSpan.FromSeconds(10);
+
         private readonly IUnitOfWork2 _uow;
         private readonly DbSet<ApplicationUser> _usersDbSet;
+        private readonly DbSet<UserSettings> _userSettingsDbSet;
         private readonly DbSet<KudosLog> _kudosLogsDbSet;
 
         public KudosCelebrationService(IUnitOfWork2 uow)
         {
             _uow = uow;
             _usersDbSet = uow.GetDbSet<ApplicationUser>();
+            _userSettingsDbSet = uow.GetDbSet<UserSettings>();
             _kudosLogsDbSet = uow.GetDbSet<KudosLog>();
         }
 
         public async Task<KudosCelebrationDto> GetAsync(UserAndOrganizationDto userOrg, CancellationToken cancellationToken = default)
         {
-            var asOf = DateTime.UtcNow;
+            var asOf = DateTime.UtcNow - SaveAllowance;
             var nothing = new KudosCelebrationDto { AsOf = asOf };
 
             var stored = await _usersDbSet
@@ -137,6 +145,24 @@ namespace Shrooms.Domain.Services.Kudos
                 seenAt = now;
             }
 
+            // Forward only, and decided by the database in one statement: a second tab, or
+            // a request that arrives late, cannot bring back kudos that were already shown.
+            var moved = await _userSettingsDbSet
+                .Where(settings =>
+                    settings.UserId == userOrg.UserId &&
+                    settings.User.OrganizationId == userOrg.OrganizationId &&
+                    (settings.KudosCelebratedAt == null || settings.KudosCelebratedAt < seenAt))
+                .ExecuteUpdateAsync(setters => setters
+                    .SetProperty(settings => settings.KudosCelebratedAt, seenAt)
+                    .SetProperty(settings => settings.Modified, now)
+                    .SetProperty(settings => settings.ModifiedBy, userOrg.UserId));
+
+            if (moved > 0)
+            {
+                return;
+            }
+
+            // Already at a later moment, or there is no settings row yet.
             var user = await _usersDbSet
                 .Include(u => u.Settings)
                 .FirstOrDefaultAsync(u => u.Id == userOrg.UserId && u.OrganizationId == userOrg.OrganizationId);
@@ -146,16 +172,12 @@ namespace Shrooms.Domain.Services.Kudos
                 throw new ValidationException(ErrorCodes.UserNotFound, "User not found");
             }
 
-            var settings = user.GetOrCreateSettings();
-
-            // Forward only: a second tab, or a request that arrives late, cannot bring
-            // back kudos that were already shown.
-            if (settings.KudosCelebratedAt >= seenAt)
+            if (user.Settings != null)
             {
                 return;
             }
 
-            settings.KudosCelebratedAt = seenAt;
+            user.GetOrCreateSettings().KudosCelebratedAt = seenAt;
 
             await _uow.SaveUserSettingsAsync(userOrg.UserId);
         }

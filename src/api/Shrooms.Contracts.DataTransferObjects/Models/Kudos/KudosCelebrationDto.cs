@@ -17,8 +17,9 @@ namespace Shrooms.Contracts.DataTransferObjects.Models.Kudos
         public decimal Points { get; set; }
 
         /// <summary>
-        /// UTC time of this read. Nothing approved after it is in <see cref="Entries"/>,
-        /// so it is the value to mark as seen once they have been shown.
+        /// UTC time this read covers, a few seconds before it was made
+        /// (<c>KudosCelebrationService.SaveAllowance</c>). Nothing approved after it is in
+        /// <see cref="Entries"/>, so it is the value to mark as seen once they have been shown.
         /// </summary>
         public DateTime AsOf { get; set; }
 

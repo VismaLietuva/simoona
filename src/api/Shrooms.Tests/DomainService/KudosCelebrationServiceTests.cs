@@ -17,6 +17,10 @@ using Shrooms.Tests.Extensions;
 
 namespace Shrooms.Tests.DomainService
 {
+    /// <summary>
+    /// What is celebrated. Marking it as seen is one UPDATE, which these mocks cannot
+    /// run: see <see cref="KudosCelebrationServiceSqlTests"/>.
+    /// </summary>
     [TestFixture]
     public class KudosCelebrationServiceTests
     {
@@ -117,8 +121,21 @@ namespace Shrooms.Tests.DomainService
             var celebration = await sut.GetAsync(UserOrg());
 
             Assert.That(celebration.Entries, Is.Empty);
-            Assert.That(celebration.AsOf, Is.InRange(before, DateTime.UtcNow));
+            Assert.That(celebration.AsOf, Is.InRange(before - KudosCelebrationService.SaveAllowance, DateTime.UtcNow - KudosCelebrationService.SaveAllowance));
             Assert.That(celebration.AsOf.Kind, Is.EqualTo(DateTimeKind.Utc));
+        }
+
+        [Test]
+        public async Task GetAsync_ApprovedMomentsAgo_IsLeftForTheNextOne()
+        {
+            // Others approved at the same moment may not be saved yet, so AsOf stays before all of them.
+            var kudos = Kudos(approved: DateTime.UtcNow.AddSeconds(-1));
+            var sut = CreateSut(kudos);
+
+            var celebration = await sut.GetAsync(UserOrg());
+
+            Assert.That(celebration.Entries, Is.Empty);
+            Assert.That(celebration.AsOf, Is.LessThan(kudos.Modified));
         }
 
         [TestCase(KudosStatus.Pending)]
@@ -260,102 +277,6 @@ namespace Shrooms.Tests.DomainService
             Assert.That(
                 async () => await sut.GetAsync(UserOrg(), new CancellationToken(true)),
                 Throws.InstanceOf<OperationCanceledException>());
-        }
-
-        [Test]
-        public async Task MarkSeenAsync_WhatWasShown_IsNotReturnedAgain()
-        {
-            var sut = CreateSut(Kudos(approved: _lastSeen.AddHours(1)));
-            var shown = await sut.GetAsync(UserOrg());
-
-            await sut.MarkSeenAsync(shown.AsOf, UserOrg());
-
-            Assert.That(_user.Settings.KudosCelebratedAt, Is.EqualTo(shown.AsOf));
-            Assert.That((await sut.GetAsync(UserOrg())).Entries, Is.Empty);
-            await _uow.Received(1).SaveChangesAsync(UserId);
-        }
-
-        [Test]
-        public async Task MarkSeenAsync_FirstVisit_StartsFromThatMoment()
-        {
-            _user.Settings.KudosCelebratedAt = null;
-            var sut = CreateSut();
-            var first = await sut.GetAsync(UserOrg());
-
-            await sut.MarkSeenAsync(first.AsOf, UserOrg());
-
-            Assert.That(_user.Settings.KudosCelebratedAt, Is.EqualTo(first.AsOf));
-            Assert.That((await sut.GetAsync(UserOrg())).IsFirstVisit, Is.False);
-        }
-
-        [Test]
-        public async Task MarkSeenAsync_UserWithoutSettingsRow_CreatesIt()
-        {
-            _user.Settings = null;
-            var seenAt = DateTime.UtcNow.AddMinutes(-1);
-            var sut = CreateSut();
-
-            await sut.MarkSeenAsync(seenAt, UserOrg());
-
-            Assert.That(_user.Settings.KudosCelebratedAt, Is.EqualTo(seenAt));
-        }
-
-        [Test]
-        public async Task MarkSeenAsync_NotLaterThanStored_KeepsWhatIsStored()
-        {
-            var sut = CreateSut();
-
-            await sut.MarkSeenAsync(_lastSeen.AddHours(-3), UserOrg());
-            await sut.MarkSeenAsync(_lastSeen, UserOrg());
-
-            Assert.That(_user.Settings.KudosCelebratedAt, Is.EqualTo(_lastSeen));
-            await _uow.DidNotReceive().SaveChangesAsync(Arg.Any<string>());
-        }
-
-        [Test]
-        public async Task MarkSeenAsync_InTheFuture_IsHeldToThePresent()
-        {
-            var sut = CreateSut();
-
-            var before = DateTime.UtcNow;
-            await sut.MarkSeenAsync(DateTime.UtcNow.AddYears(5), UserOrg());
-
-            Assert.That(_user.Settings.KudosCelebratedAt, Is.InRange(before, DateTime.UtcNow));
-        }
-
-        [Test]
-        public async Task MarkSeenAsync_TimeWithoutAZone_IsUtc()
-        {
-            var seenAt = DateTime.SpecifyKind(DateTime.UtcNow.AddMinutes(-1), DateTimeKind.Unspecified);
-            var sut = CreateSut();
-
-            await sut.MarkSeenAsync(seenAt, UserOrg());
-
-            Assert.That(_user.Settings.KudosCelebratedAt, Is.EqualTo(seenAt));
-            Assert.That(_user.Settings.KudosCelebratedAt.Value.Kind, Is.EqualTo(DateTimeKind.Utc));
-        }
-
-        [Test]
-        public async Task MarkSeenAsync_LocalTime_IsConvertedToUtc()
-        {
-            var seenAt = DateTime.UtcNow.AddMinutes(-1);
-            var sut = CreateSut();
-
-            await sut.MarkSeenAsync(seenAt.ToLocalTime(), UserOrg());
-
-            Assert.That(_user.Settings.KudosCelebratedAt, Is.EqualTo(seenAt));
-        }
-
-        [Test]
-        public async Task MarkSeenAsync_UserInAnotherOrganization_Throws()
-        {
-            var otherOrg = new UserAndOrganizationDto { UserId = UserId, OrganizationId = OrganizationId + 1 };
-            var sut = CreateSut();
-
-            var ex = await Assert.ThrowsAsync<ValidationException>(async () => await sut.MarkSeenAsync(DateTime.UtcNow, otherOrg));
-
-            Assert.That(ex.ErrorCode, Is.EqualTo(ErrorCodes.UserNotFound));
-            Assert.That(_user.Settings.KudosCelebratedAt, Is.EqualTo(_lastSeen));
         }
 
         // The service takes its DbSets in the constructor, so the logs are mocked first.
