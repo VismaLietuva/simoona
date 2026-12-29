@@ -16,5 +16,8 @@ namespace Shrooms.Domain.Services.VideoLibrary
         Task UpdateVideoAsync(VideoLibraryItemDto video);
 
         Task RemoveVideoAsync(int id, UserAndOrganizationDto userOrg);
+
+        // Throws ContentDoesNotExist when the organization has no such video, or it was removed.
+        Task CheckIfVideoExistsAsync(int id, int organizationId);
     }
 }

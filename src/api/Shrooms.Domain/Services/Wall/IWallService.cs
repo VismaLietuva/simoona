@@ -24,7 +24,7 @@ namespace Shrooms.Domain.Services.Wall
 
         Task<IEnumerable<WallDto>> GetWallsListAsync(UserAndOrganizationDto userOrg, WallsListFilter filter);
 
-        Task<PostDto> GetWallPostAsync(UserAndOrganizationDto userAndOrg, int postId);
+        Task<PostDto> GetWallPostAsync(UserAndOrganizationDto userAndOrg, int postId, CancellationToken cancellationToken = default);
 
         Task DeleteWallAsync(int wallId, UserAndOrganizationDto userOrg, WallType type);
 

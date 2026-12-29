@@ -22,6 +22,7 @@ namespace Shrooms.Presentation.ModelMappings.Profiles
             CreateMap<PostDto, WallPostViewModel>(MemberList.None);
             CreateMap<SharedEventSummaryDto, SharedEventSummaryViewModel>(MemberList.None);
             CreateMap<SharedEventAttendeeDto, SharedEventAttendeeViewModel>(MemberList.None);
+            CreateMap<SharedVideoSummaryDto, SharedVideoSummaryViewModel>(MemberList.None);
         }
 
         private void CreateViewModelToDtoMappings()
