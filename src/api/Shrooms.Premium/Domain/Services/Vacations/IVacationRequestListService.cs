@@ -20,9 +20,9 @@ namespace Shrooms.Premium.Domain.Services.Vacations
 
         Task<IPagedList<VacationRequestDto>> GetAllRequestsAsync(VacationRequestArgsDto args);
 
-        Task<int> GetPendingTeamCountAsync(UserAndOrganizationDto userOrg);
+        Task<int> GetPendingTeamCountAsync(UserAndOrganizationDto userOrg, CancellationToken cancellationToken = default);
 
-        Task<bool> HasDirectReportsAsync(UserAndOrganizationDto userOrg);
+        Task<bool> HasDirectReportsAsync(UserAndOrganizationDto userOrg, CancellationToken cancellationToken = default);
 
         Task<IEnumerable<UserAutoCompleteDto>> GetTeamMembersForAutocompleteAsync(string search, UserAndOrganizationDto userOrg, CancellationToken cancellationToken = default);
     }

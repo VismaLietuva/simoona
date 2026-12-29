@@ -8,7 +8,6 @@ using Shrooms.DataLayer.EntityModels.Models;
 using System;
 using System.Collections.Generic;
 using System.IdentityModel.Tokens.Jwt;
-using System.Linq;
 using System.Security.Claims;
 using System.Text;
 using System.Threading.Tasks;
@@ -37,30 +36,17 @@ namespace Shrooms.Domain.Services.Jwt
                 ?? throw new InvalidOperationException("JwtSecret is not configured.");
             var hours = int.TryParse(_configuration["AccessTokenLifeTimeInHours"], out var h) ? h : 24;
 
-            var roles = await _userManager.GetRolesAsync(user);
-
-            var orgShortName = await _uow.GetDbSet<Organization>()
-                .Where(o => o.Id == user.OrganizationId)
-                .Select(o => o.ShortName)
-                .FirstOrDefaultAsync() ?? user.OrganizationId.ToString();
-
-            var claims = new List<Claim>
-            {
-                new Claim(ClaimTypes.NameIdentifier, user.Id),
-                new Claim(ClaimTypes.Name, user.UserName),
-                new Claim(ClaimTypes.GivenName, $"{user.FirstName} {user.LastName}".Trim()),
-                new Claim(WebApiConstants.ClaimOrganizationId, user.OrganizationId.ToString()),
-                new Claim(WebApiConstants.ClaimOrganizationName, orgShortName),
-            };
-
-            foreach (var role in roles)
-            {
-                claims.Add(new Claim(ClaimTypes.Role, role));
-            }
+            var claims = await new UserClaimsFactory(_userManager, _uow).CreateAsync(user);
 
             if (extraClaims != null)
             {
                 claims.AddRange(extraClaims);
+            }
+
+            // Only a real sign-in gets the current stamp; impersonation hands on the one it was started with.
+            if (!claims.Exists(claim => claim.Type == WebApiConstants.ClaimSessionStamp))
+            {
+                claims.Add(new Claim(WebApiConstants.ClaimSessionStamp, SessionStamp.Of(user.SecurityStamp)));
             }
 
             var key = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(jwtKey));
@@ -80,6 +66,13 @@ namespace Shrooms.Domain.Services.Jwt
             return new JwtTokenResult(
                 new JwtSecurityTokenHandler().WriteToken(token),
                 (int)TimeSpan.FromHours(hours).TotalSeconds);
+        }
+
+        public Task RecordSignInAsync(string userId)
+        {
+            return _uow.GetDbSet<ApplicationUser>()
+                .Where(user => user.Id == userId)
+                .ExecuteUpdateAsync(update => update.SetProperty(user => user.LastSignIn, DateTime.UtcNow));
         }
     }
 }

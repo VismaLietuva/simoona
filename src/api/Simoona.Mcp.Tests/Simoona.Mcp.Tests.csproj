@@ -1,0 +1,25 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <Import Project="..\Targets\shared.targets" />
+
+  <PropertyGroup>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <IsPackable>false</IsPackable>
+    <StyleCopTreatErrorsAsWarnings>False</StyleCopTreatErrorsAsWarnings>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.NET.Test.Sdk" />
+    <PackageReference Include="NUnit" />
+    <PackageReference Include="NUnit3TestAdapter">
+      <PrivateAssets>all</PrivateAssets>
+    </PackageReference>
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Simoona.Mcp\Simoona.Mcp.csproj" />
+    <ProjectReference Include="..\Simoona.Mcp.Core\Simoona.Mcp.Core.csproj" />
+    <!-- Only to check that the permission names the tools ask for still exist in Simoona. -->
+    <ProjectReference Include="..\Shrooms.Contracts\Shrooms.Contracts.csproj" />
+  </ItemGroup>
+</Project>

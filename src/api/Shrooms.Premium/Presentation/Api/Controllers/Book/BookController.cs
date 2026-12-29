@@ -38,6 +38,7 @@ namespace Shrooms.Premium.Presentation.Api.Controllers.Book
         [Route("Create")]
         [PermissionAuthorize(Permission = AdministrationPermissions.Book)]
         [ProducesResponseType(StatusCodes.Status200OK)]
+        [AllowPersonalAccessToken]
         public async Task<IActionResult> AddBook(NewBookViewModel book)
         {
             if (!ModelState.IsValid)

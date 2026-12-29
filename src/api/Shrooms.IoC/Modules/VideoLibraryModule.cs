@@ -9,6 +9,7 @@ namespace Shrooms.IoC.Modules
         {
             services.AddScoped<IVideoTypeService, VideoTypeService>();
             services.AddScoped<IVideoLibraryService, VideoLibraryService>();
+            services.AddScoped<ISharedVideoSummaryService, SharedVideoSummaryService>();
             return services;
         }
     }

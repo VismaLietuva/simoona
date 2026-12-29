@@ -142,7 +142,8 @@ namespace Shrooms.Domain.Services.Notifications
 
             var query = _notificationUserDbSet
                 .AsNoTracking()
-                .Where(w => w.UserId == userOrg.UserId);
+                .Where(w => w.UserId == userOrg.UserId &&
+                            w.Notification.OrganizationId == userOrg.OrganizationId);
 
             query = includeRead
                 ? query.Where(w => w.Notification.Created >= since || !w.IsAlreadySeen)

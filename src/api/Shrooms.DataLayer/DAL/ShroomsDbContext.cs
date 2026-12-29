@@ -244,6 +244,10 @@ namespace Shrooms.DataLayer.DAL
 
         public virtual DbSet<KudosCalculatorSettings> KudosCalculatorSettings { get; set; }
 
+        public virtual DbSet<PersonalAccessToken> PersonalAccessTokens { get; set; }
+
+        public virtual DbSet<McpAccessUser> McpAccessUsers { get; set; }
+
         public int SaveChanges(string userId)
         {
             UpdateEntityMetadata(ChangeTracker.Entries(), userId);
@@ -365,6 +369,8 @@ namespace Shrooms.DataLayer.DAL
             modelBuilder.ApplyConfiguration(new FeatureFlagEntityConfig());
             modelBuilder.ApplyConfiguration(new FeatureFlagUserEntityConfig());
             modelBuilder.ApplyConfiguration(new KudosCalculatorSettingsEntityConfig());
+            modelBuilder.ApplyConfiguration(new PersonalAccessTokenEntityConfig());
+            modelBuilder.ApplyConfiguration(new McpAccessUserEntityConfig());
 
             new OtherEntitiesConfig(modelBuilder).Add();
 

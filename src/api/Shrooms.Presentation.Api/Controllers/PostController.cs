@@ -46,14 +46,14 @@ namespace Shrooms.Presentation.Api.Controllers
         [Route("GetPost")]
         [PermissionAnyOfAuthorize(BasicPermissions.Post, BasicPermissions.Event)]
         [ProducesResponseType(typeof(WallPostViewModel), StatusCodes.Status200OK)]
-        public async Task<IActionResult> GetPost(int postId)
+        public async Task<IActionResult> GetPost(int postId, CancellationToken cancellationToken = default)
         {
             try
             {
                 var userAndOrg = GetUserAndOrganization();
-                var wallPost = await _wallService.GetWallPostAsync(userAndOrg, postId);
+                var wallPost = await _wallService.GetWallPostAsync(userAndOrg, postId, cancellationToken);
 
-                if (!await _permissionService.UserHasPermissionAsync(userAndOrg, BasicPermissions.Post) && wallPost.WallType != WallType.Events && wallPost.WallType != WallType.Polls)
+                if (!await _permissionService.UserHasPermissionAsync(userAndOrg, BasicPermissions.Post, cancellationToken) && wallPost.WallType != WallType.Events && wallPost.WallType != WallType.Polls)
                 {
                     return Forbidden();
                 }

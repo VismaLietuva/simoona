@@ -165,6 +165,8 @@ namespace Shrooms.Domain.Services.UserService
             await UnassignUserFromWallsAsync(userToDelete, userOrg.OrganizationId);
             await _userManager.RemoveLoginsAsync(userToDelete);
 
+            user.Deactivated = DateTime.UtcNow;
+            user.DeactivatedBy = userOrg.UserId;
             _usersDbSet.Remove(user);
 
             await _uow.SaveChangesAsync(userOrg.UserId);

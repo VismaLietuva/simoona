@@ -15,6 +15,7 @@ namespace Shrooms.Presentation.Api.Controllers
     {
         [HttpGet]
         [FeatureToggle(Features.Impersonation)]
+        [DisallowPersonalAccessToken]
         [Route("Impersonate")]
         [PermissionAuthorize(Permission = AdministrationPermissions.ApplicationUser)]
         public async Task<IActionResult> Impersonate(string username)
@@ -27,6 +28,7 @@ namespace Shrooms.Presentation.Api.Controllers
 
         [HttpGet]
         [FeatureToggle(Features.Impersonation)]
+        [DisallowPersonalAccessToken]
         [Route("RevertImpersonate")]
         [Authorize]
         public async Task<IActionResult> RevertImpersonate()
