@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Linq.Expressions;
 using System.Threading.Tasks;
 using Microsoft.EntityFrameworkCore;
 using NSubstitute;
@@ -19,7 +20,6 @@ using Shrooms.Premium.Constants;
 using Shrooms.Premium.DataTransferObjects.Models.Events;
 using Shrooms.Premium.Domain.DomainExceptions.Event;
 using Shrooms.Premium.Domain.DomainServiceValidators.Events;
-using Shrooms.Premium.Domain.Services.Email.Event;
 using Shrooms.Premium.Domain.Services.Events;
 using Shrooms.Premium.Domain.Services.Events.Calendar.Sync;
 using Shrooms.Premium.Domain.Services.Events.Participation;
@@ -47,8 +47,8 @@ namespace Shrooms.Premium.Tests.DomainService.EventServices
         private IUnitOfWork2 _uow;
         private IPermissionService _permissionService;
         private IEventCalendarSyncScheduler _calendarSync;
-        private IAsyncRunner _asyncRunner;
-        private IEventNotificationService _notifier;
+        private IJobScheduler _jobScheduler;
+        private IEventCancelledEmailJob _emailJob;
         private IEventCancellationWriter _cancellationWriter;
         private UnlockedEventCancellation _cancellationLock;
         private List<Event> _arrangedEvents;
@@ -75,19 +75,21 @@ namespace Shrooms.Premium.Tests.DomainService.EventServices
 
             _calendarSync = Substitute.For<IEventCalendarSyncScheduler>();
 
-            // Runs the queued notification at once, so a test can assert on what would be emailed.
-            _notifier = Substitute.For<IEventNotificationService>();
-            _asyncRunner = Substitute.For<IAsyncRunner>();
-            _asyncRunner
-                .When(runner => runner.Run(Arg.Any<Func<IEventNotificationService, Task>>(), Arg.Any<string>()))
-                .Do(call => call.Arg<Func<IEventNotificationService, Task>>()(_notifier).GetAwaiter().GetResult());
+            // Runs the queued job at once, so a test can assert on what would be emailed.
+            _uow.ConnectionName.Returns("visma");
+            _emailJob = Substitute.For<IEventCancelledEmailJob>();
+            _jobScheduler = Substitute.For<IJobScheduler>();
+            _jobScheduler
+                .When(scheduler => scheduler.Enqueue(Arg.Any<Expression<Func<IEventCancelledEmailJob, Task>>>()))
+                .Do(call => call.Arg<Expression<Func<IEventCancelledEmailJob, Task>>>().Compile()(_emailJob).GetAwaiter().GetResult());
 
             // Stands in for the conditional UPDATE: it changes the arranged event only while that
-            // event is still not cancelled, and reports whether it did.
+            // event is still not cancelled, and reports whether it did. A throwing beforeCommit
+            // leaves the event as it was, as the rolled back transaction does.
             _arrangedEvents = new List<Event>();
             _cancellationWriter = Substitute.For<IEventCancellationWriter>();
             _cancellationWriter
-                .TryCancelAsync(default, default, default, default, default)
+                .TryCancelAsync(default, default, default, default, default, default)
                 .ReturnsForAnyArgs(call =>
                 {
                     var target = _arrangedEvents.SingleOrDefault(e =>
@@ -97,6 +99,8 @@ namespace Shrooms.Premium.Tests.DomainService.EventServices
                     {
                         return false;
                     }
+
+                    call.ArgAt<Action>(5)();
 
                     target.CancelledAt = call.ArgAt<DateTime>(2);
                     target.CancellationReason = call.ArgAt<string>(3);
@@ -121,7 +125,7 @@ namespace Shrooms.Premium.Tests.DomainService.EventServices
                 clock,
                 Substitute.For<IEventQuestionWriter>(),
                 _calendarSync,
-                _asyncRunner,
+                _jobScheduler,
                 _cancellationWriter,
                 _cancellationLock);
 
@@ -132,7 +136,7 @@ namespace Shrooms.Premium.Tests.DomainService.EventServices
                 _permissionService,
                 validator,
                 Substitute.For<IWallService>(),
-                _asyncRunner,
+                Substitute.For<IAsyncRunner>(),
                 new EventAnswerValidator(),
                 _calendarSync,
                 _cancellationLock);
@@ -151,7 +155,7 @@ namespace Shrooms.Premium.Tests.DomainService.EventServices
             Assert.That(@event.ModifiedBy, Is.EqualTo(HostId));
             Assert.That(@event.EventParticipants, Has.Count.EqualTo(1));
             _eventsDbSet.DidNotReceive().Remove(Arg.Any<Event>());
-            await _cancellationWriter.Received(1).TryCancelAsync(@event.Id, OrganizationId, _now, "Venue closed", HostId);
+            await _cancellationWriter.Received(1).TryCancelAsync(@event.Id, OrganizationId, _now, "Venue closed", HostId, Arg.Any<Action>());
         }
 
         [TestCase(null)]
@@ -200,12 +204,54 @@ namespace Shrooms.Premium.Tests.DomainService.EventServices
 
             await _eventService.CancelAsync(@event.Id, "Venue closed", User(HostId));
 
-            await _notifier.Received(1).NotifyEventCancelledAsync(
-                "Game night",
-                @event.Id,
-                "Venue closed",
-                OrganizationId,
-                Arg.Is<IEnumerable<string>>(ids => ids.OrderBy(id => id).SequenceEqual(new[] { "going", "maybe", "virtual" })));
+            await _emailJob.Received(1).SendAsync(
+                Arg.Is<EventCancelledEmailDto>(email =>
+                    email.EventId == @event.Id
+                    && email.OrganizationId == OrganizationId
+                    && email.EventName == "Game night"
+                    && email.CancelledAt == _now
+                    && email.Reason == "Venue closed"
+                    && email.UserIds.OrderBy(id => id).SequenceEqual(new[] { "going", "maybe", "virtual" })),
+                "visma");
+        }
+
+        [Test]
+        public async Task CancelAsync_CalendarSyncFails_HasQueuedTheEmailAlready()
+        {
+            var @event = ArrangeEvent(Participant("going", AttendingStatus.Attending));
+            _calendarSync.RequestSyncAsync(@event.Id, OrganizationId).Returns(Task.FromException<bool>(new InvalidOperationException("No settings")));
+
+            await Assert.ThrowsAsync<InvalidOperationException>(
+                async () => await _eventService.CancelAsync(@event.Id, null, User(HostId)));
+
+            await _emailJob.ReceivedWithAnyArgs(1).SendAsync(default, default);
+        }
+
+        [Test]
+        public async Task CancelAsync_EmailCannotBeQueued_LeavesTheEventToBeCancelledAgain()
+        {
+            var @event = ArrangeEvent(Participant("going", AttendingStatus.Attending));
+            var queueIsDown = true;
+            _jobScheduler
+                .When(scheduler => scheduler.Enqueue(Arg.Any<Expression<Func<IEventCancelledEmailJob, Task>>>()))
+                .Do(_ =>
+                {
+                    if (queueIsDown)
+                    {
+                        throw new InvalidOperationException("Hangfire storage is down");
+                    }
+                });
+
+            await Assert.ThrowsAsync<InvalidOperationException>(
+                async () => await _eventService.CancelAsync(@event.Id, null, User(HostId)));
+
+            Assert.That(@event.CancelledAt, Is.Null);
+            await _calendarSync.DidNotReceive().RequestSyncAsync(Arg.Any<Guid>(), Arg.Any<int>());
+
+            queueIsDown = false;
+            await _eventService.CancelAsync(@event.Id, null, User(HostId));
+
+            Assert.That(@event.CancelledAt, Is.EqualTo(_now));
         }
 
         [Test]
@@ -217,7 +263,7 @@ namespace Shrooms.Premium.Tests.DomainService.EventServices
 
             await _eventService.CancelAsync(@event.Id, null, User(HostId));
 
-            _asyncRunner.DidNotReceive().Run(Arg.Any<Func<IEventNotificationService, Task>>(), Arg.Any<string>());
+            AssertNoEmailQueued();
         }
 
         [Test]
@@ -257,7 +303,7 @@ namespace Shrooms.Premium.Tests.DomainService.EventServices
             // event passes here; the conditional UPDATE is what finds the event already taken.
             var @event = ArrangeEvent(Participant("going", AttendingStatus.Attending));
             _cancellationWriter
-                .TryCancelAsync(default, default, default, default, default)
+                .TryCancelAsync(default, default, default, default, default, default)
                 .ReturnsForAnyArgs(false);
 
             var ex = await Assert.ThrowsAsync<EventException>(
@@ -265,7 +311,7 @@ namespace Shrooms.Premium.Tests.DomainService.EventServices
 
             Assert.That(ex.Message, Is.EqualTo(PremiumErrorCodes.EventIsCancelledCode));
             await _calendarSync.DidNotReceive().RequestSyncAsync(Arg.Any<Guid>(), Arg.Any<int>());
-            _asyncRunner.DidNotReceive().Run(Arg.Any<Func<IEventNotificationService, Task>>(), Arg.Any<string>());
+            AssertNoEmailQueued();
         }
 
         [Test]
@@ -381,7 +427,7 @@ namespace Shrooms.Premium.Tests.DomainService.EventServices
 
             Assert.That(ex.Message, Is.EqualTo(PremiumErrorCodes.EventIsCancelledCode));
             _eventParticipantsDbSet.DidNotReceive().Remove(Arg.Any<EventParticipant>());
-            _asyncRunner.DidNotReceive().Run(Arg.Any<Func<IEventNotificationService, Task>>(), Arg.Any<string>());
+            AssertNoEmailQueued();
         }
 
         [Test]
@@ -398,7 +444,7 @@ namespace Shrooms.Premium.Tests.DomainService.EventServices
             Assert.That(@event.EventParticipants, Has.Count.EqualTo(2));
             _eventParticipantsDbSet.DidNotReceive().Remove(Arg.Any<EventParticipant>());
             await _uow.DidNotReceive().SaveChangesAsync(Arg.Any<bool>());
-            _asyncRunner.DidNotReceive().Run(Arg.Any<Func<IEventNotificationService, Task>>(), Arg.Any<string>());
+            AssertNoEmailQueued();
         }
 
         [Test]
@@ -488,12 +534,15 @@ namespace Shrooms.Premium.Tests.DomainService.EventServices
             _ => throw new ArgumentOutOfRangeException(nameof(change))
         };
 
+        private void AssertNoEmailQueued() =>
+            _jobScheduler.DidNotReceive().Enqueue(Arg.Any<Expression<Func<IEventCancelledEmailJob, Task>>>());
+
         private async Task AssertNothingHappenedAsync()
         {
-            await _cancellationWriter.DidNotReceiveWithAnyArgs().TryCancelAsync(default, default, default, default, default);
+            await _cancellationWriter.DidNotReceiveWithAnyArgs().TryCancelAsync(default, default, default, default, default, default);
             await _uow.DidNotReceive().SaveChangesAsync(Arg.Any<bool>());
             await _calendarSync.DidNotReceive().RequestSyncAsync(Arg.Any<Guid>(), Arg.Any<int>());
-            _asyncRunner.DidNotReceive().Run(Arg.Any<Func<IEventNotificationService, Task>>(), Arg.Any<string>());
+            AssertNoEmailQueued();
         }
 
         private Event ArrangeEvent(params EventParticipant[] participants)

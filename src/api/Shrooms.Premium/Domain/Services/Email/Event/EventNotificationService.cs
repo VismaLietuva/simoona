@@ -78,7 +78,8 @@ namespace Shrooms.Premium.Domain.Services.Email.Event
             await SendMultipleEmailsAsync(emails,
                 CreateSubject(Resources.Models.Events.Events.EventCancelledEmailSubject, eventName),
                 emailTemplateViewModel,
-                EmailPremiumTemplateCacheKeys.EventCancelled);
+                EmailPremiumTemplateCacheKeys.EventCancelled,
+                throwOnSendFailure: true);
         }
 
         public async Task RemindUsersAboutDeadlineDateOfJoinedEventsAsync(IEnumerable<EventReminderDeadlineEmailDto> deadlineEmailDtos, Organization organization)

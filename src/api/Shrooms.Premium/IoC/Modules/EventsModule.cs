@@ -31,6 +31,7 @@ namespace Shrooms.Premium.IoC.Modules
             services.AddScoped<IEventQuestionWriter, EventQuestionWriter>();
             services.AddScoped<IEventCancellationWriter, EventCancellationWriter>();
             services.AddScoped<IEventCancellationLock, EventCancellationLock>();
+            services.AddScoped<IEventCancelledEmailSender, EventCancelledEmailSender>();
             services.AddScoped<IEventQuestionStructureValidator, EventQuestionStructureValidator>();
             services.AddScoped<IEventAnswerValidator, EventAnswerValidator>();
             services.AddScoped<ISharedEventSummaryService, SharedEventSummaryService>();

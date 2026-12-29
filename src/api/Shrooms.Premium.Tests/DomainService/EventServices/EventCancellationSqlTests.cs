@@ -1,10 +1,12 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Linq.Expressions;
 using System.Threading;
 using System.Threading.Tasks;
 using Microsoft.Data.SqlClient;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Logging.Abstractions;
 using NSubstitute;
 using NUnit.Framework;
 using Shrooms.Contracts.DataTransferObjects;
@@ -231,6 +233,65 @@ namespace Shrooms.Premium.Tests.DomainService.EventServices
         }
 
         [Test]
+        public async Task TryCancelAsync_EmailCannotBeQueued_CancelsNothing()
+        {
+            var eventId = AddEvent();
+
+            await Assert.ThrowsAsync<InvalidOperationException>(async () => await TryCancelAsync(
+                eventId, _organizationId, _now, "Venue closed", HostId, () => throw new InvalidOperationException("Hangfire storage is down")));
+
+            Assert.That(Read(eventId).CancelledAt, Is.Null);
+            Assert.That(await TryCancelAsync(eventId, _organizationId, _now, "Venue closed", HostId), Is.True);
+        }
+
+        [Test]
+        public async Task CancelledEmail_JobStartsBeforeTheCancellationIsSaved_WaitsForItAndSends()
+        {
+            var eventId = AddEvent();
+            await JoinAsync(eventId);
+            var sent = new List<EventCancelledEmailDto>();
+            Task job = null;
+
+            await CancelAsync(eventId, new List<string>(), onQueued: email =>
+            {
+                job = Task.Run(() => SendEmailAsync(email, sent));
+                WaitUntilBlockedOrDone(job);
+            });
+            await job;
+
+            Assert.That(sent.Single().UserIds, Is.EqualTo(new[] { JoinerId }));
+        }
+
+        [Test]
+        public async Task CancelledEmail_CancellationWasRolledBack_SendsNothingEvenAfterALaterOne()
+        {
+            var eventId = AddEvent();
+            var sent = new List<EventCancelledEmailDto>();
+            var rolledBack = Email(eventId, _now);
+
+            await SendEmailAsync(rolledBack, sent);
+            await TryCancelAsync(eventId, _organizationId, _now.AddMinutes(1), null, HostId);
+            await SendEmailAsync(rolledBack, sent);
+
+            Assert.That(sent, Is.Empty);
+        }
+
+        [Test]
+        public async Task CancelledEmail_EventDeletedSinceThen_IsStillSent()
+        {
+            // Ticks too: the job compares the time it was given with the stored one.
+            var cancelledAt = _now.AddTicks(1234567);
+            var eventId = AddEvent();
+            await TryCancelAsync(eventId, _organizationId, cancelledAt, null, HostId);
+            Delete(eventId);
+            var sent = new List<EventCancelledEmailDto>();
+
+            await SendEmailAsync(Email(eventId, cancelledAt), sent);
+
+            Assert.That(sent, Has.Count.EqualTo(1));
+        }
+
+        [Test]
         public async Task CancellationLock_OtherChangesAndOtherEvents_DoNotWait()
         {
             var eventId = Guid.NewGuid();
@@ -312,28 +373,60 @@ namespace Shrooms.Premium.Tests.DomainService.EventServices
             });
         }
 
-        private async Task CancelAsync(Guid eventId, List<string> emailed, Action beforeWrite = null)
+        private EventCancelledEmailDto Email(Guid eventId, DateTime cancelledAt) => new EventCancelledEmailDto
+        {
+            EventId = eventId,
+            OrganizationId = _organizationId,
+            EventName = "Game night",
+            CancelledAt = cancelledAt,
+            UserIds = new List<string> { JoinerId }
+        };
+
+        // What the Hangfire job does, on a connection of its own.
+        private async Task SendEmailAsync(EventCancelledEmailDto email, List<EventCancelledEmailDto> sent)
+        {
+            await using var context = new ShroomsDbContext(_options);
+            var uow = new UnitOfWork2(context);
+            var notifier = Substitute.For<IEventNotificationService>();
+            notifier
+                .WhenForAnyArgs(n => n.NotifyEventCancelledAsync(default, default, default, default, default))
+                .Do(_ => sent.Add(email));
+
+            await new EventCancelledEmailSender(uow, new EventCancellationLock(uow), notifier, NullLogger<EventCancelledEmailSender>.Instance).SendAsync(email);
+        }
+
+        private void Delete(Guid eventId)
+        {
+            using var context = new ShroomsDbContext(_options);
+            context.Set<Event>().Where(e => e.Id == eventId).ExecuteUpdate(setters => setters.SetProperty(e => e.IsDeleted, true));
+        }
+
+        private async Task CancelAsync(Guid eventId, List<string> emailed, Action beforeWrite = null, Action<EventCancelledEmailDto> onQueued = null)
         {
             await using var context = new ShroomsDbContext(_options);
             var uow = new UnitOfWork2(context);
             var clock = Clock();
 
             var writer = Substitute.For<IEventCancellationWriter>();
-            writer.TryCancelAsync(default, default, default, default, default).ReturnsForAnyArgs(call =>
+            writer.TryCancelAsync(default, default, default, default, default, default).ReturnsForAnyArgs(call =>
             {
                 beforeWrite?.Invoke();
                 return new EventCancellationWriter(uow).TryCancelAsync(
-                    call.ArgAt<Guid>(0), call.ArgAt<int>(1), call.ArgAt<DateTime>(2), call.ArgAt<string>(3), call.ArgAt<string>(4));
+                    call.ArgAt<Guid>(0), call.ArgAt<int>(1), call.ArgAt<DateTime>(2), call.ArgAt<string>(3), call.ArgAt<string>(4), call.ArgAt<Action>(5));
             });
 
-            var notifier = Substitute.For<IEventNotificationService>();
-            notifier
-                .WhenForAnyArgs(n => n.NotifyEventCancelledAsync(default, default, default, default, default))
-                .Do(call => emailed.AddRange(call.Arg<IEnumerable<string>>()));
-            var asyncRunner = Substitute.For<IAsyncRunner>();
-            asyncRunner
-                .When(runner => runner.Run(Arg.Any<Func<IEventNotificationService, Task>>(), Arg.Any<string>()))
-                .Do(call => call.Arg<Func<IEventNotificationService, Task>>()(notifier).GetAwaiter().GetResult());
+            var job = Substitute.For<IEventCancelledEmailJob>();
+            job
+                .WhenForAnyArgs(j => j.SendAsync(default, default))
+                .Do(call =>
+                {
+                    emailed.AddRange(call.Arg<EventCancelledEmailDto>().UserIds);
+                    onQueued?.Invoke(call.Arg<EventCancelledEmailDto>());
+                });
+            var jobScheduler = Substitute.For<IJobScheduler>();
+            jobScheduler
+                .When(scheduler => scheduler.Enqueue(Arg.Any<Expression<Func<IEventCancelledEmailJob, Task>>>()))
+                .Do(call => call.Arg<Expression<Func<IEventCancelledEmailJob, Task>>>().Compile()(job).GetAwaiter().GetResult());
 
             var service = new EventService(
                 uow,
@@ -347,7 +440,7 @@ namespace Shrooms.Premium.Tests.DomainService.EventServices
                 clock,
                 Substitute.For<IEventQuestionWriter>(),
                 Substitute.For<IEventCalendarSyncScheduler>(),
-                asyncRunner,
+                jobScheduler,
                 writer,
                 new EventCancellationLock(uow));
 
@@ -388,12 +481,12 @@ namespace Shrooms.Premium.Tests.DomainService.EventServices
             return context.Set<EventParticipant>().Where(p => p.EventId == eventId).Select(p => p.ApplicationUserId).ToList();
         }
 
-        private async Task<bool> TryCancelAsync(Guid eventId, int organizationId, DateTime cancelledAt, string reason, string userId)
+        private async Task<bool> TryCancelAsync(Guid eventId, int organizationId, DateTime cancelledAt, string reason, string userId, Action beforeCommit = null)
         {
             await using var context = new ShroomsDbContext(_options);
             var writer = new EventCancellationWriter(new UnitOfWork2(context));
 
-            return await writer.TryCancelAsync(eventId, organizationId, cancelledAt, reason, userId);
+            return await writer.TryCancelAsync(eventId, organizationId, cancelledAt, reason, userId, beforeCommit ?? (() => { }));
         }
 
         private Event Read(Guid eventId)

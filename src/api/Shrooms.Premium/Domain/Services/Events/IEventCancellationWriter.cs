@@ -10,6 +10,10 @@ namespace Shrooms.Premium.Domain.Services.Events
         /// write are one statement, so of several requests arriving together exactly one gets
         /// <c>true</c>; the rest get <c>false</c> and must not notify anyone.
         /// </summary>
-        Task<bool> TryCancelAsync(Guid eventId, int organizationId, DateTime cancelledAt, string reason, string userId);
+        /// <param name="beforeCommit">
+        /// Runs once the event is marked and before that is committed. If it throws, the event
+        /// stays as it was and can be cancelled again.
+        /// </param>
+        Task<bool> TryCancelAsync(Guid eventId, int organizationId, DateTime cancelledAt, string reason, string userId, Action beforeCommit);
     }
 }

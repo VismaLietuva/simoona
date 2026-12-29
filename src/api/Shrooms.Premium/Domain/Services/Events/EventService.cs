@@ -23,7 +23,6 @@ using Shrooms.Premium.DataTransferObjects.Models.Events;
 using Shrooms.Premium.DataTransferObjects.Models.Events.Reminders;
 using Shrooms.Premium.Domain.DomainExceptions.Event;
 using Shrooms.Premium.Domain.DomainServiceValidators.Events;
-using Shrooms.Premium.Domain.Services.Email.Event;
 using Shrooms.Premium.Domain.Services.Events.Calendar.Sync;
 using Shrooms.Premium.Domain.Services.Events.Participation;
 using Shrooms.Premium.Domain.Services.Events.Utilities;
@@ -45,7 +44,7 @@ namespace Shrooms.Premium.Domain.Services.Events
         private readonly ISystemClock _systemClock;
         private readonly IEventQuestionWriter _eventQuestionWriter;
         private readonly IEventCalendarSyncScheduler _calendarSync;
-        private readonly IAsyncRunner _asyncRunner;
+        private readonly IJobScheduler _jobScheduler;
         private readonly IEventCancellationWriter _cancellationWriter;
         private readonly IEventCancellationLock _cancellationLock;
 
@@ -69,7 +68,7 @@ namespace Shrooms.Premium.Domain.Services.Events
             ISystemClock systemClock,
             IEventQuestionWriter eventQuestionWriter,
             IEventCalendarSyncScheduler calendarSync,
-            IAsyncRunner asyncRunner,
+            IJobScheduler jobScheduler,
             IEventCancellationWriter cancellationWriter,
             IEventCancellationLock cancellationLock)
         {
@@ -93,7 +92,7 @@ namespace Shrooms.Premium.Domain.Services.Events
             _systemClock = systemClock;
             _eventQuestionWriter = eventQuestionWriter;
             _calendarSync = calendarSync;
-            _asyncRunner = asyncRunner;
+            _jobScheduler = jobScheduler;
             _cancellationWriter = cancellationWriter;
             _cancellationLock = cancellationLock;
         }
@@ -125,18 +124,6 @@ namespace Shrooms.Premium.Domain.Services.Events
             var timestamp = _systemClock.UtcNow;
             var cancellationReason = string.IsNullOrWhiteSpace(reason) ? null : reason.Trim();
 
-            // The lock already makes a second request wait and fail the check above. The UPDATE
-            // repeats the check, so the first reason is kept and one round of emails is sent
-            // even if something cancels the event without taking the lock.
-            var cancelled = await _cancellationWriter.TryCancelAsync(id, userOrg.OrganizationId, timestamp, cancellationReason, userOrg.UserId);
-            if (!cancelled)
-            {
-                throw new EventException(PremiumErrorCodes.EventIsCancelledCode);
-            }
-
-            // The job sees the event cancelled and removes its calendar entry for everyone on it.
-            await _calendarSync.RequestSyncAsync(id, userOrg.OrganizationId);
-
             // Everyone who might still turn up, except the person who just cancelled it. The
             // statuses are named because a stored one can also be Idle, which is no answer.
             var userIdsToNotify = @event.EventParticipants
@@ -145,15 +132,47 @@ namespace Shrooms.Premium.Domain.Services.Events
                 .Distinct()
                 .ToList();
 
-            if (userIdsToNotify.Count == 0)
+            // The lock already makes a second request wait and fail the check above. The UPDATE
+            // repeats the check, so the first reason is kept and one round of emails is sent
+            // even if something cancels the event without taking the lock. The email is queued
+            // before the commit: if it cannot be, the event is not cancelled and the host can
+            // try again, instead of a cancelled event that nobody was told about.
+            var cancelled = await _cancellationWriter.TryCancelAsync(
+                id,
+                userOrg.OrganizationId,
+                timestamp,
+                cancellationReason,
+                userOrg.UserId,
+                beforeCommit: () => QueueCancelledEmail(@event, userOrg.OrganizationId, timestamp, cancellationReason, userIdsToNotify));
+            if (!cancelled)
+            {
+                throw new EventException(PremiumErrorCodes.EventIsCancelledCode);
+            }
+
+            // The job sees the event cancelled and removes its calendar entry for everyone on it.
+            await _calendarSync.RequestSyncAsync(id, userOrg.OrganizationId);
+        }
+
+        // A Hangfire job rather than a fire-and-forget task: it survives a restart and is retried
+        // when the mail server is unavailable.
+        private void QueueCancelledEmail(Event @event, int organizationId, DateTime cancelledAt, string reason, List<string> userIds)
+        {
+            if (userIds.Count == 0)
             {
                 return;
             }
 
-            var eventName = @event.Name;
-            _asyncRunner.Run<IEventNotificationService>(
-                async notifier => await notifier.NotifyEventCancelledAsync(eventName, id, cancellationReason, userOrg.OrganizationId, userIdsToNotify),
-                _uow.ConnectionName);
+            var email = new EventCancelledEmailDto
+            {
+                EventId = @event.Id,
+                OrganizationId = organizationId,
+                EventName = @event.Name,
+                CancelledAt = cancelledAt,
+                Reason = reason,
+                UserIds = userIds
+            };
+            var tenantName = _uow.ConnectionName;
+            _jobScheduler.Enqueue<IEventCancelledEmailJob>(job => job.SendAsync(email, tenantName));
         }
 
         private static bool MightAttend(EventParticipant participant) =>

@@ -17,6 +17,7 @@ using Shrooms.Infrastructure.FireAndForget;
 using Shrooms.IoC;
 using Shrooms.Presentation.Api.BackgroundWorkers;
 using Shrooms.Domain.Services.Wall.Posts.ScheduledPosts;
+using Shrooms.Premium.Domain.Services.Events;
 using Shrooms.Premium.Domain.Services.Events.Calendar.Sync;
 using Shrooms.Presentation.Api.Endpoints;
 using Shrooms.Presentation.Api.Middlewares;
@@ -375,6 +376,7 @@ builder.Services.AddShrooms();
 builder.Services.AddTransient<PostNotifier>();
 builder.Services.AddTransient<IScheduledPostPublisher, ScheduledPostPublisher>();
 builder.Services.AddTransient<IEventCalendarSyncJob, EventCalendarSyncJob>();
+builder.Services.AddTransient<IEventCancelledEmailJob, EventCancelledEmailJob>();
 builder.Services.AddTransient<TimeRegistrationReminderWorker>();
 builder.Services.AddTransient<CommentNotifier>();
 
