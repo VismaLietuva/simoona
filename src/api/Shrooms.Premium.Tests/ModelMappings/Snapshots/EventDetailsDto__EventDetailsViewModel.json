@@ -63,7 +63,9 @@
         "GoingCount": 7,
         "VirtuallyGoingCount": 57,
         "MaybeGoingCount": 5,
-        "NotGoingCount": 90
+        "NotGoingCount": 90,
+        "CancelledAt": "2026-01-16T06:00:00Z",
+        "CancellationReason": "s-CancellationReason"
       }
     },
     "generated onto an existing one": {
@@ -136,7 +138,9 @@
         "GoingCount": 7,
         "VirtuallyGoingCount": 57,
         "MaybeGoingCount": 5,
-        "NotGoingCount": 90
+        "NotGoingCount": 90,
+        "CancelledAt": "2026-01-16T06:00:00Z",
+        "CancellationReason": "s-CancellationReason"
       },
       "navigations": {
         "Comments": "kept with its items",
@@ -179,7 +183,9 @@
         "GoingCount": 0,
         "VirtuallyGoingCount": 0,
         "MaybeGoingCount": 0,
-        "NotGoingCount": 0
+        "NotGoingCount": 0,
+        "CancelledAt": null,
+        "CancellationReason": null
       }
     },
     "empty onto an existing one": {
@@ -223,7 +229,9 @@
         "GoingCount": 0,
         "VirtuallyGoingCount": 0,
         "MaybeGoingCount": 0,
-        "NotGoingCount": 0
+        "NotGoingCount": 0,
+        "CancelledAt": null,
+        "CancellationReason": null
       },
       "navigations": {
         "Comments": "kept with its items",

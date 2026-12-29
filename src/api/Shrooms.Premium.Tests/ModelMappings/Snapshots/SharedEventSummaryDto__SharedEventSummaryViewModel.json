@@ -22,7 +22,8 @@
             "ImageName": "s-ImageName"
           }
         ],
-        "NeedsSignUpSteps": true
+        "NeedsSignUpSteps": true,
+        "IsCancelled": true
       }
     },
     "generated onto an existing one": {
@@ -45,7 +46,8 @@
             "ImageName": "s-ImageName"
           }
         ],
-        "NeedsSignUpSteps": true
+        "NeedsSignUpSteps": true,
+        "IsCancelled": true
       },
       "navigations": {
         "Attendees": "replaced"
@@ -65,7 +67,8 @@
         "HasResponse": false,
         "GoingCount": 0,
         "Attendees": [],
-        "NeedsSignUpSteps": false
+        "NeedsSignUpSteps": false,
+        "IsCancelled": false
       }
     },
     "empty onto an existing one": {
@@ -82,7 +85,8 @@
         "HasResponse": false,
         "GoingCount": 0,
         "Attendees": [],
-        "NeedsSignUpSteps": false
+        "NeedsSignUpSteps": false,
+        "IsCancelled": false
       },
       "navigations": {
         "Attendees": "replaced"

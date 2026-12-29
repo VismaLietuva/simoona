@@ -87,7 +87,8 @@
           "HasResponse": true,
           "GoingCount": 44,
           "Attendees": [],
-          "NeedsSignUpSteps": true
+          "NeedsSignUpSteps": true,
+          "IsCancelled": true
         },
         "SharedVideoId": 25,
         "SharedVideo": {
@@ -202,7 +203,8 @@
           "HasResponse": true,
           "GoingCount": 44,
           "Attendees": [],
-          "NeedsSignUpSteps": true
+          "NeedsSignUpSteps": true,
+          "IsCancelled": true
         },
         "SharedVideoId": null,
         "SharedVideo": {

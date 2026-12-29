@@ -26,7 +26,8 @@
         "IsFull": false,
         "IsCreator": false,
         "ParticipatingStatus": 0,
-        "MaxChoices": 0
+        "MaxChoices": 0,
+        "IsCancelled": false
       }
     },
     "empty onto an existing one": {
@@ -47,7 +48,8 @@
         "IsFull": false,
         "IsCreator": false,
         "ParticipatingStatus": 0,
-        "MaxChoices": 0
+        "MaxChoices": 0,
+        "IsCancelled": false
       },
       "navigations": {
         "OfficeIds": "replaced"
@@ -74,7 +76,8 @@
         "IsFull": true,
         "IsCreator": true,
         "ParticipatingStatus": 1,
-        "MaxChoices": 50
+        "MaxChoices": 50,
+        "IsCancelled": true
       }
     },
     "hand-written 1 onto an existing one": {
@@ -98,7 +101,8 @@
         "IsFull": true,
         "IsCreator": true,
         "ParticipatingStatus": 1,
-        "MaxChoices": 50
+        "MaxChoices": 50,
+        "IsCancelled": true
       },
       "navigations": {
         "OfficeIds": "replaced"
@@ -122,7 +126,8 @@
         "IsFull": true,
         "IsCreator": true,
         "ParticipatingStatus": 1,
-        "MaxChoices": 50
+        "MaxChoices": 50,
+        "IsCancelled": true
       }
     },
     "hand-written 2 onto an existing one": {
@@ -143,7 +148,8 @@
         "IsFull": true,
         "IsCreator": true,
         "ParticipatingStatus": 1,
-        "MaxChoices": 50
+        "MaxChoices": 50,
+        "IsCancelled": true
       },
       "navigations": {
         "OfficeIds": "replaced"
@@ -167,7 +173,8 @@
         "IsFull": true,
         "IsCreator": true,
         "ParticipatingStatus": 1,
-        "MaxChoices": 50
+        "MaxChoices": 50,
+        "IsCancelled": true
       }
     },
     "hand-written 3 onto an existing one": {
@@ -188,7 +195,8 @@
         "IsFull": true,
         "IsCreator": true,
         "ParticipatingStatus": 1,
-        "MaxChoices": 50
+        "MaxChoices": 50,
+        "IsCancelled": true
       },
       "navigations": {
         "OfficeIds": "replaced"

@@ -42,7 +42,8 @@ namespace Shrooms.Premium.Domain.Services.Users
             return await _eventRemindersDbSet
                 .Include(reminder => reminder.Event).ThenInclude(e => e.EventParticipants).ThenInclude(participant => participant.ApplicationUser).ThenInclude(u => u.NotificationsSettings)
                 .Include(reminder => reminder.Event).ThenInclude(e => e.EventParticipants).ThenInclude(participant => participant.ApplicationUser).ThenInclude(u => u.Settings)
-                .Where(reminder => !reminder.IsReminded && reminder.Event.OrganizationId == organization.Id)
+                // Nobody is reminded about an event that was called off.
+                .Where(reminder => !reminder.IsReminded && reminder.Event.OrganizationId == organization.Id && reminder.Event.CancelledAt == null)
                 .Where(readyRemindersPredicate)
                 .ToListAsync();
         }
@@ -99,6 +100,7 @@ namespace Shrooms.Premium.Domain.Services.Users
             var usersToDiscard = _eventParticipantsDb
                 .Where(x => x.AttendStatus == (int)AttendingStatus.Attending &&
                             eventTypeIds.Contains(x.Event.EventTypeId) &&
+                            x.Event.CancelledAt == null &&
                             x.Event.StartDate >= startOfWeek && x.Event.StartDate < endOfWeek &&
                             x.Event.StartDate > now && x.Event.StartDate < now.AddDays(7))
                 .Select(x => x.ApplicationUserId);

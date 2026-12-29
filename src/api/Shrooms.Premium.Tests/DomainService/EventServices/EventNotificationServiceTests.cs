@@ -19,6 +19,7 @@ using System.Collections.Generic;
 using System.Threading.Tasks;
 using System.Linq;
 using Shrooms.Domain.Services.Permissions;
+using Shrooms.Tests.Extensions;
 
 namespace Shrooms.Premium.Tests.DomainService.EventServices
 {
@@ -54,6 +55,29 @@ namespace Shrooms.Premium.Tests.DomainService.EventServices
                 organizationService,
                 _emailMarkdownRenderer,
                 permissionService);
+        }
+
+        [Test]
+        public async Task NotifyEventCancelledAsync_LetsASendFailureReachTheJobThatRetriesIt()
+        {
+            var uow = Substitute.For<IUnitOfWork2>();
+            uow.MockDbSetForAsync(new List<ApplicationUser>
+            {
+                new ApplicationUser { Id = "going", Email = "going@example.com" },
+                new ApplicationUser { Id = "other", Email = "other@example.com" }
+            });
+            var organizationService = Substitute.For<IOrganizationService>();
+            organizationService.GetOrganizationByIdAsync(3).Returns(new Organization { Id = 3, ShortName = "org" });
+            var permissionService = Substitute.For<IPermissionService>();
+            permissionService.FilterEmailsByPermissionAsync(Arg.Any<IEnumerable<string>>(), Arg.Any<string>())
+                .Returns(call => Task.FromResult<IList<string>>(call.Arg<IEnumerable<string>>().ToList()));
+            var sut = new EventNotificationService(
+                uow, Substitute.For<IMailTemplate>(), _mailingService, _applicationSettings, organizationService, _emailMarkdownRenderer, permissionService);
+
+            await sut.NotifyEventCancelledAsync("Party", Guid.NewGuid(), null, 3, new[] { "going" });
+
+            await _mailingService.Received(1).SendEmailAsync(Arg.Is<EmailDto>(email =>
+                email.ThrowOnSendFailure && email.Receivers.SequenceEqual(new[] { "going@example.com" })));
         }
 
         [Test]
