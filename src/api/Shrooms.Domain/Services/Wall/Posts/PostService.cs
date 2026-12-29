@@ -79,6 +79,7 @@ namespace Shrooms.Domain.Services.Wall.Posts
                     MessageBody = newPostDto.MessageBody,
                     Images = new ImageCollection(newPostDto.Images),
                     SharedEventId = newPostDto.SharedEventId,
+                    SharedVideoId = newPostDto.SharedVideoId,
                     LastActivity = DateTime.UtcNow,
                     WallId = newPostDto.WallId,
                     Likes = new LikesCollection()
@@ -367,6 +368,7 @@ namespace Shrooms.Domain.Services.Wall.Posts
                 WallId = post.WallId,
                 MentionedUsersIds = mentionedUserIds,
                 SharedEventId = post.SharedEventId,
+                SharedVideoId = post.SharedVideoId,
                 WallName = wall.Name
             };
 

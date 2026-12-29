@@ -2633,6 +2633,9 @@ namespace Shrooms.DataLayer.EFCoreMigrations
                     b.Property<string>("SharedEventId")
                         .HasColumnType("nvarchar(max)");
 
+                    b.Property<int?>("SharedVideoId")
+                        .HasColumnType("int");
+
                     b.Property<int>("WallId")
                         .HasColumnType("int");
 

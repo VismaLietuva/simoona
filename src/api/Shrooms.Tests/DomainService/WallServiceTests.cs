@@ -20,6 +20,7 @@ using Shrooms.DataLayer.EntityModels.Models.Multiwall;
 using Shrooms.Domain.Exceptions.Exceptions;
 using Shrooms.Domain.Services.Permissions;
 using Shrooms.Domain.Services.Roles;
+using Shrooms.Domain.Services.VideoLibrary;
 using Shrooms.Domain.Services.Wall;
 using Shrooms.Tests.Extensions;
 using Shrooms.Tests.ModelMappings;
@@ -51,6 +52,7 @@ namespace Shrooms.Tests.DomainService
         private WallService _wallService;
         private IPermissionService _permissionService;
         private ISharedEventSummaryService _sharedEventSummaryService;
+        private ISharedVideoSummaryService _sharedVideoSummaryService;
         private IUnitOfWork2 _uow;
 
         [SetUp]
@@ -79,7 +81,12 @@ namespace Shrooms.Tests.DomainService
                 .GetSummariesAsync(Arg.Any<IReadOnlyCollection<Guid>>(), Arg.Any<UserAndOrganizationDto>(), Arg.Any<CancellationToken>())
                 .Returns(new Dictionary<Guid, SharedEventSummaryDto>());
 
-            _wallService = new WallService(ModelMapper.Create(), _uow, _permissionService, _sharedEventSummaryService);
+            _sharedVideoSummaryService = Substitute.For<ISharedVideoSummaryService>();
+            _sharedVideoSummaryService
+                .GetSummariesAsync(Arg.Any<IReadOnlyCollection<int>>(), Arg.Any<UserAndOrganizationDto>(), Arg.Any<CancellationToken>())
+                .Returns(new Dictionary<int, SharedVideoSummaryDto>());
+
+            _wallService = new WallService(ModelMapper.Create(), _uow, _permissionService, _sharedEventSummaryService, _sharedVideoSummaryService);
         }
 
         [Test]
@@ -1256,6 +1263,132 @@ namespace Shrooms.Tests.DomainService
         }
 
         [Test]
+        public async Task Should_Attach_Shared_Video_Summaries_With_One_Lookup_Per_Page()
+        {
+            // Arrange
+            var summary = new SharedVideoSummaryDto { Id = 7, Title = "All-Hands April" };
+            MockPostsForFollowedFeed(sharedVideoId: 7);
+            MockEventPermission(true);
+            _sharedVideoSummaryService
+                .GetSummariesAsync(Arg.Any<IReadOnlyCollection<int>>(), Arg.Any<UserAndOrganizationDto>(), Arg.Any<CancellationToken>())
+                .Returns(new Dictionary<int, SharedVideoSummaryDto> { [7] = summary });
+
+            // Act
+            var posts = (await _wallService.GetAllPostsAsync(1, 10, FeedUser(), WallsListFilter.Followed)).ToList();
+
+            // Assert
+            Assert.That(posts, Has.Count.EqualTo(2));
+            Assert.That(posts.Select(p => p.SharedVideoId), Is.All.EqualTo(7));
+            Assert.That(posts.Select(p => p.SharedVideo), Is.All.SameAs(summary));
+            await _sharedVideoSummaryService.Received(1).GetSummariesAsync(
+                Arg.Is<IReadOnlyCollection<int>>(ids => ids.SequenceEqual(new[] { 7 })),
+                Arg.Is<UserAndOrganizationDto>(u => u.UserId == FeedUserId),
+                Arg.Any<CancellationToken>());
+        }
+
+        [Test]
+        public async Task Should_Keep_The_Shared_Video_Id_But_No_Summary_When_The_Video_Is_Not_Returned()
+        {
+            // Arrange
+            MockPostsForFollowedFeed(sharedVideoId: 7);
+            MockEventPermission(true);
+
+            // Act
+            var posts = (await _wallService.GetAllPostsAsync(1, 10, FeedUser(), WallsListFilter.Followed)).ToList();
+
+            // Assert
+            Assert.That(posts.Select(p => p.SharedVideoId), Is.All.EqualTo(7));
+            Assert.That(posts.Select(p => p.SharedVideo), Is.All.Null);
+        }
+
+        [Test]
+        public async Task Should_Not_Look_Up_Shared_Videos_When_No_Post_Shares_One()
+        {
+            // Arrange
+            MockPostsForFollowedFeed();
+            MockEventPermission(true);
+
+            // Act
+            var posts = (await _wallService.GetAllPostsAsync(1, 10, FeedUser(), WallsListFilter.Followed)).ToList();
+
+            // Assert
+            Assert.That(posts.Select(p => p.SharedVideo), Is.All.Null);
+            await _sharedVideoSummaryService.DidNotReceiveWithAnyArgs().GetSummariesAsync(default, default, default);
+        }
+
+        [Test]
+        public async Task Should_Attach_The_Shared_Video_Summary_To_A_Single_Post()
+        {
+            // Arrange
+            var summary = new SharedVideoSummaryDto { Id = 7 };
+            MockPostsForFollowedFeed(sharedVideoId: 7);
+            _sharedVideoSummaryService
+                .GetSummariesAsync(Arg.Any<IReadOnlyCollection<int>>(), Arg.Any<UserAndOrganizationDto>(), Arg.Any<CancellationToken>())
+                .Returns(new Dictionary<int, SharedVideoSummaryDto> { [7] = summary });
+
+            // Act
+            var post = await _wallService.GetWallPostAsync(FeedUser(), FollowedWallId);
+
+            // Assert
+            Assert.That(post.SharedVideo, Is.SameAs(summary));
+        }
+
+        [Test]
+        public async Task Should_Leave_The_Shared_Event_And_Video_Out_Of_Hidden_Posts()
+        {
+            // Arrange
+            var sharedEventId = Guid.NewGuid();
+            MockPostsForFollowedFeed(isPostHidden: true, sharedEventId: sharedEventId.ToString(), sharedVideoId: 7);
+            MockEventPermission(true);
+            _sharedEventSummaryService
+                .GetSummariesAsync(Arg.Any<IReadOnlyCollection<Guid>>(), Arg.Any<UserAndOrganizationDto>(), Arg.Any<CancellationToken>())
+                .Returns(new Dictionary<Guid, SharedEventSummaryDto> { [sharedEventId] = new() { Id = sharedEventId } });
+            _sharedVideoSummaryService
+                .GetSummariesAsync(Arg.Any<IReadOnlyCollection<int>>(), Arg.Any<UserAndOrganizationDto>(), Arg.Any<CancellationToken>())
+                .Returns(new Dictionary<int, SharedVideoSummaryDto> { [7] = new() { Id = 7 } });
+
+            // Act
+            var posts = (await _wallService.GetAllPostsAsync(1, 10, FeedUser(), WallsListFilter.Followed)).ToList();
+            posts.Add(await _wallService.GetWallPostAsync(FeedUser(), FollowedWallId));
+
+            // Assert
+            Assert.That(posts, Has.Count.EqualTo(3));
+            Assert.That(posts.Select(p => p.SharedEventId), Is.All.Null);
+            Assert.That(posts.Select(p => p.SharedEvent), Is.All.Null);
+            Assert.That(posts.Select(p => p.SharedVideoId), Is.All.Null);
+            Assert.That(posts.Select(p => p.SharedVideo), Is.All.Null);
+            await _sharedEventSummaryService.DidNotReceiveWithAnyArgs().GetSummariesAsync(default, default, default);
+            await _sharedVideoSummaryService.DidNotReceiveWithAnyArgs().GetSummariesAsync(default, default, default);
+        }
+
+        [Test]
+        public void Should_Stop_The_Single_Post_Query_When_The_Token_Is_Cancelled()
+        {
+            // Arrange
+            MockPostsForFollowedFeed();
+
+            // Act & Assert
+            Assert.That(
+                async () => await _wallService.GetWallPostAsync(FeedUser(), FollowedWallId, new CancellationToken(true)),
+                Throws.InstanceOf<OperationCanceledException>());
+        }
+
+        [Test]
+        public async Task Should_Pass_The_Token_To_The_Shared_Summaries_Of_A_Single_Post()
+        {
+            // Arrange
+            using var source = new CancellationTokenSource();
+            MockPostsForFollowedFeed(sharedEventId: Guid.NewGuid().ToString(), sharedVideoId: 7);
+
+            // Act
+            await _wallService.GetWallPostAsync(FeedUser(), FollowedWallId, source.Token);
+
+            // Assert
+            await _sharedEventSummaryService.Received(1).GetSummariesAsync(Arg.Any<IReadOnlyCollection<Guid>>(), Arg.Any<UserAndOrganizationDto>(), source.Token);
+            await _sharedVideoSummaryService.Received(1).GetSummariesAsync(Arg.Any<IReadOnlyCollection<int>>(), Arg.Any<UserAndOrganizationDto>(), source.Token);
+        }
+
+        [Test]
         public async Task Should_Not_Return_Main_Wall_Of_Another_Organization_In_Followed_Walls_List()
         {
             // Arrange
@@ -1348,7 +1481,8 @@ namespace Shrooms.Tests.DomainService
             DateTime? eventEndDate = null,
             string sharedEventId = null,
             ApplicationUser author = null,
-            bool isPostHidden = false)
+            bool isPostHidden = false,
+            int? sharedVideoId = null)
         {
             var followedWallMember = new WallMember { Id = 1, UserId = FeedUserId, WallId = FollowedWallId };
             var eventWallMembers = isEventWallMember
@@ -1387,6 +1521,7 @@ namespace Shrooms.Tests.DomainService
                 IsHidden = isPostHidden,
                 MessageBody = PostBody,
                 SharedEventId = sharedEventId,
+                SharedVideoId = sharedVideoId,
                 LastActivity = DateTime.UtcNow,
                 Comments = new List<Comment>(),
                 Likes = new LikesCollection()
@@ -1402,6 +1537,7 @@ namespace Shrooms.Tests.DomainService
                 IsHidden = isPostHidden,
                 MessageBody = PostBody,
                 SharedEventId = sharedEventId,
+                SharedVideoId = sharedVideoId,
                 LastActivity = eventPostLastActivity ?? DateTime.UtcNow.AddMinutes(-1),
                 Comments = new List<Comment>(),
                 Likes = new LikesCollection()
