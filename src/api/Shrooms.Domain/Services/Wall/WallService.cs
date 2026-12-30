@@ -274,8 +274,7 @@ namespace Shrooms.Domain.Services.Wall
         {
             var post = await _postsDbSet
                 .Include(p => p.Wall)
-                .Include(p => p.Comments)
-                .Include(p => p.Wall)
+                .Include(p => p.Comments.OrderBy(comment => comment.Id))
                 .FirstOrDefaultAsync(
                     p =>
                         p.Wall.OrganizationId == userOrg.OrganizationId &&

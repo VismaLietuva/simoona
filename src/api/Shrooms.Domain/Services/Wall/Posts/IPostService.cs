@@ -15,7 +15,8 @@ namespace Shrooms.Domain.Services.Wall.Posts
 
         Task<NewlyCreatedPostDto> CreateNewPostAsync(NewPostDto newPostDto);
 
-        Task ToggleLikeAsync(AddLikeDto addLikeDto, UserAndOrganizationDto userOrg);
+        /// <summary>Returns the post to refresh for everyone viewing it.</summary>
+        Task<PostReactionChangedDto> ToggleLikeAsync(AddLikeDto addLikeDto, UserAndOrganizationDto userOrg);
 
         Task<string> GetPostBodyAsync(int postId);
 

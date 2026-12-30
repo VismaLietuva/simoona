@@ -1,20 +1,25 @@
 using Microsoft.AspNetCore.Mvc;
 using NSubstitute;
+using NSubstitute.ExceptionExtensions;
 using NUnit.Framework;
 using Shrooms.Contracts.Constants;
 using Shrooms.Contracts.DataTransferObjects;
+using Shrooms.Contracts.DataTransferObjects.Wall.Likes;
 using Shrooms.Contracts.DataTransferObjects.Wall.Posts;
 using Shrooms.Contracts.Enums;
+using Shrooms.Contracts.Exceptions;
 using Shrooms.Contracts.Infrastructure;
 using Shrooms.Contracts.ViewModels.Wall.Likes;
 using Shrooms.Domain.Services.Permissions;
 using Shrooms.Domain.Services.Wall;
 using Shrooms.Domain.Services.Wall.Posts;
+using Shrooms.Presentation.Api.BackgroundWorkers;
 using Shrooms.Presentation.Api.Controllers;
 using Shrooms.Tests.Extensions;
 using Shrooms.Tests.ModelMappings;
-using System.Threading;
+using System;
 using System.Threading.Tasks;
+using System.Threading;
 
 namespace Shrooms.Tests.Controllers.WebApi
 {
@@ -90,6 +95,26 @@ namespace Shrooms.Tests.Controllers.WebApi
 
             // Assert
             Assert.That(result, Is.InstanceOf<OkResult>());
+        }
+
+        [Test]
+        public async Task ToggleLike_Should_Refresh_The_Post_For_Other_Viewers()
+        {
+            await _postController.ToggleLike(new AddLikeViewModel { Id = 1, Type = LikeTypeEnum.Like });
+
+            _asyncRunner.Received(1).Run(Arg.Any<Func<ReactionNotifier, Task>>(), Arg.Any<string>());
+        }
+
+        [Test]
+        public async Task ToggleLike_Should_Not_Refresh_Anything_When_The_Reaction_Was_Rejected()
+        {
+            _postService.ToggleLikeAsync(Arg.Any<AddLikeDto>(), Arg.Any<UserAndOrganizationDto>())
+                .ThrowsAsync(new ValidationException(ErrorCodes.ContentDoesNotExist, "Post does not exist"));
+
+            var result = await _postController.ToggleLike(new AddLikeViewModel { Id = 1, Type = LikeTypeEnum.Like });
+
+            Assert.That(result, Is.InstanceOf<BadRequestObjectResult>());
+            _asyncRunner.DidNotReceive().Run(Arg.Any<Func<ReactionNotifier, Task>>(), Arg.Any<string>());
         }
     }
 }
