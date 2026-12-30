@@ -170,6 +170,10 @@ namespace Shrooms.Premium.Domain.Services.ServiceRequests
             var isServiceRequestCategoryAssignee = (await GetCategoryAssigneesAsync(serviceRequest.CategoryName)).Contains(userAndOrganizationDto.UserId);
 
             var statusHasBeenChanged = serviceRequest.StatusId != serviceRequestDto.StatusId && isServiceRequestAdmin;
+            var rejectionIsCleared = (isServiceRequestAdmin || isServiceRequestCategoryAssignee) &&
+                serviceRequest.CoachDecision == ServiceRequestCoachDecision.Rejected &&
+                !PendingServiceRequestStatuses.Contains(serviceRequest.Status.Title) &&
+                PendingServiceRequestStatuses.Contains(newStatus.Title);
 
             if (!isServiceRequestAdmin && !isServiceRequestCreator && !isServiceRequestCategoryAssignee)
             {
@@ -198,9 +202,7 @@ namespace Shrooms.Premium.Domain.Services.ServiceRequests
 
             if (isServiceRequestAdmin || isServiceRequestCategoryAssignee)
             {
-                if (serviceRequest.CoachDecision == ServiceRequestCoachDecision.Rejected &&
-                    !PendingServiceRequestStatuses.Contains(serviceRequest.Status.Title) &&
-                    PendingServiceRequestStatuses.Contains(newStatus.Title))
+                if (rejectionIsCleared)
                 {
                     serviceRequest.CoachDecision = null;
                     serviceRequest.CoachDecisionById = null;
@@ -225,6 +227,13 @@ namespace Shrooms.Premium.Domain.Services.ServiceRequests
             serviceRequest.UpdateMetadata(userAndOrganizationDto.UserId);
 
             await _uow.SaveChangesAsync(false);
+
+            if (rejectionIsCleared)
+            {
+                var requestId = serviceRequest.Id;
+                var reopenedById = userAndOrganizationDto.UserId;
+                _asyncRunner.Run<IServiceRequestNotificationService>(async notifier => await notifier.NotifyCoachAboutReopenedServiceRequestAsync(requestId, reopenedById), _uow.ConnectionName);
+            }
 
             if (!statusHasBeenChanged)
             {

@@ -147,6 +147,35 @@ namespace Shrooms.Premium.Tests.DomainService
             }));
         }
 
+        [TestCase(false)]
+        [TestCase(true)]
+        [SetCulture("en-US")]
+        public async Task NotifyCoachAboutReopenedServiceRequestAsync_AsksOnlyTheCoach(bool coachIsAssignee)
+        {
+            var sut = ServiceWith(BusinessLayerConstants.AdditionalHardwareServiceCategory, coachIsAssignee: coachIsAssignee);
+
+            await sut.NotifyCoachAboutReopenedServiceRequestAsync(7, "admin");
+
+            Assert.That(SentEmails(), Is.EqualTo(new[] { "coach@example.com: Tomas Kazlauskas's request needs your approval" }));
+            await _mailTemplate.Received(1).GenerateAsync(
+                Arg.Is<NewServiceRequestEmailTemplateViewModel>(model => model.IsForCoach && model.FullName == "Tomas Kazlauskas" && model.CoachFullName == "Rasa Petraitiene"),
+                EmailPremiumTemplateCacheKeys.ServiceRequest);
+        }
+
+        [TestCase(BusinessLayerConstants.AdditionalHardwareServiceCategory, "coach", false, "coach")]
+        [TestCase(BusinessLayerConstants.AdditionalHardwareServiceCategory, "coach", true, "admin")]
+        [TestCase(BusinessLayerConstants.AdditionalHardwareServiceCategory, "requester", false, "admin")]
+        [TestCase(BusinessLayerConstants.AdditionalHardwareServiceCategory, null, false, "admin")]
+        [TestCase("Office Supplies", "coach", false, "admin")]
+        public async Task NotifyCoachAboutReopenedServiceRequestAsync_NoOtherCoachToAsk_SendsNothing(string categoryName, string requestersCoachId, bool coachIsDeleted, string reopenedById)
+        {
+            var sut = ServiceWith(categoryName, requestersCoachId, coachIsDeleted: coachIsDeleted);
+
+            await sut.NotifyCoachAboutReopenedServiceRequestAsync(7, reopenedById);
+
+            Assert.That(SentEmails(), Is.Empty);
+        }
+
         [TestCase(ServiceRequestCoachDecision.Approved, "Rasa Petraitiene has approved Tomas Kazlauskas's request", "approved", false)]
         [TestCase(ServiceRequestCoachDecision.Rejected, "Rasa Petraitiene has rejected Tomas Kazlauskas's request", "rejected", true)]
         public async Task NotifyAboutCoachDecisionAsync_EmailsTheRequesterAndAssigneesButNotTheCoach(ServiceRequestCoachDecision decision, string subject, string decisionText, bool isRejected)

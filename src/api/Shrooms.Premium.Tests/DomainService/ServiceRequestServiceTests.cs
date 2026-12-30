@@ -946,12 +946,14 @@ namespace Shrooms.Premium.Tests.DomainService
         public async Task UpdateServiceRequestAsync_RejectedRequestIsReopened_ClearsTheCoachDecision(string callerId, string currentStatus, int newStatusId)
         {
             var request = MockDecidedRequestForStatusChange(ServiceRequestCoachDecision.Rejected, currentStatus);
+            var notifier = NotifyDirectly();
 
             await ChangeStatusAsync(callerId, newStatusId);
 
             ClassicAssert.IsNull(request.CoachDecision);
             ClassicAssert.IsNull(request.CoachDecisionById);
             ClassicAssert.IsNull(request.CoachDecisionAt);
+            await notifier.Received(1).NotifyCoachAboutReopenedServiceRequestAsync(1, callerId);
         }
 
         [TestCase("AdminId", ServiceRequestCoachDecision.Rejected, "Cancelled", 4)]
@@ -962,12 +964,14 @@ namespace Shrooms.Premium.Tests.DomainService
         public async Task UpdateServiceRequestAsync_RejectedRequestIsNotReopened_KeepsTheCoachDecision(string callerId, ServiceRequestCoachDecision decision, string currentStatus, int newStatusId)
         {
             var request = MockDecidedRequestForStatusChange(decision, currentStatus);
+            var notifier = NotifyDirectly();
 
             await ChangeStatusAsync(callerId, newStatusId);
 
             ClassicAssert.AreEqual(decision, request.CoachDecision);
             ClassicAssert.AreEqual("CoachId", request.CoachDecisionById);
             ClassicAssert.IsNotNull(request.CoachDecisionAt);
+            await notifier.DidNotReceiveWithAnyArgs().NotifyCoachAboutReopenedServiceRequestAsync(default, default);
         }
 
         [Test]
@@ -1355,6 +1359,16 @@ namespace Shrooms.Premium.Tests.DomainService
                 .Do(call => captured = call.Arg<Func<IServiceRequestNotificationService, Task>>());
 
             return () => captured;
+        }
+
+        private IServiceRequestNotificationService NotifyDirectly()
+        {
+            var notifier = Substitute.For<IServiceRequestNotificationService>();
+            _asyncRunner
+                .When(runner => runner.Run(Arg.Any<Func<IServiceRequestNotificationService, Task>>(), Arg.Any<string>()))
+                .Do(call => call.Arg<Func<IServiceRequestNotificationService, Task>>()(notifier));
+
+            return notifier;
         }
 
         private async Task<int[]> IdsNeedingApprovalOfAsync(string callerId, params int[] requestIds)
