@@ -872,12 +872,29 @@ namespace Shrooms.Premium.Tests.DomainService
             await _uow.DidNotReceiveWithAnyArgs().SaveChangesAsync(default(bool));
         }
 
+        [TestCase(null, "new.jpg")]
+        [TestCase("old.jpg", "new.jpg")]
+        [TestCase("old.jpg", null)]
+        public async Task UpdateServiceRequestAsync_CoachApproved_RefusesTheRequestersImageChange(string stored, string posted)
+        {
+            var request = MockCoacheeRequestForUpdate(ServiceRequestCoachDecision.Approved);
+            request.PictureId = stored;
+
+            var exception = await Assert.ThrowsAsync<ValidationException>(async () =>
+                await UpdateCoacheeRequestAsync("UserId", "Second monitor", "24-inch", pictureId: posted));
+
+            ClassicAssert.AreEqual(PremiumErrorCodes.ServiceRequestIsApprovedByCoach, exception.ErrorCode);
+            ClassicAssert.AreEqual(stored, request.PictureId);
+            await _uow.DidNotReceiveWithAnyArgs().SaveChangesAsync(default(bool));
+        }
+
         [Test]
         public async Task UpdateServiceRequestAsync_CoachApproved_StillSavesTheRequestersPriority()
         {
             var request = MockCoacheeRequestForUpdate(ServiceRequestCoachDecision.Approved);
+            request.PictureId = "old.jpg";
 
-            await UpdateCoacheeRequestAsync("UserId", "Second monitor ", "24-inch");
+            await UpdateCoacheeRequestAsync("UserId", "Second monitor ", "24-inch", pictureId: "old.jpg");
 
             ClassicAssert.AreEqual(1, request.PriorityId);
             await _uow.Received(1).SaveChangesAsync(false);
@@ -891,11 +908,12 @@ namespace Shrooms.Premium.Tests.DomainService
             var request = MockCoacheeRequestForUpdate(ServiceRequestCoachDecision.Approved);
             request.EmployeeId = requesterId;
 
-            await UpdateCoacheeRequestAsync(callerId, "Monitor", "27-inch", 1);
+            await UpdateCoacheeRequestAsync(callerId, "Monitor", "27-inch", 1, "new.jpg");
 
             ClassicAssert.AreEqual("Monitor", request.Title);
             ClassicAssert.AreEqual("27-inch", request.Description);
             ClassicAssert.AreEqual("test1", request.CategoryName);
+            ClassicAssert.AreEqual("new.jpg", request.PictureId);
         }
 
         [Test]
@@ -1260,10 +1278,10 @@ namespace Shrooms.Premium.Tests.DomainService
             return request;
         }
 
-        private async Task UpdateCoacheeRequestAsync(string userId, string title, string description, int categoryId = 4)
+        private async Task UpdateCoacheeRequestAsync(string userId, string title, string description, int categoryId = 4, string pictureId = null)
         {
             await _serviceRequestService.UpdateServiceRequestAsync(
-                new ServiceRequestDto { Id = 1, Title = title, Description = description, PriorityId = 1, StatusId = 2, ServiceRequestCategoryId = categoryId },
+                new ServiceRequestDto { Id = 1, Title = title, Description = description, PriorityId = 1, StatusId = 2, ServiceRequestCategoryId = categoryId, PictureId = pictureId },
                 new UserAndOrganizationDto { OrganizationId = 1, UserId = userId });
         }
 

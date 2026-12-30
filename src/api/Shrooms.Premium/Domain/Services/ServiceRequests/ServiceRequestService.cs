@@ -190,9 +190,10 @@ namespace Shrooms.Premium.Domain.Services.ServiceRequests
                 serviceRequest.CoachDecision == ServiceRequestCoachDecision.Approved &&
                 (IsTextChanged(serviceRequest.Title, serviceRequestDto.Title) ||
                  IsTextChanged(serviceRequest.Description, serviceRequestDto.Description) ||
+                 IsTextChanged(serviceRequest.PictureId, serviceRequestDto.PictureId) ||
                  serviceRequest.CategoryName != newCategoryName))
             {
-                throw new ValidationException(PremiumErrorCodes.ServiceRequestIsApprovedByCoach, "The requester cannot change the title, description or category after the coach approved the request");
+                throw new ValidationException(PremiumErrorCodes.ServiceRequestIsApprovedByCoach, "The requester cannot change the title, description, category or image after the coach approved the request");
             }
 
             if (isServiceRequestAdmin || isServiceRequestCategoryAssignee)
