@@ -44,5 +44,6 @@
         public const string VideoLibrary = "VIDEOLIBRARY_BASIC";
         public const string TimeRegistration = "TIMEREGISTRATION_BASIC";
         public const string Poll = "POLL_BASIC";
+        public const string Inventory = "INVENTORY_BASIC";
     }
 }

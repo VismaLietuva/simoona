@@ -14,6 +14,7 @@ using Shrooms.DataLayer.DAL.EntityTypeConfigurations;
 using Shrooms.DataLayer.DAL.EntityTypeConfigurations.Badges;
 using Shrooms.DataLayer.DAL.EntityTypeConfigurations.Polls;
 using Shrooms.DataLayer.DAL.EntityTypeConfigurations.Seats;
+using Shrooms.DataLayer.DAL.EntityTypeConfigurations.Inventory;
 using Shrooms.DataLayer.DAL.EntityTypeConfigurations.TimeRegistration;
 using Shrooms.DataLayer.DAL.EntityTypeConfigurations.Vacations;
 using Shrooms.DataLayer.DAL.EntityTypeConfigurations.VideoLibrary;
@@ -32,6 +33,7 @@ using Shrooms.DataLayer.EntityModels.Models.Notifications;
 using Shrooms.DataLayer.EntityModels.Models.Group;
 using Shrooms.DataLayer.EntityModels.Models.Polls;
 using Shrooms.DataLayer.EntityModels.Models.Seats;
+using Shrooms.DataLayer.EntityModels.Models.Inventory;
 using Shrooms.DataLayer.EntityModels.Models.TimeRegistration;
 using Shrooms.DataLayer.EntityModels.Models.Vacations;
 using Shrooms.DataLayer.EntityModels.Models.VideoLibrary;
@@ -248,6 +250,24 @@ namespace Shrooms.DataLayer.DAL
 
         public virtual DbSet<McpAccessUser> McpAccessUsers { get; set; }
 
+        public virtual DbSet<InventoryListEntry> InventoryListEntries { get; set; }
+
+        public virtual DbSet<InventoryStatus> InventoryStatuses { get; set; }
+
+        public virtual DbSet<InventoryField> InventoryFields { get; set; }
+
+        public virtual DbSet<InventoryFieldset> InventoryFieldsets { get; set; }
+
+        public virtual DbSet<InventoryFieldsetField> InventoryFieldsetFields { get; set; }
+
+        public virtual DbSet<InventoryModel> InventoryModels { get; set; }
+
+        public virtual DbSet<InventoryAsset> InventoryAssets { get; set; }
+
+        public virtual DbSet<InventoryAssetValue> InventoryAssetValues { get; set; }
+
+        public virtual DbSet<InventoryAssetEvent> InventoryAssetEvents { get; set; }
+
         public int SaveChanges(string userId)
         {
             UpdateEntityMetadata(ChangeTracker.Entries(), userId);
@@ -371,6 +391,15 @@ namespace Shrooms.DataLayer.DAL
             modelBuilder.ApplyConfiguration(new KudosCalculatorSettingsEntityConfig());
             modelBuilder.ApplyConfiguration(new PersonalAccessTokenEntityConfig());
             modelBuilder.ApplyConfiguration(new McpAccessUserEntityConfig());
+            modelBuilder.ApplyConfiguration(new InventoryListEntryEntityConfig());
+            modelBuilder.ApplyConfiguration(new InventoryStatusEntityConfig());
+            modelBuilder.ApplyConfiguration(new InventoryFieldEntityConfig());
+            modelBuilder.ApplyConfiguration(new InventoryFieldsetEntityConfig());
+            modelBuilder.ApplyConfiguration(new InventoryFieldsetFieldEntityConfig());
+            modelBuilder.ApplyConfiguration(new InventoryModelEntityConfig());
+            modelBuilder.ApplyConfiguration(new InventoryAssetEntityConfig());
+            modelBuilder.ApplyConfiguration(new InventoryAssetValueEntityConfig());
+            modelBuilder.ApplyConfiguration(new InventoryAssetEventEntityConfig());
 
             new OtherEntitiesConfig(modelBuilder).Add();
 

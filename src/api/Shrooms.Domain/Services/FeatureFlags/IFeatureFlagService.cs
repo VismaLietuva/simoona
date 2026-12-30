@@ -11,6 +11,8 @@ namespace Shrooms.Domain.Services.FeatureFlags
 
         Task<IEnumerable<string>> GetEnabledAsync(UserAndOrganizationDto userOrg);
 
+        Task<bool> IsEnabledAsync(string name, UserAndOrganizationDto userOrg);
+
         Task<int> CreateAsync(NewFeatureFlagDto input, UserAndOrganizationDto userOrg);
 
         Task UpdateAsync(int id, UpdateFeatureFlagDto input, UserAndOrganizationDto userOrg);
