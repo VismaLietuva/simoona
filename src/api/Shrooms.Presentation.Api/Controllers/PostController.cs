@@ -208,10 +208,14 @@ namespace Shrooms.Presentation.Api.Controllers
 
             var userAndOrg = GetUserAndOrganization();
             var addLikeDto = _mapper.Map<AddLikeDto>(addLikeViewModel);
+            var userHubDto = GetUserAndOrganizationHub();
 
             try
             {
-                await _postService.ToggleLikeAsync(addLikeDto, userAndOrg);
+                var changedPost = await _postService.ToggleLikeAsync(addLikeDto, userAndOrg);
+
+                _asyncRunner.Run<ReactionNotifier>(async notifier => await notifier.NotifyAboutReactionAsync(changedPost, userHubDto), GetOrganizationName());
+
                 return Ok();
             }
             catch (ValidationException e)

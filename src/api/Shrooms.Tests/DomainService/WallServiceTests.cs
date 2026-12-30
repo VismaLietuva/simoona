@@ -14,6 +14,7 @@ using Shrooms.Contracts.DataTransferObjects.Wall;
 using Shrooms.Contracts.DataTransferObjects.Wall.Posts;
 using Shrooms.Contracts.Enums;
 using Shrooms.Contracts.Exceptions;
+using Shrooms.DataLayer.DAL;
 using Shrooms.DataLayer.EntityModels.Models;
 using Shrooms.DataLayer.EntityModels.Models.Events;
 using Shrooms.DataLayer.EntityModels.Models.Multiwall;
@@ -1359,6 +1360,40 @@ namespace Shrooms.Tests.DomainService
             Assert.That(posts.Select(p => p.SharedVideo), Is.All.Null);
             await _sharedEventSummaryService.DidNotReceiveWithAnyArgs().GetSummariesAsync(default, default, default);
             await _sharedVideoSummaryService.DidNotReceiveWithAnyArgs().GetSummariesAsync(default, default, default);
+        }
+
+        [Test]
+        public async Task Should_Return_The_Comments_Of_A_Single_Post_In_The_Same_Order_As_The_Feed()
+        {
+            // Arrange: a mocked DbSet ignores Include, so this needs EF. The in-memory provider returns rows in the
+            // order they were saved, while SQL Server would mostly return them by id even without the ordering.
+            var options = new DbContextOptionsBuilder<ShroomsDbContext>()
+                .UseInMemoryDatabase(Guid.NewGuid().ToString())
+                .Options;
+
+            await using (var arrangeContext = new ShroomsDbContext(options))
+            {
+                arrangeContext.Add(new Wall { Id = FollowedWallId, OrganizationId = FeedUser().OrganizationId, Type = WallType.UserCreated, Name = "Wall" });
+                arrangeContext.Add(new Post { Id = 5, WallId = FollowedWallId, MessageBody = PostBody, Likes = new LikesCollection() });
+                await arrangeContext.SaveChangesAsync(false);
+
+                foreach (var commentId in new[] { 30, 10, 20 })
+                {
+                    arrangeContext.Add(new Comment { Id = commentId, PostId = 5, MessageBody = "comment", Likes = new LikesCollection() });
+                    await arrangeContext.SaveChangesAsync(false);
+                }
+            }
+
+            await using var dbContext = new ShroomsDbContext(options);
+            var wallService = new WallService(ModelMapper.Create(), new UnitOfWork2(dbContext), _permissionService, _sharedEventSummaryService, _sharedVideoSummaryService);
+
+            // Act
+            var feedPost = (await wallService.GetWallPostsAsync(1, 10, FeedUser(), FollowedWallId)).Single();
+            var singlePost = await wallService.GetWallPostAsync(FeedUser(), 5);
+
+            // Assert
+            Assert.That(feedPost.Comments.Select(comment => comment.Id), Is.EqualTo(new[] { 10, 20, 30 }));
+            Assert.That(singlePost.Comments.Select(comment => comment.Id), Is.EqualTo(new[] { 10, 20, 30 }));
         }
 
         [Test]

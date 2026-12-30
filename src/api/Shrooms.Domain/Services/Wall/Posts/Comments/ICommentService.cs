@@ -13,7 +13,8 @@ namespace Shrooms.Domain.Services.Wall.Posts.Comments
 
         Task<CommentCreatedDto> CreateCommentAsync(NewCommentDto commentDto);
 
-        Task ToggleLikeAsync(AddLikeDto addLikeDto, UserAndOrganizationDto userOrg);
+        /// <summary>Returns the post to refresh for everyone viewing it.</summary>
+        Task<PostReactionChangedDto> ToggleLikeAsync(AddLikeDto addLikeDto, UserAndOrganizationDto userOrg);
 
         Task DeleteCommentAsync(int id, UserAndOrganizationDto userOrg);
 
