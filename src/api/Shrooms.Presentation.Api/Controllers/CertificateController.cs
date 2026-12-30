@@ -136,15 +136,17 @@ namespace Shrooms.Presentation.Api.Controllers
 
             var currentUserId = GetUserAndOrganization().UserId;
             var isAdministrator = await _permissionService.UserHasPermissionAsync(GetUserAndOrganization(), AdministrationPermissions.Certificate);
-            if (!isAdministrator && crudViewModel.ApplicationUserId != currentUserId)
-            {
-                return BadRequest();
-            }
 
             var certificate = await _certificateRepository.Get(c => c.Id == crudViewModel.Id, includeProperties: "Exams").FirstOrDefaultAsync();
             if (certificate == null)
             {
                 return NotFound();
+            }
+
+            // The stored owner decides, not the owner id in the request: the caller chooses that one.
+            if (!isAdministrator && certificate.ApplicationUserId != currentUserId)
+            {
+                return BadRequest();
             }
 
             certificate.Exams = await MapExamsAsync(crudViewModel);
