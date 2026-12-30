@@ -347,7 +347,9 @@ namespace Shrooms.Premium.Domain.Services.Lotteries
                 throw new LotteryException("Thanks for trying - you were charged double Kudos for this without getting a ticket.");
             }
 
-            var totalTicketCost = lotteryDetailsDto.EntryFee * buyTicketsDto.TicketCount;
+            _lotteryValidator.CheckIfTicketCountIsWithinLimit(buyTicketsDto.TicketCount);
+
+            var totalTicketCost = (long)lotteryDetailsDto.EntryFee * buyTicketsDto.TicketCount;
 
             _lotteryValidator.CheckIfUserHasEnoughKudos(buyerUser, totalTicketCost);
 
@@ -357,7 +359,7 @@ namespace Shrooms.Premium.Domain.Services.Lotteries
             {
                 ReceivingUserIds = new List<string> { buyerUser.Id },
                 PointsTypeId = minusKudosTypeId,
-                MultiplyBy = totalTicketCost,
+                MultiplyBy = checked((int)totalTicketCost),
                 Comment = $"{buyTicketsDto.TicketCount} ticket(s) for lottery {lotteryDetailsDto.Title}",
                 UserId = buyerUser.Id,
                 OrganizationId = buyerUser.OrganizationId
@@ -375,12 +377,17 @@ namespace Shrooms.Premium.Domain.Services.Lotteries
             var receivers = buyTicketsDto.Receivers;
             var receiverIds = receivers.Select(receiver => receiver.UserId);
 
+            foreach (var receiver in receivers)
+            {
+                _lotteryValidator.CheckIfTicketCountIsWithinLimit(receiver.TicketCount);
+            }
+
             var totalTicketCount = receivers.Sum(receiver => receiver.TicketCount);
 
             _lotteryValidator.CheckIfGiftedTicketLimitIsExceeded(lotteryDetailsDto.Buyer, totalTicketCount);
             await _lotteryValidator.CheckIfGiftReceiversExistAsync(receiverIds, userOrg);
 
-            var totalTicketCost = lotteryDetailsDto.EntryFee * totalTicketCount;
+            var totalTicketCost = (long)lotteryDetailsDto.EntryFee * totalTicketCount;
 
             _lotteryValidator.CheckIfUserHasEnoughKudos(buyerUser, totalTicketCost);
 
@@ -390,7 +397,7 @@ namespace Shrooms.Premium.Domain.Services.Lotteries
             {
                 ReceivingUserIds = receiverIds,
                 PointsTypeId = kudosMinusTypeId,
-                MultiplyBy = totalTicketCost,
+                MultiplyBy = checked((int)totalTicketCost),
                 Comment = $"{buyTicketsDto.TicketCount} ticket(s) for lottery {lotteryDetailsDto.Title}",
                 UserId = buyerUser.Id,
                 OrganizationId = buyerUser.OrganizationId

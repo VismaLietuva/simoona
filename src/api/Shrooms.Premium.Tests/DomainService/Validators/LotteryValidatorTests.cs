@@ -361,6 +361,18 @@ namespace Shrooms.Premium.Tests.DomainService.Validators
 
 
         [Test]
+        public void CheckIfTicketCountIsWithinLimit_CountAboveLimit_ThrowsLotteryException()
+        {
+            Assert.Throws<LotteryException>(() => _sut.CheckIfTicketCountIsWithinLimit(LotteryValidator.MaxTicketsPerPurchase + 1));
+        }
+
+        [Test]
+        public void CheckIfTicketCountIsWithinLimit_CountAtLimit_DoesNotThrow()
+        {
+            Assert.DoesNotThrow(() => _sut.CheckIfTicketCountIsWithinLimit(LotteryValidator.MaxTicketsPerPurchase));
+        }
+
+        [Test]
         public void IsValidTicketCount_CountLessOrEqualZero_ReturnsFalse()
         {
             // Arrange
