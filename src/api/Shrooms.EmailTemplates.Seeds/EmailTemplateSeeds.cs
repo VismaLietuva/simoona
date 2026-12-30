@@ -32,8 +32,8 @@ namespace Shrooms.EmailTemplates.Seeds
                 SettingsUrl, "Second monitor", "Tomas Kazlauskas",
                 "https://simoona.example.com/service-requests/1", "Rasa Petraitiene", true), "Coach"),
             new(EmailPremiumTemplateCacheKeys.ServiceRequestCoachDecision, new ServiceRequestCoachDecisionEmailTemplateViewModel(
-                SettingsUrl, "Second monitor", "Rasa Petraitiene", "Tomas Kazlauskas", null,
-                "https://simoona.example.com/service-requests/1"), "Withdrawn")
+                SettingsUrl, "Second monitor", "Rasa Petraitiene", "Tomas Kazlauskas", "rejected", true,
+                "https://simoona.example.com/service-requests/1"), "Rejected")
         };
 
         private static IReadOnlyList<EmailTemplateSeed> BuildAll()
@@ -140,7 +140,7 @@ namespace Shrooms.EmailTemplates.Seeds
                     SettingsUrl, "Broken monitor at desk 14", "Rasa Petraitiene", "Done",
                     "https://simoona.example.com/service-requests/1")),
                 new(EmailPremiumTemplateCacheKeys.ServiceRequestCoachDecision, new ServiceRequestCoachDecisionEmailTemplateViewModel(
-                    SettingsUrl, "Second monitor", "Rasa Petraitiene", "Tomas Kazlauskas", "approved",
+                    SettingsUrl, "Second monitor", "Rasa Petraitiene", "Tomas Kazlauskas", "approved", false,
                     "https://simoona.example.com/service-requests/1")),
                 new(EmailPremiumTemplateCacheKeys.StartedLottery, new StartedLotteryEmailTemplateViewModel(
                     new LotteryStartedEmailDto

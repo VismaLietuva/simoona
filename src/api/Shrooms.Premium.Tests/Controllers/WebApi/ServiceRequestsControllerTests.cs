@@ -436,7 +436,7 @@ namespace Shrooms.Premium.Tests.Controllers.WebApi
         {
             SignInAs(caller);
             _serviceRequestService
-                .SetCoachDecisionAsync(Arg.Any<int>(), Arg.Any<ServiceRequestCoachDecision?>(), Arg.Any<UserAndOrganizationDto>())
+                .SetCoachDecisionAsync(Arg.Any<int>(), Arg.Any<ServiceRequestCoachDecision>(), Arg.Any<UserAndOrganizationDto>())
                 .Returns(Task.FromException(new UnauthorizedAccessException()));
 
             var result = await _sut.CoachDecision(new ServiceRequestCoachDecisionViewModel { ServiceRequestId = 1, Decision = ServiceRequestCoachDecision.Approved });
@@ -449,18 +449,17 @@ namespace Shrooms.Premium.Tests.Controllers.WebApi
         {
             SignInAs(Caller.Coach);
             _serviceRequestService
-                .SetCoachDecisionAsync(Arg.Any<int>(), Arg.Any<ServiceRequestCoachDecision?>(), Arg.Any<UserAndOrganizationDto>())
+                .SetCoachDecisionAsync(Arg.Any<int>(), Arg.Any<ServiceRequestCoachDecision>(), Arg.Any<UserAndOrganizationDto>())
                 .Returns(Task.FromException(new ValidationException(PremiumErrorCodes.ServiceRequestIsClosed, "Service request is no longer pending")));
 
-            var result = await _sut.CoachDecision(new ServiceRequestCoachDecisionViewModel { ServiceRequestId = 1, Decision = null });
+            var result = await _sut.CoachDecision(new ServiceRequestCoachDecisionViewModel { ServiceRequestId = 1, Decision = ServiceRequestCoachDecision.Approved });
 
             ClassicAssert.IsInstanceOf<BadRequestObjectResult>(result);
         }
 
         [TestCase("\"Approved\"", ServiceRequestCoachDecision.Approved)]
         [TestCase("\"Rejected\"", ServiceRequestCoachDecision.Rejected)]
-        [TestCase("null", null)]
-        public void CoachDecisionBody_ContractValues_Deserialize(string decision, ServiceRequestCoachDecision? expected)
+        public void CoachDecisionBody_ContractValues_Deserialize(string decision, ServiceRequestCoachDecision expected)
         {
             var body = JsonConvert.DeserializeObject<ServiceRequestCoachDecisionViewModel>(
                 $"{{ \"serviceRequestId\": 5, \"decision\": {decision} }}",
@@ -470,12 +469,14 @@ namespace Shrooms.Premium.Tests.Controllers.WebApi
             ClassicAssert.AreEqual(expected, body.Decision);
         }
 
-        [Test]
-        public void CoachDecisionBody_WithoutDecision_IsRejectedInsteadOfUndoing()
+        [TestCase("{ \"serviceRequestId\": 5 }")]
+        [TestCase("{ \"serviceRequestId\": 5, \"decision\": null }")]
+        public void CoachDecisionBody_WithoutDecision_FailsValidation(string json)
         {
-            Assert.Throws<JsonSerializationException>(() => JsonConvert.DeserializeObject<ServiceRequestCoachDecisionViewModel>(
-                "{ \"serviceRequestId\": 5 }",
-                ApiJsonSettings.Create()));
+            var body = JsonConvert.DeserializeObject<ServiceRequestCoachDecisionViewModel>(json, ApiJsonSettings.Create());
+
+            ClassicAssert.IsFalse(System.ComponentModel.DataAnnotations.Validator.TryValidateObject(
+                body, new System.ComponentModel.DataAnnotations.ValidationContext(body), null, true));
         }
 
         [Test]

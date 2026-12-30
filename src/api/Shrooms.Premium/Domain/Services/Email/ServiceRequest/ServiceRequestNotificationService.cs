@@ -149,7 +149,7 @@ namespace Shrooms.Premium.Domain.Services.Email.ServiceRequest
                 EmailPremiumTemplateCacheKeys.ServiceRequestUpdate);
         }
 
-        public async Task NotifyAboutCoachDecisionAsync(int serviceRequestId, ServiceRequestCoachDecision? decision, string coachId)
+        public async Task NotifyAboutCoachDecisionAsync(int serviceRequestId, ServiceRequestCoachDecision decision, string coachId)
         {
             var serviceRequest = await _serviceRequestDbSet.SingleAsync(s => s.Id == serviceRequestId);
             var organizationName = await GetOrganizationNameAsync(serviceRequest.OrganizationId);
@@ -162,20 +162,19 @@ namespace Shrooms.Premium.Domain.Services.Email.ServiceRequest
 
             var coachName = await GetUserFullNameAsync(coachId);
             var requesterName = await GetUserFullNameAsync(serviceRequest.EmployeeId);
-            var decisionText = decision?.ToString().ToLowerInvariant();
+            var decisionText = decision.ToString().ToLowerInvariant();
             var emailTemplateViewModel = new ServiceRequestCoachDecisionEmailTemplateViewModel(
                 GetNotificationSettingsUrl(organizationName),
                 serviceRequest.Title,
                 coachName,
                 requesterName,
                 decisionText,
+                decision == ServiceRequestCoachDecision.Rejected,
                 _appSettings.ServiceRequestUrl(organizationName, serviceRequest.Id));
 
             await SendMultipleEmailsAsync(
                 emails,
-                decision == null
-                    ? $"{coachName} has withdrawn their decision on {requesterName}'s request"
-                    : $"{coachName} has {decisionText} {requesterName}'s request",
+                $"{coachName} has {decisionText} {requesterName}'s request",
                 emailTemplateViewModel,
                 EmailPremiumTemplateCacheKeys.ServiceRequestCoachDecision);
         }

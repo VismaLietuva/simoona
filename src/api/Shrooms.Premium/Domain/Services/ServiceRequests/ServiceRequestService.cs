@@ -22,6 +22,7 @@ namespace Shrooms.Premium.Domain.Services.ServiceRequests
     public class ServiceRequestService : IServiceRequestService
     {
         private const string ServiceRequestStatusDone = "Done";
+        private const string ServiceRequestStatusCancelled = "Cancelled";
         private const string ServiceRequestCategoryKudos = "Kudos";
         private const string ServiceRequestCategoryAdditionalHardware = BusinessLayerConstants.AdditionalHardwareServiceCategory;
 
@@ -185,6 +186,15 @@ namespace Shrooms.Premium.Domain.Services.ServiceRequests
                 throw new ValidationException(ErrorCodes.InvalidCategoryChange, $"Cannot change from {serviceRequest.CategoryName} category to {ServiceRequestCategoryKudos}");
             }
 
+            if (isServiceRequestCreator && !isServiceRequestAdmin &&
+                serviceRequest.CoachDecision == ServiceRequestCoachDecision.Approved &&
+                (IsTextChanged(serviceRequest.Title, serviceRequestDto.Title) ||
+                 IsTextChanged(serviceRequest.Description, serviceRequestDto.Description) ||
+                 serviceRequest.CategoryName != newCategoryName))
+            {
+                throw new ValidationException(PremiumErrorCodes.ServiceRequestIsApprovedByCoach, "The requester cannot change the title, description or category after the coach approved the request");
+            }
+
             if (isServiceRequestAdmin || isServiceRequestCategoryAssignee)
             {
                 serviceRequest.Title = serviceRequestDto.Title;
@@ -286,10 +296,10 @@ namespace Shrooms.Premium.Domain.Services.ServiceRequests
 
         public async Task<bool> CanDecideAsCoachAsync(int requestId, UserAndOrganizationDto userAndOrganizationDto, CancellationToken cancellationToken = default)
         {
-            return await DecidableBy(userAndOrganizationDto).AnyAsync(x => x.Id == requestId, cancellationToken);
+            return await NeedingApprovalBy(userAndOrganizationDto).AnyAsync(x => x.Id == requestId, cancellationToken);
         }
 
-        public async Task SetCoachDecisionAsync(int requestId, ServiceRequestCoachDecision? decision, UserAndOrganizationDto userAndOrganizationDto)
+        public async Task SetCoachDecisionAsync(int requestId, ServiceRequestCoachDecision decision, UserAndOrganizationDto userAndOrganizationDto)
         {
             var serviceRequest = await _serviceRequestsDbSet
                 .Include(x => x.Status)
@@ -305,19 +315,29 @@ namespace Shrooms.Premium.Domain.Services.ServiceRequests
                 throw new UnauthorizedAccessException();
             }
 
-            if (!PendingServiceRequestStatuses.Contains(serviceRequest.Status.Title))
-            {
-                throw new ValidationException(PremiumErrorCodes.ServiceRequestIsClosed, "Service request is no longer pending");
-            }
-
             if (serviceRequest.CoachDecision == decision)
             {
                 return;
             }
 
+            if (serviceRequest.CoachDecision != null)
+            {
+                throw new ValidationException(PremiumErrorCodes.ServiceRequestCoachDecisionIsFinal, "The coach decision is already saved and cannot be changed");
+            }
+
+            if (!PendingServiceRequestStatuses.Contains(serviceRequest.Status.Title))
+            {
+                throw new ValidationException(PremiumErrorCodes.ServiceRequestIsClosed, "Service request is no longer pending");
+            }
+
+            if (decision == ServiceRequestCoachDecision.Rejected)
+            {
+                serviceRequest.Status = await _serviceRequestStatusDbSet.SingleAsync(x => x.Title == ServiceRequestStatusCancelled);
+            }
+
             serviceRequest.CoachDecision = decision;
-            serviceRequest.CoachDecisionById = decision == null ? null : userAndOrganizationDto.UserId;
-            serviceRequest.CoachDecisionAt = decision == null ? null : DateTime.UtcNow;
+            serviceRequest.CoachDecisionById = userAndOrganizationDto.UserId;
+            serviceRequest.CoachDecisionAt = DateTime.UtcNow;
 
             await _uow.SaveChangesAsync(false);
 
@@ -327,11 +347,6 @@ namespace Shrooms.Premium.Domain.Services.ServiceRequests
 
         private IQueryable<ServiceRequest> NeedingApprovalBy(UserAndOrganizationDto coach)
         {
-            return DecidableBy(coach).Where(x => x.CoachDecision == null);
-        }
-
-        private IQueryable<ServiceRequest> DecidableBy(UserAndOrganizationDto coach)
-        {
             var coachId = coach.UserId;
 
             return _serviceRequestsDbSet.Where(x =>
@@ -339,7 +354,13 @@ namespace Shrooms.Premium.Domain.Services.ServiceRequests
                 x.CategoryName == ServiceRequestCategoryAdditionalHardware &&
                 x.Employee.ManagerId == coachId &&
                 !x.Employee.IsDeleted &&
+                x.CoachDecision == null &&
                 PendingServiceRequestStatuses.Contains(x.Status.Title));
+        }
+
+        private static bool IsTextChanged(string stored, string posted)
+        {
+            return (stored ?? string.Empty).Trim() != (posted ?? string.Empty).Trim();
         }
 
         public async Task<IEnumerable<ServiceRequestCategoryDto>> GetCategoriesAsync(CancellationToken cancellationToken = default)
@@ -466,8 +487,8 @@ namespace Shrooms.Premium.Domain.Services.ServiceRequests
                 return await pending.CountAsync(cancellationToken);
             }
 
-            // The rule the list applies: their own requests and the ones in categories they
-            // are assigned to. The category names are read first on purpose. Checking the
+            // The rule the list applies: their own requests, the ones in categories they are
+            // assigned to and their reports' Additional Hardware requests. The category names are read first on purpose. Checking the
             // assignment inside the count made SQL Server compare category names for every
             // request, which cost more than the list this replaces; with the names known, and
             // usually none, the count can go straight to the caller's own requests.
@@ -479,7 +500,11 @@ namespace Shrooms.Premium.Domain.Services.ServiceRequests
                 .ToListAsync(cancellationToken);
 
             return await pending
-                .CountAsync(x => x.EmployeeId == userId || assignedCategoryNames.Contains(x.CategoryName), cancellationToken);
+                .CountAsync(
+                    x => x.EmployeeId == userId ||
+                         assignedCategoryNames.Contains(x.CategoryName) ||
+                         (x.CategoryName == ServiceRequestCategoryAdditionalHardware && x.Employee.ManagerId == userId),
+                    cancellationToken);
         }
 
         private async Task<List<string>> GetCategoryAssigneesAsync(string categoryName)

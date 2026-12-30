@@ -60,6 +60,8 @@
         // Service Request, 7**
         public const int ServiceRequestIsClosed = 700;
         public const int ServiceRequestCategoryInUse = 701;
+        public const int ServiceRequestIsApprovedByCoach = 702;
+        public const int ServiceRequestCoachDecisionIsFinal = 703;
 
         // Vacation, 10**
         public const int VacationBotError = 1000;

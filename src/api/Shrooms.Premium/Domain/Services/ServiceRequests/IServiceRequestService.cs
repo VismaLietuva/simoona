@@ -23,7 +23,7 @@ namespace Shrooms.Premium.Domain.Services.ServiceRequests
 
         Task<bool> CanDecideAsCoachAsync(int requestId, UserAndOrganizationDto userAndOrganizationDto, CancellationToken cancellationToken = default);
 
-        Task SetCoachDecisionAsync(int requestId, ServiceRequestCoachDecision? decision, UserAndOrganizationDto userAndOrganizationDto);
+        Task SetCoachDecisionAsync(int requestId, ServiceRequestCoachDecision decision, UserAndOrganizationDto userAndOrganizationDto);
 
         Task CreateCategoryAsync(ServiceRequestCategoryDto category, string userId);
 
@@ -37,8 +37,8 @@ namespace Shrooms.Premium.Domain.Services.ServiceRequests
 
         /// <summary>
         /// How many of the requests the caller can see are still open or in progress:
-        /// every request for an administrator, and for everyone else their own requests
-        /// and the ones in categories they are assigned to.
+        /// every request for an administrator, and for everyone else their own requests,
+        /// the ones in categories they are assigned to and their reports' Additional Hardware requests.
         /// </summary>
         Task<int> GetPendingCountAsync(UserAndOrganizationDto userAndOrganizationDto, CancellationToken cancellationToken = default);
     }

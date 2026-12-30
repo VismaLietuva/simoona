@@ -147,9 +147,9 @@ namespace Shrooms.Premium.Tests.DomainService
             }));
         }
 
-        [TestCase(ServiceRequestCoachDecision.Rejected, "Rasa Petraitiene has rejected Tomas Kazlauskas's request", "rejected")]
-        [TestCase(null, "Rasa Petraitiene has withdrawn their decision on Tomas Kazlauskas's request", null)]
-        public async Task NotifyAboutCoachDecisionAsync_EmailsTheRequesterAndAssigneesButNotTheCoach(ServiceRequestCoachDecision? decision, string subject, string decisionText)
+        [TestCase(ServiceRequestCoachDecision.Approved, "Rasa Petraitiene has approved Tomas Kazlauskas's request", "approved", false)]
+        [TestCase(ServiceRequestCoachDecision.Rejected, "Rasa Petraitiene has rejected Tomas Kazlauskas's request", "rejected", true)]
+        public async Task NotifyAboutCoachDecisionAsync_EmailsTheRequesterAndAssigneesButNotTheCoach(ServiceRequestCoachDecision decision, string subject, string decisionText, bool isRejected)
         {
             var sut = ServiceWith(BusinessLayerConstants.AdditionalHardwareServiceCategory, coachIsAssignee: true);
 
@@ -161,6 +161,7 @@ namespace Shrooms.Premium.Tests.DomainService
                     model.FullName == "Rasa Petraitiene" &&
                     model.RequesterFullName == "Tomas Kazlauskas" &&
                     model.Decision == decisionText &&
+                    model.IsRejected == isRejected &&
                     model.ServiceRequestTitle == "Second monitor"),
                 EmailPremiumTemplateCacheKeys.ServiceRequestCoachDecision);
         }

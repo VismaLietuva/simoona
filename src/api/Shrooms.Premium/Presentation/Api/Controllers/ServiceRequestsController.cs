@@ -128,7 +128,7 @@ namespace Shrooms.Premium.Presentation.Api.Controllers
 
             try
             {
-                await _serviceRequestService.SetCoachDecisionAsync(model.ServiceRequestId, model.Decision, GetUserAndOrganization());
+                await _serviceRequestService.SetCoachDecisionAsync(model.ServiceRequestId, model.Decision.Value, GetUserAndOrganization());
             }
             catch (ValidationException e)
             {

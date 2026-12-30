@@ -60,6 +60,8 @@ namespace Shrooms.Premium.Tests.DomainService
             _serviceRequestStatusDbSet = Substitute.For<DbSet<ServiceRequestStatus>, IQueryable<ServiceRequestStatus>, IAsyncEnumerable<ServiceRequestStatus>>();
             _uow.GetDbSet<ServiceRequestStatus>().Returns(_serviceRequestStatusDbSet);
 
+            _serviceRequestStatusDbSet.SetDbSetDataForAsync(new[] { new ServiceRequestStatus { Id = 3, Title = "Cancelled" } });
+
             _permissionService = Substitute.For<IPermissionService>();
             _asyncRunner = Substitute.For<IAsyncRunner>();
             _serviceRequestService = new ServiceRequestService(_uow, _permissionService, _asyncRunner);
@@ -112,6 +114,24 @@ namespace Shrooms.Premium.Tests.DomainService
                 new UserAndOrganizationDto { OrganizationId = 1, UserId = "AssigneeId" });
 
             Assert.That(count, Is.EqualTo(2));
+        }
+
+        [TestCase(null)]
+        [TestCase(ServiceRequestCoachDecision.Approved)]
+        public async Task GetPendingCountAsync_Coach_CountsCoacheesAdditionalHardwareRequests(ServiceRequestCoachDecision? decision)
+        {
+            var request = CoacheeRequest();
+            request.CoachDecision = decision;
+
+            Assert.That(await PendingCountForCoachAsync(request), Is.EqualTo(1));
+        }
+
+        [TestCase("Software", "CoachId", "Open")]
+        [TestCase(BusinessLayerConstants.AdditionalHardwareServiceCategory, "AnotherManager", "Open")]
+        [TestCase(BusinessLayerConstants.AdditionalHardwareServiceCategory, "CoachId", "Cancelled")]
+        public async Task GetPendingCountAsync_Coach_LeavesOutRequestsTheListDoesNotShowAsPending(string category, string managerId, string status)
+        {
+            Assert.That(await PendingCountForCoachAsync(CoacheeRequest(category, managerId, status)), Is.Zero);
         }
 
         [Test]
@@ -340,15 +360,16 @@ namespace Shrooms.Premium.Tests.DomainService
             ClassicAssert.AreEqual(new[] { 2 }, await IdsNeedingApprovalOfAsync("CoachId", 2));
         }
 
-        [TestCase(null)]
-        [TestCase(ServiceRequestCoachDecision.Approved)]
-        public async Task CanDecideAsCoachAsync_CoacheesPendingHardwareRequest_IsTrueWhetherOrNotDecided(ServiceRequestCoachDecision? decision)
+        [TestCase(null, true)]
+        [TestCase(ServiceRequestCoachDecision.Approved, false)]
+        [TestCase(ServiceRequestCoachDecision.Rejected, false)]
+        public async Task CanDecideAsCoachAsync_CoacheesPendingHardwareRequest_IsTrueUntilDecided(ServiceRequestCoachDecision? decision, bool expected)
         {
             var request = CoacheeRequest();
             request.CoachDecision = decision;
             _serviceRequestsDbSet.SetDbSetDataForAsync(new[] { request });
 
-            ClassicAssert.IsTrue(await _serviceRequestService.CanDecideAsCoachAsync(1, Coach()));
+            ClassicAssert.AreEqual(expected, await _serviceRequestService.CanDecideAsCoachAsync(1, Coach()));
         }
 
         [TestCase("Software", "CoachId", "Open", "CoachId")]
@@ -393,61 +414,59 @@ namespace Shrooms.Premium.Tests.DomainService
         }
 
         [Test]
-        public async Task SetCoachDecisionAsync_CoachChangesTheirMind_OverwritesTheDecision()
+        public async Task SetCoachDecisionAsync_CoachRejects_CancelsTheRequest()
         {
             var request = CoacheeRequest();
-            request.CoachDecision = ServiceRequestCoachDecision.Approved;
             _serviceRequestsDbSet.SetDbSetDataForAsync(new[] { request });
 
             await _serviceRequestService.SetCoachDecisionAsync(1, ServiceRequestCoachDecision.Rejected, Coach());
 
-            ClassicAssert.AreEqual(ServiceRequestCoachDecision.Rejected, request.CoachDecision);
+            ClassicAssert.AreEqual("Cancelled", request.Status.Title);
         }
 
         [Test]
-        public async Task SetCoachDecisionAsync_CoachTakesTheDecisionBack_ClearsItAndNotifiesThatItIsWithdrawn()
+        public async Task SetCoachDecisionAsync_CoachApproves_KeepsTheStatus()
         {
-            var request = CoacheeRequest();
-            request.CoachDecision = ServiceRequestCoachDecision.Approved;
-            request.CoachDecisionById = "CoachId";
-            request.CoachDecisionAt = DateTime.UtcNow;
-            _serviceRequestsDbSet.SetDbSetDataForAsync(new[] { request });
-            var notify = CaptureNotification();
-
-            await _serviceRequestService.SetCoachDecisionAsync(1, null, Coach());
-
-            ClassicAssert.IsNull(request.CoachDecision);
-            ClassicAssert.IsNull(request.CoachDecisionById);
-            ClassicAssert.IsNull(request.CoachDecisionAt);
-            await _uow.Received(1).SaveChangesAsync(false);
-            var notifier = Substitute.For<IServiceRequestNotificationService>();
-            await notify()(notifier);
-            await notifier.Received(1).NotifyAboutCoachDecisionAsync(1, null, "CoachId");
-        }
-
-        [Test]
-        public async Task SetCoachDecisionAsync_SameDecisionTwice_KeepsTheFirstAndNotifiesOnce()
-        {
-            var request = CoacheeRequest();
+            var request = CoacheeRequest(status: "In Progress");
             _serviceRequestsDbSet.SetDbSetDataForAsync(new[] { request });
 
             await _serviceRequestService.SetCoachDecisionAsync(1, ServiceRequestCoachDecision.Approved, Coach());
+
+            ClassicAssert.AreEqual("In Progress", request.Status.Title);
+        }
+
+        [TestCase(ServiceRequestCoachDecision.Approved, ServiceRequestCoachDecision.Rejected, "Open")]
+        [TestCase(ServiceRequestCoachDecision.Rejected, ServiceRequestCoachDecision.Approved, "Cancelled")]
+        [TestCase(ServiceRequestCoachDecision.Rejected, ServiceRequestCoachDecision.Approved, "Open")]
+        public async Task SetCoachDecisionAsync_AnotherDecisionIsSaved_IsRefused(ServiceRequestCoachDecision saved, ServiceRequestCoachDecision next, string status)
+        {
+            var request = CoacheeRequest(status: status);
+            request.CoachDecision = saved;
+            _serviceRequestsDbSet.SetDbSetDataForAsync(new[] { request });
+
+            var exception = await Assert.ThrowsAsync<ValidationException>(async () =>
+                await _serviceRequestService.SetCoachDecisionAsync(1, next, Coach()));
+
+            ClassicAssert.AreEqual(PremiumErrorCodes.ServiceRequestCoachDecisionIsFinal, exception.ErrorCode);
+            ClassicAssert.AreEqual(saved, request.CoachDecision);
+            ClassicAssert.AreEqual(status, request.Status.Title);
+            await _uow.DidNotReceiveWithAnyArgs().SaveChangesAsync(default(bool));
+        }
+
+        [TestCase(ServiceRequestCoachDecision.Approved)]
+        [TestCase(ServiceRequestCoachDecision.Rejected)]
+        public async Task SetCoachDecisionAsync_SameDecisionTwice_KeepsTheFirstAndNotifiesOnce(ServiceRequestCoachDecision decision)
+        {
+            var request = CoacheeRequest();
+            _serviceRequestsDbSet.SetDbSetDataForAsync(new[] { request });
+
+            await _serviceRequestService.SetCoachDecisionAsync(1, decision, Coach());
             var decidedAt = request.CoachDecisionAt;
-            await _serviceRequestService.SetCoachDecisionAsync(1, ServiceRequestCoachDecision.Approved, Coach());
+            await _serviceRequestService.SetCoachDecisionAsync(1, decision, Coach());
 
             ClassicAssert.AreEqual(decidedAt, request.CoachDecisionAt);
             await _uow.Received(1).SaveChangesAsync(false);
             _asyncRunner.ReceivedWithAnyArgs(1).Run<IServiceRequestNotificationService>(default, default);
-        }
-
-        [Test]
-        public async Task SetCoachDecisionAsync_NoDecisionToTakeBack_SendsNothing()
-        {
-            _serviceRequestsDbSet.SetDbSetDataForAsync(new[] { CoacheeRequest() });
-
-            await _serviceRequestService.SetCoachDecisionAsync(1, null, Coach());
-
-            _asyncRunner.DidNotReceiveWithAnyArgs().Run<IServiceRequestNotificationService>(default, default);
         }
 
         [TestCase("Software", "CoachId")]
@@ -836,6 +855,72 @@ namespace Shrooms.Premium.Tests.DomainService
             await _uow.Received(1).SaveChangesAsync(false);
         }
 
+        [TestCase("Laptop", "24-inch", 4)]
+        [TestCase("Second monitor", "MacBook Pro", 4)]
+        [TestCase("Second monitor", "24-inch", 1)]
+        public async Task UpdateServiceRequestAsync_CoachApproved_RefusesTheRequestersChanges(string title, string description, int categoryId)
+        {
+            var request = MockCoacheeRequestForUpdate(ServiceRequestCoachDecision.Approved);
+
+            var exception = await Assert.ThrowsAsync<ValidationException>(async () =>
+                await UpdateCoacheeRequestAsync("UserId", title, description, categoryId));
+
+            ClassicAssert.AreEqual(PremiumErrorCodes.ServiceRequestIsApprovedByCoach, exception.ErrorCode);
+            ClassicAssert.AreEqual("Second monitor", request.Title);
+            ClassicAssert.AreEqual("24-inch", request.Description);
+            ClassicAssert.AreEqual(BusinessLayerConstants.AdditionalHardwareServiceCategory, request.CategoryName);
+            await _uow.DidNotReceiveWithAnyArgs().SaveChangesAsync(default(bool));
+        }
+
+        [Test]
+        public async Task UpdateServiceRequestAsync_CoachApproved_StillSavesTheRequestersPriority()
+        {
+            var request = MockCoacheeRequestForUpdate(ServiceRequestCoachDecision.Approved);
+
+            await UpdateCoacheeRequestAsync("UserId", "Second monitor ", "24-inch");
+
+            ClassicAssert.AreEqual(1, request.PriorityId);
+            await _uow.Received(1).SaveChangesAsync(false);
+        }
+
+        [TestCase("AdminId", "UserId")]
+        [TestCase("AdminId", "AdminId")]
+        [TestCase("AssigneeId", "UserId")]
+        public async Task UpdateServiceRequestAsync_CoachApproved_AdminsAndAssigneesStillEdit(string callerId, string requesterId)
+        {
+            var request = MockCoacheeRequestForUpdate(ServiceRequestCoachDecision.Approved);
+            request.EmployeeId = requesterId;
+
+            await UpdateCoacheeRequestAsync(callerId, "Monitor", "27-inch", 1);
+
+            ClassicAssert.AreEqual("Monitor", request.Title);
+            ClassicAssert.AreEqual("27-inch", request.Description);
+            ClassicAssert.AreEqual("test1", request.CategoryName);
+        }
+
+        [Test]
+        public async Task UpdateServiceRequestAsync_CoachApproved_RefusesAnAssigneeEditingTheirOwnRequest()
+        {
+            var request = MockCoacheeRequestForUpdate(ServiceRequestCoachDecision.Approved);
+            request.EmployeeId = "AssigneeId";
+
+            var exception = await Assert.ThrowsAsync<ValidationException>(async () =>
+                await UpdateCoacheeRequestAsync("AssigneeId", "Second monitor", "24-inch", 1));
+
+            ClassicAssert.AreEqual(PremiumErrorCodes.ServiceRequestIsApprovedByCoach, exception.ErrorCode);
+        }
+
+        [TestCase(null)]
+        [TestCase(ServiceRequestCoachDecision.Rejected)]
+        public async Task UpdateServiceRequestAsync_CoachHasNotApproved_ChangesTheDescription(ServiceRequestCoachDecision? decision)
+        {
+            var request = MockCoacheeRequestForUpdate(decision);
+
+            await UpdateCoacheeRequestAsync("UserId", "Second monitor", "27-inch");
+
+            ClassicAssert.AreEqual("27-inch", request.Description);
+        }
+
         [Test]
         public async Task Should_Throw_When_User_Has_No_Permission_To_Update_Service_Request()
         {
@@ -979,6 +1064,7 @@ namespace Shrooms.Premium.Tests.DomainService
                 OrganizationId = organizationId,
                 EmployeeId = employeeId,
                 CategoryName = categoryName,
+                Employee = new ApplicationUser { Id = employeeId },
                 Status = new ServiceRequestStatus { Title = status }
             };
         }
@@ -1158,6 +1244,29 @@ namespace Shrooms.Premium.Tests.DomainService
             };
         }
 
+        private ServiceRequest MockCoacheeRequestForUpdate(ServiceRequestCoachDecision? decision)
+        {
+            var request = CoacheeRequest();
+            request.Title = "Second monitor";
+            request.Description = "24-inch";
+            request.StatusId = 1;
+            request.CoachDecision = decision;
+            _serviceRequestsDbSet.SetDbSetDataForAsync(new[] { request });
+            MockCategoriesWithAdditionalHardware().Assignees.Add(new ApplicationUser { Id = "AssigneeId" });
+            MockServiceRequestPriorities();
+            MockServiceRequestStatuses();
+            MockPermissioService();
+
+            return request;
+        }
+
+        private async Task UpdateCoacheeRequestAsync(string userId, string title, string description, int categoryId = 4)
+        {
+            await _serviceRequestService.UpdateServiceRequestAsync(
+                new ServiceRequestDto { Id = 1, Title = title, Description = description, PriorityId = 1, StatusId = 2, ServiceRequestCategoryId = categoryId },
+                new UserAndOrganizationDto { OrganizationId = 1, UserId = userId });
+        }
+
         private static UserAndOrganizationDto Coach()
         {
             return new UserAndOrganizationDto { OrganizationId = 1, UserId = "CoachId" };
@@ -1176,6 +1285,14 @@ namespace Shrooms.Premium.Tests.DomainService
         private async Task<int[]> IdsNeedingApprovalOfAsync(string callerId, params int[] requestIds)
         {
             return await _serviceRequestService.GetIdsNeedingMyApprovalAsync(requestIds, new UserAndOrganizationDto { OrganizationId = 1, UserId = callerId });
+        }
+
+        private async Task<int> PendingCountForCoachAsync(ServiceRequest request)
+        {
+            _serviceRequestsDbSet.SetDbSetDataForAsync(new[] { request });
+            MockCategoriesWithAdditionalHardware();
+
+            return await _serviceRequestService.GetPendingCountAsync(Coach());
         }
 
         private async Task<int> TeamPendingCountForCoachAsync(ServiceRequest request, params ServiceRequestComment[] comments)
