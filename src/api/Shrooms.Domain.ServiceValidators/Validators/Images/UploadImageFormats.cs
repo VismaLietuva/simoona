@@ -13,11 +13,17 @@ namespace Shrooms.Domain.ServiceValidators.Validators.Images
     /// </summary>
     public static class UploadImageFormats
     {
-        public static readonly Configuration Configuration = new Configuration(
+        /// <summary>
+        /// Built on each read, so it always has the memory limit that startup sets on the default configuration.
+        /// </summary>
+        public static Configuration Configuration => new Configuration(
             new JpegConfigurationModule(),
             new PngConfigurationModule(),
             new GifConfigurationModule(),
             new BmpConfigurationModule(),
-            new WebpConfigurationModule());
+            new WebpConfigurationModule())
+        {
+            MemoryAllocator = Configuration.Default.MemoryAllocator
+        };
     }
 }

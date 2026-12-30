@@ -237,6 +237,7 @@ namespace Shrooms.Tests.DomainService
                 var ex = await Assert.ThrowsAsync<ArgumentException>(async () => await upload(stream, mimeType, fileName, 2));
 
                 Assert.That(ex.Message, Does.Contain("not recognized"));
+                Assert.That(ex.InnerException, Is.Null, "a decoder read the file");
             }
 
             await _storage.DidNotReceiveWithAnyArgs().UploadPictureAsync(default, default, default, default);
