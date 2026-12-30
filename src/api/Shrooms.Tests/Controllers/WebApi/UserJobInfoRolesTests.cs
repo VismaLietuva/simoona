@@ -169,6 +169,7 @@ namespace Shrooms.Tests.Controllers.WebApi
         {
             await _userManager.DidNotReceiveWithAnyArgs().RemoveFromRolesAsync(default, default);
             await _userManager.DidNotReceiveWithAnyArgs().AddToRoleAsync(default, default);
+            await _kudosService.DidNotReceiveWithAnyArgs().RemoveWelcomeKudosWithoutPermissionAsync(default, default);
         }
 
         private async Task<DateTime?> EmploymentDateAsync(string userId)
