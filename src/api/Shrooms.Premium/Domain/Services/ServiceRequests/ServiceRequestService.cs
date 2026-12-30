@@ -148,7 +148,7 @@ namespace Shrooms.Premium.Domain.Services.ServiceRequests
             }
 
             await ValidateServiceRequestForCreateAsync(serviceRequestDto);
-            await ValidateServiceRequestForUpdateAsync(serviceRequestDto);
+            var newStatus = await GetStatusForUpdateAsync(serviceRequestDto);
 
             // A request whose type was deleted after it was closed has no live category to post
             // back, so the UIs send 0 - meaning "keep the historical type name".
@@ -198,6 +198,15 @@ namespace Shrooms.Premium.Domain.Services.ServiceRequests
 
             if (isServiceRequestAdmin || isServiceRequestCategoryAssignee)
             {
+                if (serviceRequest.CoachDecision == ServiceRequestCoachDecision.Rejected &&
+                    !PendingServiceRequestStatuses.Contains(serviceRequest.Status.Title) &&
+                    PendingServiceRequestStatuses.Contains(newStatus.Title))
+                {
+                    serviceRequest.CoachDecision = null;
+                    serviceRequest.CoachDecisionById = null;
+                    serviceRequest.CoachDecisionAt = null;
+                }
+
                 serviceRequest.Title = serviceRequestDto.Title;
                 serviceRequest.StatusId = serviceRequestDto.StatusId;
                 serviceRequest.CategoryName = newCategoryName;
@@ -532,14 +541,16 @@ namespace Shrooms.Premium.Domain.Services.ServiceRequests
                 x.Employee.ManagerId == userId);
         }
 
-        private async Task ValidateServiceRequestForUpdateAsync(ServiceRequestDto serviceRequest)
+        private async Task<ServiceRequestStatus> GetStatusForUpdateAsync(ServiceRequestDto serviceRequest)
         {
-            var isServiceRequestStatusIdCorrect = await _serviceRequestStatusDbSet.FirstOrDefaultAsync(x => x.Id == serviceRequest.StatusId);
+            var status = await _serviceRequestStatusDbSet.FirstOrDefaultAsync(x => x.Id == serviceRequest.StatusId);
 
-            if (isServiceRequestStatusIdCorrect == null)
+            if (status == null)
             {
                 throw new ValidationException(ErrorCodes.ContentDoesNotExist, "Service request status does not exist");
             }
+
+            return status;
         }
 
         private async Task ValidateServiceRequestForCreateAsync(ServiceRequestDto newServiceRequest)

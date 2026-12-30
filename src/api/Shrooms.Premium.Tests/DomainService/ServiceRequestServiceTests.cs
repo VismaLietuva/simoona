@@ -939,6 +939,37 @@ namespace Shrooms.Premium.Tests.DomainService
             ClassicAssert.AreEqual("27-inch", request.Description);
         }
 
+        [TestCase("AdminId", "Cancelled", 1)]
+        [TestCase("AdminId", "Cancelled", 2)]
+        [TestCase("AdminId", "Done", 1)]
+        [TestCase("AssigneeId", "Cancelled", 1)]
+        public async Task UpdateServiceRequestAsync_RejectedRequestIsReopened_ClearsTheCoachDecision(string callerId, string currentStatus, int newStatusId)
+        {
+            var request = MockDecidedRequestForStatusChange(ServiceRequestCoachDecision.Rejected, currentStatus);
+
+            await ChangeStatusAsync(callerId, newStatusId);
+
+            ClassicAssert.IsNull(request.CoachDecision);
+            ClassicAssert.IsNull(request.CoachDecisionById);
+            ClassicAssert.IsNull(request.CoachDecisionAt);
+        }
+
+        [TestCase("AdminId", ServiceRequestCoachDecision.Rejected, "Cancelled", 4)]
+        [TestCase("AdminId", ServiceRequestCoachDecision.Rejected, "Cancelled", 3)]
+        [TestCase("AdminId", ServiceRequestCoachDecision.Rejected, "Open", 2)]
+        [TestCase("UserId", ServiceRequestCoachDecision.Rejected, "Cancelled", 1)]
+        [TestCase("AdminId", ServiceRequestCoachDecision.Approved, "Cancelled", 1)]
+        public async Task UpdateServiceRequestAsync_RejectedRequestIsNotReopened_KeepsTheCoachDecision(string callerId, ServiceRequestCoachDecision decision, string currentStatus, int newStatusId)
+        {
+            var request = MockDecidedRequestForStatusChange(decision, currentStatus);
+
+            await ChangeStatusAsync(callerId, newStatusId);
+
+            ClassicAssert.AreEqual(decision, request.CoachDecision);
+            ClassicAssert.AreEqual("CoachId", request.CoachDecisionById);
+            ClassicAssert.IsNotNull(request.CoachDecisionAt);
+        }
+
         [Test]
         public async Task Should_Throw_When_User_Has_No_Permission_To_Update_Service_Request()
         {
@@ -1282,6 +1313,32 @@ namespace Shrooms.Premium.Tests.DomainService
         {
             await _serviceRequestService.UpdateServiceRequestAsync(
                 new ServiceRequestDto { Id = 1, Title = title, Description = description, PriorityId = 1, StatusId = 2, ServiceRequestCategoryId = categoryId, PictureId = pictureId },
+                new UserAndOrganizationDto { OrganizationId = 1, UserId = userId });
+        }
+
+        private ServiceRequest MockDecidedRequestForStatusChange(ServiceRequestCoachDecision decision, string currentStatus)
+        {
+            var request = MockCoacheeRequestForUpdate(decision);
+            var statuses = new[]
+            {
+                new ServiceRequestStatus { Id = 1, Title = "Open" },
+                new ServiceRequestStatus { Id = 2, Title = "In Progress" },
+                new ServiceRequestStatus { Id = 3, Title = "Done" },
+                new ServiceRequestStatus { Id = 4, Title = "Cancelled" }
+            };
+            _serviceRequestStatusDbSet.SetDbSetDataForAsync(statuses);
+            request.Status = statuses.Single(x => x.Title == currentStatus);
+            request.StatusId = request.Status.Id;
+            request.CoachDecisionById = "CoachId";
+            request.CoachDecisionAt = DateTime.UtcNow;
+
+            return request;
+        }
+
+        private async Task ChangeStatusAsync(string userId, int statusId)
+        {
+            await _serviceRequestService.UpdateServiceRequestAsync(
+                new ServiceRequestDto { Id = 1, Title = "Second monitor", Description = "24-inch", PriorityId = 1, StatusId = statusId, ServiceRequestCategoryId = 4 },
                 new UserAndOrganizationDto { OrganizationId = 1, UserId = userId });
         }
 
