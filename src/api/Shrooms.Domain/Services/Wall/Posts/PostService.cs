@@ -108,7 +108,7 @@ namespace Shrooms.Domain.Services.Wall.Posts
             }
         }
 
-        public async Task ToggleLikeAsync(AddLikeDto addLikeDto, UserAndOrganizationDto userOrg)
+        public async Task<PostReactionChangedDto> ToggleLikeAsync(AddLikeDto addLikeDto, UserAndOrganizationDto userOrg)
         {
             await _postDeleteLock.WaitAsync();
 
@@ -133,6 +133,8 @@ namespace Shrooms.Domain.Services.Wall.Posts
                 await _likeToggleService.ToggleAsync(post.Likes, addLikeDto, userOrg);
 
                 await _uow.SaveChangesAsync(userOrg.UserId);
+
+                return new PostReactionChangedDto { WallId = post.WallId, PostId = post.Id };
             }
             finally
             {

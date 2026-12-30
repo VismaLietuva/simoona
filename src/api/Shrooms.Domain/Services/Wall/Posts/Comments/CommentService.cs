@@ -46,7 +46,7 @@ namespace Shrooms.Domain.Services.Wall.Posts.Comments
             _postWatchers = uow.GetDbSet<PostWatcher>();
         }
 
-        public async Task ToggleLikeAsync(AddLikeDto addLikeDto, UserAndOrganizationDto userOrg)
+        public async Task<PostReactionChangedDto> ToggleLikeAsync(AddLikeDto addLikeDto, UserAndOrganizationDto userOrg)
         {
             var comment = await _commentsDbSet
                 .Include(x => x.Post.Wall)
@@ -67,6 +67,8 @@ namespace Shrooms.Domain.Services.Wall.Posts.Comments
             await _likeToggleService.ToggleAsync(comment.Likes, addLikeDto, userOrg);
 
             await _uow.SaveChangesAsync(userOrg.UserId);
+
+            return new PostReactionChangedDto { WallId = comment.Post.WallId, PostId = comment.PostId };
         }
 
         public async Task<MentionCommentDto> GetMentionCommentByIdAsync(int commentId)
