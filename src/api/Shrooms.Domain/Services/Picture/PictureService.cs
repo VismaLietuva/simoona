@@ -4,6 +4,7 @@ using System.Threading.Tasks;
 using Microsoft.EntityFrameworkCore;
 using Shrooms.Contracts.DAL;
 using Shrooms.DataLayer.EntityModels.Models;
+using Shrooms.Domain.ServiceValidators.Validators.Images;
 using Shrooms.Infrastructure.Storage;
 using SixLabors.ImageSharp;
 using SixLabors.ImageSharp.Formats;
@@ -112,7 +113,7 @@ namespace Shrooms.Domain.Services.Picture
             IImageFormat format;
             try
             {
-                info = Image.Identify(stream, out format);
+                info = Image.Identify(UploadImageFormats.Configuration, stream, out format);
             }
             catch (Exception ex) when (ex is UnknownImageFormatException || ex is InvalidImageContentException || ex is NotSupportedException)
             {

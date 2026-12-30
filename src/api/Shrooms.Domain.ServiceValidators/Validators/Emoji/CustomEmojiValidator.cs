@@ -8,6 +8,7 @@ using Shrooms.Contracts.DAL;
 using Shrooms.Contracts.Emoji;
 using Shrooms.Contracts.Exceptions;
 using Shrooms.DataLayer.EntityModels.Models.Emoji;
+using Shrooms.Domain.ServiceValidators.Validators.Images;
 using SixLabors.ImageSharp;
 
 namespace Shrooms.Domain.ServiceValidators.Validators.Emoji
@@ -57,7 +58,7 @@ namespace Shrooms.Domain.ServiceValidators.Validators.Emoji
             IImageInfo imageInfo;
             try
             {
-                imageInfo = await Image.IdentifyAsync(content);
+                imageInfo = await Image.IdentifyAsync(UploadImageFormats.Configuration, content);
             }
             catch (ImageFormatException)
             {

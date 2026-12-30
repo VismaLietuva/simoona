@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
@@ -210,6 +211,35 @@ namespace Shrooms.Tests.DomainService
             _storage.DidNotReceiveWithAnyArgs().UploadPictureAsync(default, default, default, default);
             stream.Position = 0;
             Assert.That(() => Image.Load(stream), Throws.TypeOf<System.NotSupportedException>());
+        }
+
+        // The start of a TIFF file. The TIFF reader would report a damaged image; without it the format is unknown.
+        private static MemoryStream BigTiffHeader()
+        {
+            var bytes = new byte[24];
+            bytes[0] = (byte)'I';
+            bytes[1] = (byte)'I';
+            bytes[2] = 43;
+            bytes[4] = 8;
+            bytes[8] = 16;
+            bytes[16] = 100;
+            return new MemoryStream(bytes);
+        }
+
+        [TestCase("image/png", "photo.png")]
+        [TestCase("image/jpeg", "photo.jpg")]
+        public async Task Upload_ShouldNotRunTheTiffDecoder(string mimeType, string fileName)
+        {
+            foreach (var upload in new Func<Stream, string, string, int, Task<string>>[] { _pictureService.UploadFromStreamAsync, _pictureService.UploadOriginalAsync })
+            {
+                using var stream = BigTiffHeader();
+
+                var ex = await Assert.ThrowsAsync<ArgumentException>(async () => await upload(stream, mimeType, fileName, 2));
+
+                Assert.That(ex.Message, Does.Contain("not recognized"));
+            }
+
+            await _storage.DidNotReceiveWithAnyArgs().UploadPictureAsync(default, default, default, default);
         }
 
         private static MemoryStream AnimatedWebp(int frames, int width, int height)

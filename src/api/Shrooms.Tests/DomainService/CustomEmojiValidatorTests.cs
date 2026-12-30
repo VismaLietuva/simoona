@@ -41,6 +41,30 @@ namespace Shrooms.Tests.DomainService
             return stream;
         }
 
+        // The start of a TIFF file. The TIFF reader would report a damaged image; without it the format is unknown.
+        private static MemoryStream BigTiffHeader()
+        {
+            var bytes = new byte[24];
+            bytes[0] = (byte)'I';
+            bytes[1] = (byte)'I';
+            bytes[2] = 43;
+            bytes[4] = 8;
+            bytes[8] = 16;
+            bytes[16] = 100;
+            return new MemoryStream(bytes);
+        }
+
+        [Test]
+        public async Task Should_Not_Run_The_Tiff_Decoder_On_An_Image()
+        {
+            using var stream = BigTiffHeader();
+
+            var ex = await Assert.ThrowsAsync<ValidationException>(async () => await _validator.CheckImageAsync(stream));
+
+            Assert.That(ex.ErrorCode, Is.EqualTo(ErrorCodes.InvalidCustomEmojiImage));
+            Assert.That(ex.ErrorMessage, Is.EqualTo("File is not a recognized image format"));
+        }
+
         [TestCase("party-parrot")]
         [TestCase("smile_2")]
         [TestCase("a")]
