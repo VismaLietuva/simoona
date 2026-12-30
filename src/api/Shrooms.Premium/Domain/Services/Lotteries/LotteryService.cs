@@ -352,6 +352,7 @@ namespace Shrooms.Premium.Domain.Services.Lotteries
             var totalTicketCost = (long)lotteryDetailsDto.EntryFee * buyTicketsDto.TicketCount;
 
             _lotteryValidator.CheckIfUserHasEnoughKudos(buyerUser, totalTicketCost);
+            _lotteryValidator.CheckIfTotalCostCanBeRecorded(totalTicketCost);
 
             var minusKudosTypeId = await _kudosService.GetKudosTypeIdAsync(KudosTypeEnum.Minus);
 
@@ -390,6 +391,7 @@ namespace Shrooms.Premium.Domain.Services.Lotteries
             var totalTicketCost = (long)lotteryDetailsDto.EntryFee * totalTicketCount;
 
             _lotteryValidator.CheckIfUserHasEnoughKudos(buyerUser, totalTicketCost);
+            _lotteryValidator.CheckIfTotalCostCanBeRecorded(totalTicketCost);
 
             var kudosMinusTypeId = await _kudosService.GetKudosTypeIdAsync(KudosTypeEnum.Minus);
 

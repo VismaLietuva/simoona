@@ -724,13 +724,16 @@ namespace Shrooms.Premium.Tests.DomainService.LotteryServices
         // Too expensive, with a price that does not fit in an int.
         [TestCase(300_000, LotteryValidator.MaxTicketsPerPurchase, 100, false)]
         [TestCase(300_000, LotteryValidator.MaxTicketsPerPurchase, 100, true)]
-        // Affordable, but over the limit.
+        // Affordable, but the price does not fit in an int.
+        [TestCase(300_000, LotteryValidator.MaxTicketsPerPurchase, 4_000_000_000, false)]
+        [TestCase(300_000, LotteryValidator.MaxTicketsPerPurchase, 4_000_000_000, true)]
+        // Affordable, but over the ticket limit.
         [TestCase(1, LotteryValidator.MaxTicketsPerPurchase + 1, 1_000_000, false)]
         [TestCase(1, LotteryValidator.MaxTicketsPerPurchase + 1, 1_000_000, true)]
         // Both.
         [TestCase(5, 429_496_730, 100, false)]
         [TestCase(5, 429_496_730, 100, true)]
-        public async Task BuyLotteryTicketsAsync_TooManyTicketsOrTooExpensive_ChargesNothingAndAddsNoTickets(int entryFee, int ticketCount, int remainingKudos, bool gifting)
+        public async Task BuyLotteryTicketsAsync_TooManyTicketsOrTooExpensive_ChargesNothingAndAddsNoTickets(int entryFee, int ticketCount, long remainingKudos, bool gifting)
         {
             // Arrange: the real validator, unlike the other tests here.
             const string buyerId = "id";

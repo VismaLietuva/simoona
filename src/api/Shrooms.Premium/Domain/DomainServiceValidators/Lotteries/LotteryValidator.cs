@@ -112,6 +112,15 @@ namespace Shrooms.Premium.Domain.DomainServiceValidators.Lotteries
             }
         }
 
+        public void CheckIfTotalCostCanBeRecorded(long totalTicketCost)
+        {
+            // AddKudosLogDto.MultiplyBy is an int.
+            if (totalTicketCost > int.MaxValue)
+            {
+                throw new LotteryException($"A purchase cannot cost more than {int.MaxValue} kudos.");
+            }
+        }
+
         public void CheckIfTicketCountIsWithinLimit(int ticketCount)
         {
             if (ticketCount > MaxTicketsPerPurchase)

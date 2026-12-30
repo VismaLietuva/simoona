@@ -361,6 +361,18 @@ namespace Shrooms.Premium.Tests.DomainService.Validators
 
 
         [Test]
+        public void CheckIfTotalCostCanBeRecorded_CostDoesNotFitInAnInt_ThrowsLotteryException()
+        {
+            Assert.Throws<LotteryException>(() => _sut.CheckIfTotalCostCanBeRecorded((long)int.MaxValue + 1));
+        }
+
+        [Test]
+        public void CheckIfTotalCostCanBeRecorded_LargestInt_DoesNotThrow()
+        {
+            Assert.DoesNotThrow(() => _sut.CheckIfTotalCostCanBeRecorded(int.MaxValue));
+        }
+
+        [Test]
         public void CheckIfTicketCountIsWithinLimit_CountAboveLimit_ThrowsLotteryException()
         {
             Assert.Throws<LotteryException>(() => _sut.CheckIfTicketCountIsWithinLimit(LotteryValidator.MaxTicketsPerPurchase + 1));
