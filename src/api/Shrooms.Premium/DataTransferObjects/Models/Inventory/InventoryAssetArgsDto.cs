@@ -17,6 +17,8 @@ namespace Shrooms.Premium.DataTransferObjects.Models.Inventory
 
         public int? StatusId { get; set; }
 
+        public bool AwaitsConfirmation { get; set; }
+
         public int? CategoryId { get; set; }
 
         public int? LocationId { get; set; }

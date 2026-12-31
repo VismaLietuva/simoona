@@ -21,6 +21,8 @@ namespace Shrooms.Premium.Presentation.WebViewModels.Inventory
 
         public int? StatusId { get; set; }
 
+        public bool AwaitsConfirmation { get; set; }
+
         public int? CategoryId { get; set; }
 
         public int? LocationId { get; set; }
@@ -41,6 +43,7 @@ namespace Shrooms.Premium.Presentation.WebViewModels.Inventory
                 Sort = Sort,
                 Dir = Dir,
                 StatusId = StatusId,
+                AwaitsConfirmation = AwaitsConfirmation,
                 CategoryId = CategoryId,
                 LocationId = LocationId,
                 AssignedUserId = UserId,

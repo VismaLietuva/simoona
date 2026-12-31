@@ -24,10 +24,6 @@ namespace Shrooms.DataLayer.EntityModels.Models.Inventory
 
         public virtual InventoryStatus Status { get; set; }
 
-        public int? CompanyId { get; set; }
-
-        public virtual InventoryListEntry Company { get; set; }
-
         public int? LocationId { get; set; }
 
         public virtual InventoryListEntry Location { get; set; }
@@ -75,7 +71,8 @@ namespace Shrooms.DataLayer.EntityModels.Models.Inventory
 
         public DateTime? CheckedOutAt { get; set; }
 
-        public DateOnly? ExpectedCheckin { get; set; }
+        /// <summary>Handed to a person who hasn't confirmed it yet. Until then it is pending, not deployed.</summary>
+        public bool AwaitsConfirmation { get; set; }
 
         public virtual ICollection<InventoryAssetValue> Values { get; set; } = new List<InventoryAssetValue>();
 

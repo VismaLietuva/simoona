@@ -2054,11 +2054,11 @@ namespace Shrooms.DataLayer.EFCoreMigrations
                     b.Property<int?>("AssigneeType")
                         .HasColumnType("int");
 
+                    b.Property<bool>("AwaitsConfirmation")
+                        .HasColumnType("bit");
+
                     b.Property<DateTime?>("CheckedOutAt")
                         .HasColumnType("datetime2");
-
-                    b.Property<int?>("CompanyId")
-                        .HasColumnType("int");
 
                     b.Property<DateTime>("Created")
                         .HasColumnType("datetime2");
@@ -2070,9 +2070,6 @@ namespace Shrooms.DataLayer.EFCoreMigrations
                         .HasColumnType("int");
 
                     b.Property<DateOnly?>("EolDate")
-                        .HasColumnType("date");
-
-                    b.Property<DateOnly?>("ExpectedCheckin")
                         .HasColumnType("date");
 
                     b.Property<bool>("IsDeleted")
@@ -2139,8 +2136,6 @@ namespace Shrooms.DataLayer.EFCoreMigrations
                     b.HasIndex("AssignedLocationId");
 
                     b.HasIndex("AssignedUserId");
-
-                    b.HasIndex("CompanyId");
 
                     b.HasIndex("DefaultLocationId");
 
@@ -6632,11 +6627,6 @@ namespace Shrooms.DataLayer.EFCoreMigrations
                         .HasForeignKey("AssignedUserId")
                         .OnDelete(DeleteBehavior.Restrict);
 
-                    b.HasOne("Shrooms.DataLayer.EntityModels.Models.Inventory.InventoryListEntry", "Company")
-                        .WithMany()
-                        .HasForeignKey("CompanyId")
-                        .OnDelete(DeleteBehavior.Restrict);
-
                     b.HasOne("Shrooms.DataLayer.EntityModels.Models.Inventory.InventoryListEntry", "DefaultLocation")
                         .WithMany()
                         .HasForeignKey("DefaultLocationId")
@@ -6675,8 +6665,6 @@ namespace Shrooms.DataLayer.EFCoreMigrations
                     b.Navigation("AssignedLocation");
 
                     b.Navigation("AssignedUser");
-
-                    b.Navigation("Company");
 
                     b.Navigation("DefaultLocation");
 

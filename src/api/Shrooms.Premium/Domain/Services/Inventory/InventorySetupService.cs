@@ -54,7 +54,6 @@ namespace Shrooms.Premium.Domain.Services.Inventory
                     Name = entry.Name,
                     Details = entry.Details,
                     AssetCount = entry.Kind == InventoryListKind.Category ? assets.Count(asset => asset.Model.CategoryId == entry.Id)
-                        : entry.Kind == InventoryListKind.Company ? assets.Count(asset => asset.CompanyId == entry.Id)
                         : entry.Kind == InventoryListKind.Manufacturer ? assets.Count(asset => asset.Model.ManufacturerId == entry.Id)
                         : entry.Kind == InventoryListKind.Supplier ? assets.Count(asset => asset.SupplierId == entry.Id)
                         : assets.Count(asset => asset.LocationId == entry.Id)
@@ -153,8 +152,7 @@ namespace Shrooms.Premium.Domain.Services.Inventory
         {
             var entry = await EntryAsync(id, userOrg);
             if (await _models.AnyAsync(model => model.CategoryId == id || model.ManufacturerId == id)
-                || await _assets.AnyAsync(asset => asset.CompanyId == id
-                                                   || asset.SupplierId == id
+                || await _assets.AnyAsync(asset => asset.SupplierId == id
                                                    || asset.LocationId == id
                                                    || asset.DefaultLocationId == id
                                                    || asset.AssignedLocationId == id))

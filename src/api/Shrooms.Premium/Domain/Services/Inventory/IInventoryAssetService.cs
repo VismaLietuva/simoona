@@ -13,6 +13,8 @@ namespace Shrooms.Premium.Domain.Services.Inventory
 
         Task<IList<InventoryMyAssetDto>> GetMineAsync(UserAndOrganizationDto userOrg, CancellationToken cancellationToken = default);
 
+        Task<int> GetMyPendingCountAsync(UserAndOrganizationDto userOrg, CancellationToken cancellationToken = default);
+
         Task<InventoryAssetDto> GetAsync(int id, UserAndOrganizationDto userOrg, CancellationToken cancellationToken = default);
 
         Task<IList<InventoryEventDto>> GetHistoryAsync(int id, UserAndOrganizationDto userOrg, CancellationToken cancellationToken = default);
@@ -29,9 +31,11 @@ namespace Shrooms.Premium.Domain.Services.Inventory
 
         Task DeleteAsync(int id, UserAndOrganizationDto userOrg);
 
-        Task CheckOutAsync(int id, InventoryCheckOutDto input, UserAndOrganizationDto userOrg);
+        Task CheckOutAsync(InventoryCheckOutDto input, UserAndOrganizationDto userOrg);
 
-        Task CheckInAsync(int id, InventoryCheckInDto input, UserAndOrganizationDto userOrg);
+        Task ConfirmAsync(int id, UserAndOrganizationDto userOrg);
+
+        Task CheckInAsync(InventoryCheckInDto input, UserAndOrganizationDto userOrg);
 
         Task AddNoteAsync(int id, string note, UserAndOrganizationDto userOrg);
     }

@@ -27,6 +27,10 @@ namespace Shrooms.Premium.Domain.Services.Inventory
     {
         private const int SearchLimit = 10;
         private const int HistoryLimit = 200;
+        private const int SelectionLimit = 500;
+
+        // In production people's names have a collation of their own, and SQL Server refuses to mix it with asset tags and locations.
+        private const string DatabaseCollation = "DATABASE_DEFAULT";
 
         private static readonly Expression<Func<InventoryAsset, InventoryAssetRowDto>> ToRow = asset => new InventoryAssetRowDto
         {
@@ -42,7 +46,7 @@ namespace Shrooms.Premium.Domain.Services.Inventory
                 Type = asset.AssigneeType.Value,
                 Id = asset.AssignedUserId ?? (asset.AssignedAssetId ?? asset.AssignedLocationId).ToString(),
                 Name = asset.AssigneeType == InventoryAssigneeType.User
-                    ? ((asset.AssignedUser.FirstName ?? string.Empty) + " " + (asset.AssignedUser.LastName ?? string.Empty)).Trim()
+                    ? EF.Functions.Collate(((asset.AssignedUser.FirstName ?? string.Empty) + " " + (asset.AssignedUser.LastName ?? string.Empty)).Trim(), DatabaseCollation)
                     : asset.AssigneeType == InventoryAssigneeType.Asset
                         ? asset.AssignedAsset.AssetTag + " (" + asset.AssignedAsset.Model.Name + ")"
                         : asset.AssignedLocation.Name,
@@ -50,6 +54,7 @@ namespace Shrooms.Premium.Domain.Services.Inventory
                 PictureId = asset.AssignedUser.PictureId,
                 HasLeft = asset.AssignedUserId != null && asset.AssignedUser.IsDeleted
             },
+            AwaitsConfirmation = asset.AwaitsConfirmation,
             Location = asset.LocationId == null ? null : new InventoryOptionDto { Id = asset.LocationId.Value, Name = asset.Location.Name },
             PurchaseDate = asset.PurchaseDate,
             WarrantyExpires = asset.WarrantyExpires
@@ -97,7 +102,8 @@ namespace Shrooms.Premium.Domain.Services.Inventory
         {
             var assets = await Assets(userOrg.OrganizationId)
                 .Where(asset => asset.AssignedUserId == userOrg.UserId)
-                .OrderByDescending(asset => asset.CheckedOutAt)
+                .OrderByDescending(asset => asset.AwaitsConfirmation)
+                .ThenByDescending(asset => asset.CheckedOutAt)
                 .ThenBy(asset => asset.Id)
                 .Select(asset => new
                 {
@@ -111,8 +117,8 @@ namespace Shrooms.Premium.Domain.Services.Inventory
                         ModelName = asset.Model.Name,
                         CategoryName = asset.Model.Category.Name,
                         ManufacturerName = asset.Model.Manufacturer.Name,
+                        AwaitsConfirmation = asset.AwaitsConfirmation,
                         CheckedOutAt = asset.CheckedOutAt,
-                        ExpectedCheckin = asset.ExpectedCheckin,
                         WarrantyExpires = asset.WarrantyExpires
                     }
                 })
@@ -128,6 +134,12 @@ namespace Shrooms.Premium.Domain.Services.Inventory
             return assets.Select(asset => asset.Item).ToList();
         }
 
+        public async Task<int> GetMyPendingCountAsync(UserAndOrganizationDto userOrg, CancellationToken cancellationToken = default)
+        {
+            return await Assets(userOrg.OrganizationId)
+                .CountAsync(asset => asset.AssignedUserId == userOrg.UserId && asset.AwaitsConfirmation, cancellationToken);
+        }
+
         public async Task<InventoryAssetDto> GetAsync(int id, UserAndOrganizationDto userOrg, CancellationToken cancellationToken = default)
         {
             var query = Assets(userOrg.OrganizationId).Where(asset => asset.Id == id);
@@ -141,8 +153,6 @@ namespace Shrooms.Premium.Domain.Services.Inventory
                     asset.Model.ManufacturerId,
                     ManufacturerName = asset.Model.Manufacturer.Name,
                     SupportUrl = asset.Model.Manufacturer.Details,
-                    asset.CompanyId,
-                    CompanyName = asset.Company.Name,
                     asset.DefaultLocationId,
                     DefaultLocationName = asset.DefaultLocation.Name,
                     LocationAddress = asset.Location.Details,
@@ -154,8 +164,6 @@ namespace Shrooms.Premium.Domain.Services.Inventory
                     asset.PurchaseCost,
                     asset.EolDate,
                     asset.WarrantyMonths,
-                    asset.CheckedOutAt,
-                    asset.ExpectedCheckin,
                     asset.Created,
                     asset.Modified,
                     CheckoutCount = asset.Events.Count(row => row.Type == InventoryEventType.CheckedOut),
@@ -173,13 +181,13 @@ namespace Shrooms.Premium.Domain.Services.Inventory
                 Category = row.Category,
                 Status = row.Status,
                 Assignee = row.Assignee,
+                AwaitsConfirmation = row.AwaitsConfirmation,
                 Location = row.Location,
                 PurchaseDate = row.PurchaseDate,
                 WarrantyExpires = row.WarrantyExpires,
                 ModelNumber = more.ModelNumber,
                 Manufacturer = Option(more.ManufacturerId, more.ManufacturerName),
                 SupportUrl = SupportUrl(more.SupportUrl, row.Serial),
-                Company = Option(more.CompanyId, more.CompanyName),
                 DefaultLocation = Option(more.DefaultLocationId, more.DefaultLocationName),
                 LocationAddress = more.LocationAddress,
                 Supplier = Option(more.SupplierId, more.SupplierName),
@@ -192,8 +200,6 @@ namespace Shrooms.Premium.Domain.Services.Inventory
                 WarrantyMonths = more.WarrantyMonths,
                 DepreciationMonths = more.DepreciationMonths,
                 FullyDepreciated = InventoryRules.WarrantyExpires(row.PurchaseDate, more.DepreciationMonths),
-                CheckedOutAt = more.CheckedOutAt,
-                ExpectedCheckin = more.ExpectedCheckin,
                 Created = more.Created,
                 Modified = more.Modified,
                 CheckoutCount = more.CheckoutCount,
@@ -231,7 +237,7 @@ namespace Shrooms.Premium.Domain.Services.Inventory
                             Type = row.AssigneeType.Value,
                             Id = row.AssignedUserId ?? (row.AssignedAssetId ?? row.AssignedLocationId).ToString(),
                             Name = row.AssigneeType == InventoryAssigneeType.User
-                                ? ((row.AssignedUser.FirstName ?? string.Empty) + " " + (row.AssignedUser.LastName ?? string.Empty)).Trim()
+                                ? EF.Functions.Collate(((row.AssignedUser.FirstName ?? string.Empty) + " " + (row.AssignedUser.LastName ?? string.Empty)).Trim(), DatabaseCollation)
                                 : row.AssigneeType == InventoryAssigneeType.Asset
                                     ? row.AssignedAsset.AssetTag
                                     : row.AssignedLocation.Name,
@@ -297,17 +303,15 @@ namespace Shrooms.Premium.Domain.Services.Inventory
                     asset.Model.ModelNumber,
                     CategoryName = asset.Model.Category.Name,
                     ManufacturerName = asset.Model.Manufacturer.Name,
-                    StatusName = asset.Status.Name,
+                    StatusName = asset.AwaitsConfirmation ? "Pending confirmation" : asset.Status.Name,
                     asset.AssigneeType,
                     UserName = ((asset.AssignedUser.FirstName ?? string.Empty) + " " + (asset.AssignedUser.LastName ?? string.Empty)).Trim(),
                     asset.AssignedUser.Email,
                     AssignedTag = asset.AssignedAsset.AssetTag,
                     AssignedLocationName = asset.AssignedLocation.Name,
                     asset.CheckedOutAt,
-                    asset.ExpectedCheckin,
                     LocationName = asset.Location.Name,
                     DefaultLocationName = asset.DefaultLocation.Name,
-                    CompanyName = asset.Company.Name,
                     SupplierName = asset.Supplier.Name,
                     asset.OrderNumber,
                     asset.PurchaseDate,
@@ -343,11 +347,9 @@ namespace Shrooms.Premium.Domain.Services.Inventory
                                  _ => null
                              },
                              asset.Email,
-                             asset.CheckedOutAt == null ? null : DateOnly.FromDateTime(asset.CheckedOutAt.Value),
-                             asset.ExpectedCheckin,
+                             asset.CheckedOutAt == null ? null : InventoryRules.LocalDay(asset.CheckedOutAt.Value),
                              asset.LocationName,
                              asset.DefaultLocationName,
-                             asset.CompanyName,
                              asset.SupplierName,
                              asset.OrderNumber,
                              asset.PurchaseDate,
@@ -371,7 +373,7 @@ namespace Shrooms.Premium.Domain.Services.Inventory
                 .AddHeader(new[]
                 {
                     "Asset Tag", "Serial", "Model", "Model Number", "Category", "Manufacturer", "Status", "Checkout Type", "Checked Out To",
-                    "Checked Out To: Email", "Checkout Date", "Expected Checkin Date", "Location", "Default Location", "Company", "Supplier",
+                    "Checked Out To: Email", "Checkout Date", "Location", "Default Location", "Supplier",
                     "Order Number", "Purchase Date", "Purchase Cost", "Warranty", "Warranty Expires", "EOL Date", "Requestable", "Notes"
                 }.Concat(fields.Select(field => field.Name)))
                 .AddRows(rows);
@@ -391,7 +393,7 @@ namespace Shrooms.Premium.Domain.Services.Inventory
             asset.Events.Add(new InventoryAssetEvent { Type = InventoryEventType.Created, Created = now, ActorId = userOrg.UserId });
             if (input.Assignee != null)
             {
-                await AssignAsync(asset, input.Assignee, input.ExpectedCheckin, userOrg);
+                await AssignAsync(asset, input.Assignee, userOrg);
                 asset.Events.Add(AssignmentEvent(asset, InventoryEventType.CheckedOut, null, userOrg));
             }
 
@@ -404,7 +406,6 @@ namespace Shrooms.Premium.Domain.Services.Inventory
             var asset = await TrackedAsync(id, userOrg);
             var before = await SnapshotAsync(asset);
             await ApplyAsync(asset, input, userOrg);
-            asset.ExpectedCheckin = asset.AssigneeType == null ? null : input.ExpectedCheckin;
 
             var after = await SnapshotAsync(asset);
             var changes = after
@@ -448,51 +449,79 @@ namespace Shrooms.Premium.Domain.Services.Inventory
             await SaveAsync(asset, userOrg);
         }
 
-        public async Task CheckOutAsync(int id, InventoryCheckOutDto input, UserAndOrganizationDto userOrg)
+        public async Task CheckOutAsync(InventoryCheckOutDto input, UserAndOrganizationDto userOrg)
         {
-            var asset = await TrackedAsync(id, userOrg);
-            if (asset.AssigneeType != null)
-            {
-                throw new ValidationException(ErrorCodes.InventoryNotAssignable, $"{asset.AssetTag} is already checked out. Check it in first");
-            }
-
             if (input.Assignee == null)
             {
                 throw Invalid("Choose who or where to check the asset out to");
             }
 
-            if (asset.Status.Type is not (InventoryStatusType.Ready or InventoryStatusType.Deployed))
+            var assets = await TrackedAsync(input.AssetIds, userOrg);
+            var deployed = await StatusForAsync(input.StatusId, InventoryStatusType.Deployed, userOrg);
+            foreach (var asset in assets)
             {
-                throw new ValidationException(ErrorCodes.InventoryNotAssignable, $"An asset with the status \"{asset.Status.Name}\" can't be checked out");
+                if (asset.AssigneeType != null)
+                {
+                    throw new ValidationException(ErrorCodes.InventoryNotAssignable, $"{asset.AssetTag} is already checked out. Check it in first");
+                }
+
+                if (asset.Status.Type is not (InventoryStatusType.Ready or InventoryStatusType.Deployed))
+                {
+                    throw new ValidationException(ErrorCodes.InventoryNotAssignable, $"{asset.AssetTag} has the status \"{asset.Status.Name}\", so it can't be checked out");
+                }
+
+                if (input.StatusId.HasValue || asset.Status.Type != InventoryStatusType.Deployed)
+                {
+                    asset.Status = deployed;
+                    asset.StatusId = deployed.Id;
+                }
+
+                await AssignAsync(asset, input.Assignee, userOrg);
+                asset.Events.Add(AssignmentEvent(asset, InventoryEventType.CheckedOut, Note(input.Note), userOrg));
             }
 
-            asset.Status = await StatusForAsync(input.StatusId, InventoryStatusType.Deployed, asset, userOrg);
-            asset.StatusId = asset.Status.Id;
-            await AssignAsync(asset, input.Assignee, input.ExpectedCheckin, userOrg);
-            asset.Events.Add(AssignmentEvent(asset, InventoryEventType.CheckedOut, Note(input.Note), userOrg));
+            await SaveAsync(assets[0], userOrg);
+        }
+
+        public async Task ConfirmAsync(int id, UserAndOrganizationDto userOrg)
+        {
+            var asset = await _assets
+                .FirstOrDefaultAsync(row => row.OrganizationId == userOrg.OrganizationId && row.Id == id && row.AssignedUserId == userOrg.UserId)
+                ?? throw new ValidationException(ErrorCodes.InventoryNotFound, "This item is no longer checked out to you");
+            if (!asset.AwaitsConfirmation)
+            {
+                return;
+            }
+
+            asset.AwaitsConfirmation = false;
+            asset.Events.Add(AssignmentEvent(asset, InventoryEventType.Confirmed, null, userOrg));
             await SaveAsync(asset, userOrg);
         }
 
-        public async Task CheckInAsync(int id, InventoryCheckInDto input, UserAndOrganizationDto userOrg)
+        public async Task CheckInAsync(InventoryCheckInDto input, UserAndOrganizationDto userOrg)
         {
-            var asset = await TrackedAsync(id, userOrg);
-            if (asset.AssigneeType == null)
-            {
-                throw new ValidationException(ErrorCodes.InventoryNotAssignable, $"{asset.AssetTag} is not checked out");
-            }
-
-            var status = await StatusForAsync(input.StatusId, InventoryStatusType.Ready, null, userOrg);
+            var assets = await TrackedAsync(input.AssetIds, userOrg);
+            var status = await StatusForAsync(input.StatusId, InventoryStatusType.Ready, userOrg);
             if (status.Type == InventoryStatusType.Deployed)
             {
                 throw Invalid("Choose a status for an asset nobody holds");
             }
 
             await ThrowIfEntryMissingAsync(input.LocationId, InventoryListKind.Location, "Location", userOrg);
-            asset.Events.Add(AssignmentEvent(asset, InventoryEventType.CheckedIn, Note(input.Note), userOrg));
-            ClearAssignment(asset);
-            asset.StatusId = status.Id;
-            asset.LocationId = input.LocationId ?? asset.DefaultLocationId ?? asset.LocationId;
-            await SaveAsync(asset, userOrg);
+            foreach (var asset in assets)
+            {
+                if (asset.AssigneeType == null)
+                {
+                    throw new ValidationException(ErrorCodes.InventoryNotAssignable, $"{asset.AssetTag} is not checked out");
+                }
+
+                asset.Events.Add(AssignmentEvent(asset, InventoryEventType.CheckedIn, Note(input.Note), userOrg));
+                ClearAssignment(asset);
+                asset.StatusId = status.Id;
+                asset.LocationId = input.LocationId ?? asset.DefaultLocationId ?? asset.LocationId;
+            }
+
+            await SaveAsync(assets[0], userOrg);
         }
 
         public async Task AddNoteAsync(int id, string note, UserAndOrganizationDto userOrg)
@@ -547,7 +576,7 @@ namespace Shrooms.Premium.Domain.Services.Inventory
             asset.AssignedAssetId = null;
             asset.AssignedLocationId = null;
             asset.CheckedOutAt = null;
-            asset.ExpectedCheckin = null;
+            asset.AwaitsConfirmation = false;
         }
 
         private static IQueryable<InventoryAsset> Sorted(IQueryable<InventoryAsset> query, InventoryAssetArgsDto args)
@@ -558,8 +587,8 @@ namespace Shrooms.Premium.Domain.Services.Inventory
                 "tag" => By(asset => asset.AssetTag),
                 "model" => By(asset => asset.Model.Name),
                 "category" => By(asset => asset.Model.Category.Name),
-                "status" => By(asset => asset.Status.Name),
-                "assignee" => By(asset => asset.AssignedUser.FirstName + " " + asset.AssignedUser.LastName ?? asset.AssignedAsset.AssetTag ?? asset.AssignedLocation.Name),
+                "status" => By(asset => asset.AwaitsConfirmation ? string.Empty : asset.Status.Name),
+                "assignee" => By(asset => EF.Functions.Collate(asset.AssignedUser.FirstName + " " + asset.AssignedUser.LastName, DatabaseCollation) ?? asset.AssignedAsset.AssetTag ?? asset.AssignedLocation.Name),
                 "location" => By(asset => asset.Location.Name),
                 "purchased" => By(asset => asset.PurchaseDate),
 
@@ -592,7 +621,16 @@ namespace Shrooms.Premium.Domain.Services.Inventory
             var query = Assets(args.OrganizationId);
             if (args.StatusId.HasValue)
             {
-                query = query.Where(asset => asset.StatusId == args.StatusId);
+                query = query.Where(asset => asset.StatusId == args.StatusId && !asset.AwaitsConfirmation);
+            }
+            else
+            {
+                query = query.Where(asset => asset.Status.Type != InventoryStatusType.Archived);
+            }
+
+            if (args.AwaitsConfirmation)
+            {
+                query = query.Where(asset => asset.AwaitsConfirmation);
             }
 
             if (args.CategoryId.HasValue)
@@ -663,6 +701,22 @@ namespace Shrooms.Premium.Domain.Services.Inventory
                 .FirstOrDefaultAsync(asset => asset.OrganizationId == userOrg.OrganizationId && asset.Id == id) ?? throw NotFound("Asset");
         }
 
+        private async Task<IList<InventoryAsset>> TrackedAsync(IList<int> ids, UserAndOrganizationDto userOrg)
+        {
+            var wanted = ids?.Distinct().ToList() ?? new List<int>();
+            if (wanted.Count is 0 or > SelectionLimit)
+            {
+                throw Invalid($"Choose from 1 to {SelectionLimit} assets");
+            }
+
+            var assets = await _assets
+                .Include(asset => asset.Status)
+                .Where(asset => asset.OrganizationId == userOrg.OrganizationId && wanted.Contains(asset.Id))
+                .OrderBy(asset => asset.AssetTag)
+                .ToListAsync();
+            return assets.Count == wanted.Count ? assets : throw NotFound("Asset");
+        }
+
         private async Task ApplyAsync(InventoryAsset asset, InventoryAssetInputDto input, UserAndOrganizationDto userOrg)
         {
             var tag = InventoryRules.RequiredText(input.AssetTag, InventoryAsset.MaxTagLength, "Asset tag");
@@ -678,7 +732,6 @@ namespace Shrooms.Premium.Domain.Services.Inventory
                 throw new ValidationException(ErrorCodes.InventoryNotAssignable, $"{tag} is checked out. Check it in to change its status to \"{status.Name}\"");
             }
 
-            await ThrowIfEntryMissingAsync(input.CompanyId, InventoryListKind.Company, "Company", userOrg);
             await ThrowIfEntryMissingAsync(input.SupplierId, InventoryListKind.Supplier, "Supplier", userOrg);
             await ThrowIfEntryMissingAsync(input.LocationId, InventoryListKind.Location, "Location", userOrg);
             await ThrowIfEntryMissingAsync(input.DefaultLocationId, InventoryListKind.Location, "Default location", userOrg);
@@ -701,7 +754,6 @@ namespace Shrooms.Premium.Domain.Services.Inventory
             asset.ModelId = model.Id;
             asset.Status = status;
             asset.StatusId = status.Id;
-            asset.CompanyId = input.CompanyId;
             asset.SupplierId = input.SupplierId;
             asset.LocationId = input.LocationId;
             asset.DefaultLocationId = input.DefaultLocationId;
@@ -776,7 +828,7 @@ namespace Shrooms.Premium.Domain.Services.Inventory
             }
         }
 
-        private async Task AssignAsync(InventoryAsset asset, InventoryAssigneeInputDto assignee, DateOnly? expectedCheckin, UserAndOrganizationDto userOrg)
+        private async Task AssignAsync(InventoryAsset asset, InventoryAssigneeInputDto assignee, UserAndOrganizationDto userOrg)
         {
             if (asset.Status.Type != InventoryStatusType.Deployed)
             {
@@ -808,7 +860,7 @@ namespace Shrooms.Premium.Domain.Services.Inventory
 
             asset.AssigneeType = assignee.Type;
             asset.CheckedOutAt = _clock.UtcNow;
-            asset.ExpectedCheckin = expectedCheckin;
+            asset.AwaitsConfirmation = assignee.Type == InventoryAssigneeType.User;
         }
 
         private async Task<InventoryAsset> TargetAssetAsync(InventoryAsset asset, int targetId, UserAndOrganizationDto userOrg)
@@ -846,18 +898,13 @@ namespace Shrooms.Premium.Domain.Services.Inventory
             };
         }
 
-        /// <summary>The chosen status, or else the asset's own when it already has the wanted type, or the first of that type.</summary>
-        private async Task<InventoryStatus> StatusForAsync(int? statusId, InventoryStatusType type, InventoryAsset asset, UserAndOrganizationDto userOrg)
+        /// <summary>The chosen status, or else the first of the wanted type.</summary>
+        private async Task<InventoryStatus> StatusForAsync(int? statusId, InventoryStatusType type, UserAndOrganizationDto userOrg)
         {
             if (statusId.HasValue)
             {
                 return await _statuses
                     .FirstOrDefaultAsync(status => status.OrganizationId == userOrg.OrganizationId && status.Id == statusId) ?? throw NotFound("Status");
-            }
-
-            if (asset?.Status.Type == type)
-            {
-                return asset.Status;
             }
 
             return await _statuses
@@ -868,7 +915,7 @@ namespace Shrooms.Premium.Domain.Services.Inventory
 
         private async Task<Dictionary<(string Field, bool IsCustom), string>> SnapshotAsync(InventoryAsset asset)
         {
-            var ids = new[] { asset.CompanyId, asset.SupplierId, asset.LocationId, asset.DefaultLocationId };
+            var ids = new[] { asset.SupplierId, asset.LocationId, asset.DefaultLocationId };
             var names = await _entries.Where(entry => ids.Contains(entry.Id)).ToDictionaryAsync(entry => entry.Id, entry => entry.Name);
             var modelName = await _models.Where(model => model.Id == asset.ModelId).Select(model => model.Name).FirstOrDefaultAsync();
             var fieldIds = asset.Values.Select(value => value.FieldId).ToList();
@@ -880,7 +927,6 @@ namespace Shrooms.Premium.Domain.Services.Inventory
                 [("serial", false)] = asset.Serial,
                 [("model", false)] = modelName,
                 [("status", false)] = asset.Status.Name,
-                [("company", false)] = Name(asset.CompanyId),
                 [("location", false)] = Name(asset.LocationId),
                 [("defaultLocation", false)] = Name(asset.DefaultLocationId),
                 [("notes", false)] = asset.Notes,
@@ -891,8 +937,7 @@ namespace Shrooms.Premium.Domain.Services.Inventory
                 [("purchaseCost", false)] = asset.PurchaseCost?.ToString("0.00", CultureInfo.InvariantCulture),
                 [("supplier", false)] = Name(asset.SupplierId),
                 [("eolDate", false)] = Day(asset.EolDate),
-                [("warrantyMonths", false)] = asset.WarrantyMonths?.ToString(CultureInfo.InvariantCulture),
-                [("expectedCheckin", false)] = Day(asset.ExpectedCheckin)
+                [("warrantyMonths", false)] = asset.WarrantyMonths?.ToString(CultureInfo.InvariantCulture)
             };
             foreach (var value in asset.Values.Where(value => fields.ContainsKey(value.FieldId)))
             {

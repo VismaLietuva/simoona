@@ -9,6 +9,7 @@ using Microsoft.EntityFrameworkCore;
 using Shrooms.Contracts.Constants;
 using Shrooms.Contracts.DAL;
 using Shrooms.Contracts.Exceptions;
+using Shrooms.Premium.Domain.Services.Vacations;
 
 namespace Shrooms.Premium.Domain.Services.Inventory
 {
@@ -54,6 +55,16 @@ namespace Shrooms.Premium.Domain.Services.Inventory
         {
             var lines = SplitLines(string.Join('\n', values ?? Enumerable.Empty<string>()));
             return lines.Count == 0 ? null : string.Join('\n', lines);
+        }
+
+        public static DateTime ToUtc(DateTime local)
+        {
+            return VacationCalculator.ToUtcFrom(local, DataLayerConstants.DefaultTimeZone);
+        }
+
+        public static DateOnly LocalDay(DateTime utc)
+        {
+            return DateOnly.FromDateTime(TimeZoneInfo.ConvertTimeBySystemTimeZoneId(DateTime.SpecifyKind(utc, DateTimeKind.Utc), DataLayerConstants.DefaultTimeZone));
         }
 
         public static DateOnly? WarrantyExpires(DateOnly? purchased, int? months)

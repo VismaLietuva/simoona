@@ -6,6 +6,7 @@ namespace Shrooms.Contracts.Enums
         Updated = 2,
         CheckedOut = 3,
         CheckedIn = 4,
-        Note = 5
+        Note = 5,
+        Confirmed = 6
     }
 }

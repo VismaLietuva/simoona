@@ -9,6 +9,9 @@ namespace Shrooms.Premium.DataTransferObjects.Models.Inventory
 
         public string Value { get; set; }
 
+        /// <summary>How many assets it is about.</summary>
+        public int Count { get; set; } = 1;
+
         /// <summary>True when the row was left out because of it.</summary>
         public bool IsError { get; set; }
     }

@@ -20,6 +20,8 @@ namespace Shrooms.Premium.DataTransferObjects.Models.Inventory
 
         public InventoryAssigneeDto Assignee { get; set; }
 
+        public bool AwaitsConfirmation { get; set; }
+
         public InventoryOptionDto Location { get; set; }
 
         public DateOnly? PurchaseDate { get; set; }

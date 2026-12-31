@@ -13,8 +13,6 @@ namespace Shrooms.Premium.DataTransferObjects.Models.Inventory
 
         public int StatusId { get; set; }
 
-        public int? CompanyId { get; set; }
-
         public int? LocationId { get; set; }
 
         public int? DefaultLocationId { get; set; }
@@ -36,8 +34,6 @@ namespace Shrooms.Premium.DataTransferObjects.Models.Inventory
         public DateOnly? EolDate { get; set; }
 
         public int? WarrantyMonths { get; set; }
-
-        public DateOnly? ExpectedCheckin { get; set; }
 
         public IList<InventoryFieldValueInputDto> Values { get; set; }
 

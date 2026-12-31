@@ -1,6 +1,4 @@
-using System.Collections.Generic;
 using System.IO;
-using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 using Microsoft.AspNetCore.Authorization;
@@ -19,7 +17,6 @@ namespace Shrooms.Premium.Presentation.Api.Controllers.Inventory
     public class InventorySetupController : InventoryControllerBase
     {
         private const long MaxImportSizeInBytes = 10 * 1024 * 1024;
-        private const int MaxImportFiles = 10;
 
         private readonly IInventorySetupService _setupService;
         private readonly IInventoryImportService _importService;
@@ -111,28 +108,23 @@ namespace Shrooms.Premium.Presentation.Api.Controllers.Inventory
         [HttpPost]
         [Route("Import")]
         [ProducesResponseType(typeof(InventoryImportResultDto), StatusCodes.Status200OK)]
-        public async Task<IActionResult> Import(List<IFormFile> files, [FromForm] bool updateExisting, [FromForm] bool isPreview)
+        public async Task<IActionResult> Import(IFormFile file, [FromForm] bool updateExisting, [FromForm] bool isPreview)
         {
-            if (files == null || files.Count == 0 || files.Any(file => file.Length == 0))
+            if (file == null || file.Length == 0)
             {
                 return BadRequest("No file uploaded");
             }
 
-            if (files.Count > MaxImportFiles || files.Sum(file => file.Length) > MaxImportSizeInBytes)
+            if (file.Length > MaxImportSizeInBytes)
             {
-                return BadRequest("The files are too large");
+                return BadRequest("The file is too large");
             }
 
-            var sources = new List<InventoryImportSource>();
-            foreach (var file in files)
-            {
-                var content = new MemoryStream();
-                await file.CopyToAsync(content);
-                content.Position = 0;
-                sources.Add(new InventoryImportSource(Path.GetFileName(file.FileName), content));
-            }
-
-            return await GuardedAsync(() => _importService.ImportAsync(sources, updateExisting, isPreview, GetUserAndOrganization()));
+            using var content = new MemoryStream();
+            await file.CopyToAsync(content);
+            content.Position = 0;
+            var source = new InventoryImportSource(Path.GetFileName(file.FileName), content);
+            return await GuardedAsync(() => _importService.ImportAsync(source, updateExisting, isPreview, GetUserAndOrganization()));
         }
 
         private Task<IActionResult> SavedAsync(Task<int> save)

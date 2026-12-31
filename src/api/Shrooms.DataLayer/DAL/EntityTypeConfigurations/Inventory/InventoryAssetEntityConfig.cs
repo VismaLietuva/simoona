@@ -49,11 +49,6 @@ namespace Shrooms.DataLayer.DAL.EntityTypeConfigurations.Inventory
                 .HasForeignKey(x => x.StatusId)
                 .OnDelete(DeleteBehavior.Restrict);
 
-            builder.HasOne(x => x.Company)
-                .WithMany()
-                .HasForeignKey(x => x.CompanyId)
-                .OnDelete(DeleteBehavior.Restrict);
-
             builder.HasOne(x => x.Location)
                 .WithMany()
                 .HasForeignKey(x => x.LocationId)

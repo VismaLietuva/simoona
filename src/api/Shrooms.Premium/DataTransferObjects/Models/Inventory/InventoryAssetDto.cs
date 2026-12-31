@@ -11,8 +11,6 @@ namespace Shrooms.Premium.DataTransferObjects.Models.Inventory
 
         public string SupportUrl { get; set; }
 
-        public InventoryOptionDto Company { get; set; }
-
         public InventoryOptionDto DefaultLocation { get; set; }
 
         public string LocationAddress { get; set; }
@@ -36,10 +34,6 @@ namespace Shrooms.Premium.DataTransferObjects.Models.Inventory
         public int? DepreciationMonths { get; set; }
 
         public DateOnly? FullyDepreciated { get; set; }
-
-        public DateTime? CheckedOutAt { get; set; }
-
-        public DateOnly? ExpectedCheckin { get; set; }
 
         public DateTime Created { get; set; }
 

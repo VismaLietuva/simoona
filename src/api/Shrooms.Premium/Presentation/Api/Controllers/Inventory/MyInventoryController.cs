@@ -29,5 +29,20 @@ namespace Shrooms.Premium.Presentation.Api.Controllers.Inventory
         {
             return Ok(await _assetService.GetMineAsync(GetUserAndOrganization(), cancellationToken));
         }
+
+        [HttpGet]
+        [Route("PendingCount")]
+        [ProducesResponseType(typeof(int), StatusCodes.Status200OK)]
+        public async Task<IActionResult> PendingCount(CancellationToken cancellationToken = default)
+        {
+            return Ok(await _assetService.GetMyPendingCountAsync(GetUserAndOrganization(), cancellationToken));
+        }
+
+        [HttpPost]
+        [Route("{id:int}/Confirm")]
+        public Task<IActionResult> Confirm(int id)
+        {
+            return GuardedAsync(() => _assetService.ConfirmAsync(id, GetUserAndOrganization()));
+        }
     }
 }

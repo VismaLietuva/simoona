@@ -107,17 +107,17 @@ namespace Shrooms.Premium.Presentation.Api.Controllers.Inventory
         }
 
         [HttpPost]
-        [Route("{id:int}/CheckOut")]
-        public Task<IActionResult> CheckOut(int id, [FromBody] InventoryCheckOutDto input)
+        [Route("CheckOut")]
+        public Task<IActionResult> CheckOut([FromBody] InventoryCheckOutDto input)
         {
-            return GuardedAsync(() => _assetService.CheckOutAsync(id, input, GetUserAndOrganization()));
+            return GuardedAsync(() => _assetService.CheckOutAsync(input, GetUserAndOrganization()));
         }
 
         [HttpPost]
-        [Route("{id:int}/CheckIn")]
-        public Task<IActionResult> CheckIn(int id, [FromBody] InventoryCheckInDto input)
+        [Route("CheckIn")]
+        public Task<IActionResult> CheckIn([FromBody] InventoryCheckInDto input)
         {
-            return GuardedAsync(() => _assetService.CheckInAsync(id, input, GetUserAndOrganization()));
+            return GuardedAsync(() => _assetService.CheckInAsync(input, GetUserAndOrganization()));
         }
 
         [HttpPost]

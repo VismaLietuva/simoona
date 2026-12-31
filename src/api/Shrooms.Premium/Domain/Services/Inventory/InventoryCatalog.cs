@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Text.RegularExpressions;
 using System.Threading.Tasks;
 using Microsoft.EntityFrameworkCore;
 using Shrooms.Contracts.DAL;
@@ -12,6 +13,8 @@ namespace Shrooms.Premium.Domain.Services.Inventory
     /// <summary>Everything an import looks up by name, loaded once and kept up to date with what the import adds.</summary>
     public class InventoryCatalog
     {
+        private static readonly Regex ReportedStatus = new Regex(@"^(.+?) \((deployed|deployable|pending|undeployable|archived)\)$", RegexOptions.Compiled | RegexOptions.IgnoreCase);
+
         private readonly int _organizationId;
         private readonly DbSet<InventoryListEntry> _entrySet;
         private readonly DbSet<InventoryStatus> _statusSet;
@@ -88,17 +91,29 @@ namespace Shrooms.Premium.Domain.Services.Inventory
 
         public (InventoryStatus Status, bool IsNew) Status(string name)
         {
-            // Snipe-IT's list writes the status type after the name: "Broken Undeployable".
-            var known = Statuses.GetValueOrDefault(name)
-                        ?? Statuses.Values
-                            .Where(status => name.StartsWith(status.Name + " ", StringComparison.OrdinalIgnoreCase))
-                            .MaxBy(status => status.Name.Length);
-            if (known != null)
+            var type = InventoryStatusType.Pending;
+
+            // Snipe-IT adds the status type when the name differs from it: "Broken (undeployable)".
+            var reported = ReportedStatus.Match(name);
+            if (reported.Success && !Statuses.ContainsKey(name))
+            {
+                name = reported.Groups[1].Value;
+                type = reported.Groups[2].Value.ToLowerInvariant() switch
+                {
+                    "deployed" => InventoryStatusType.Deployed,
+                    "deployable" => InventoryStatusType.Ready,
+                    "undeployable" => InventoryStatusType.Undeployable,
+                    "archived" => InventoryStatusType.Archived,
+                    _ => InventoryStatusType.Pending
+                };
+            }
+
+            if (Statuses.TryGetValue(name, out var known))
             {
                 return (known, false);
             }
 
-            var created = new InventoryStatus { OrganizationId = _organizationId, Name = name, Type = InventoryStatusType.Pending };
+            var created = new InventoryStatus { OrganizationId = _organizationId, Name = name, Type = type };
             _statusSet.Add(created);
             Statuses.Add(name, created);
             return (created, true);
@@ -126,34 +141,6 @@ namespace Shrooms.Premium.Domain.Services.Inventory
             _modelSet.Add(model);
             Models.Add(name, model);
             return model;
-        }
-
-        /// <summary>
-        /// The field export joins fieldset names with single spaces ("Disk Computer Fieldset"),
-        /// so the text is taken apart with the names that exist. Null when it does not add up.
-        /// </summary>
-        public IList<InventoryFieldset> SplitFieldsets(string text)
-        {
-            var rest = text.Trim();
-            if (rest.Length == 0)
-            {
-                return new List<InventoryFieldset>();
-            }
-
-            foreach (var fieldset in Fieldsets.Values
-                         .Where(row => rest.StartsWith(row.Name, StringComparison.OrdinalIgnoreCase)
-                                       && (rest.Length == row.Name.Length || char.IsWhiteSpace(rest[row.Name.Length])))
-                         .OrderByDescending(row => row.Name.Length))
-            {
-                var others = SplitFieldsets(rest[fieldset.Name.Length..]);
-                if (others != null)
-                {
-                    others.Insert(0, fieldset);
-                    return others;
-                }
-            }
-
-            return null;
         }
 
         private static string Key(string name)

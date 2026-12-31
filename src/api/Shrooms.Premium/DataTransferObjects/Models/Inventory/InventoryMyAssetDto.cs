@@ -20,9 +20,9 @@ namespace Shrooms.Premium.DataTransferObjects.Models.Inventory
 
         public string ManufacturerName { get; set; }
 
-        public DateTime? CheckedOutAt { get; set; }
+        public bool AwaitsConfirmation { get; set; }
 
-        public DateOnly? ExpectedCheckin { get; set; }
+        public DateTime? CheckedOutAt { get; set; }
 
         public DateOnly? WarrantyExpires { get; set; }
 

@@ -18,6 +18,8 @@ namespace Shrooms.Premium.Domain.Services.Inventory
 
         private static readonly string[] DateFormats = { "yyyy-MM-dd", "yyyy/M/d", "yyyy.M.d", "M/d/yyyy", "M/d/yy", "d.M.yyyy" };
 
+        private static readonly string[] MomentFormats = { "yyyy-MM-dd HH:mm:ss", "yyyy-MM-dd HH:mm" };
+
         private readonly Dictionary<string, int> _columns = new Dictionary<string, int>();
         private readonly HashSet<int> _read = new HashSet<int>();
 
@@ -28,6 +30,13 @@ namespace Shrooms.Premium.Domain.Services.Inventory
             for (var i = 0; i < headers.Count; i++)
             {
                 _columns.TryAdd(Key(headers[i]), i);
+            }
+
+            // Snipe-IT's report can have two columns named Notes: the holder's come first, the asset's last.
+            var notes = headers.ToList().FindLastIndex(header => Key(header) == "notes");
+            if (notes >= 0)
+            {
+                _columns["notes"] = notes;
             }
         }
 
@@ -80,6 +89,19 @@ namespace Shrooms.Premium.Domain.Services.Inventory
         {
             var match = LeadingDate.Match(text);
             return DateOnly.TryParseExact(match.Success ? match.Value : text, DateFormats, CultureInfo.InvariantCulture, DateTimeStyles.None, out date);
+        }
+
+        /// <summary>A date with the time of day after it; midnight when there is none.</summary>
+        public static bool TryMoment(string text, out DateTime moment)
+        {
+            var isRead = DateTime.TryParseExact(text, MomentFormats, CultureInfo.InvariantCulture, DateTimeStyles.None, out moment);
+            if (!isRead && TryDate(text, out var date))
+            {
+                moment = date.ToDateTime(TimeOnly.MinValue);
+                isRead = true;
+            }
+
+            return isRead;
         }
 
         /// <summary>Reads 1,070.00, 1.070,00 and 1070,00 alike. A single comma before three digits separates thousands.</summary>
