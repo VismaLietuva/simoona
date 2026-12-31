@@ -83,6 +83,8 @@ public static class Permissions
         public const string TimeRegistration = "TIMEREGISTRATION_BASIC";
 
         public const string Poll = "POLL_BASIC";
+
+        public const string Inventory = "INVENTORY_BASIC";
     }
 
     public static class Admin
@@ -148,6 +150,8 @@ public static class Permissions
         public const string TimeRegistration = "TIMEREGISTRATION_ADMINISTRATION";
 
         public const string Poll = "POLL_ADMINISTRATION";
+
+        public const string Inventory = "INVENTORY_ADMINISTRATION";
 
         public const string Administration = "ADMINISTRATION_ADMINISTRATION";
 

@@ -97,6 +97,7 @@ namespace Shrooms.IoC
             services.AddPremiumUserEvents();
             services.AddPremiumVacation();
             services.AddPremiumTimeRegistration();
+            services.AddPremiumInventory();
             services.AddPremiumWebHookCallbacks();
 
             // Mapster. The config compiles each pair on first use and caches it, so one instance serves the whole app.

@@ -55,12 +55,14 @@ namespace Shrooms.Domain.Services.FeatureFlags
 
         public async Task<IEnumerable<string>> GetEnabledAsync(UserAndOrganizationDto userOrg)
         {
-            return await _flags
-                .AsNoTracking()
-                .Where(flag => flag.OrganizationId == userOrg.OrganizationId &&
-                               (flag.IsEnabled || flag.Users.Any(member => member.UserId == userOrg.UserId)))
+            return await EnabledFor(userOrg)
                 .Select(flag => flag.Name)
                 .ToListAsync();
+        }
+
+        public Task<bool> IsEnabledAsync(string name, UserAndOrganizationDto userOrg)
+        {
+            return EnabledFor(userOrg).AnyAsync(flag => flag.Name == name);
         }
 
         public async Task<int> CreateAsync(NewFeatureFlagDto input, UserAndOrganizationDto userOrg)
@@ -108,6 +110,14 @@ namespace Shrooms.Domain.Services.FeatureFlags
 
             _flags.Remove(flag);
             await _uow.SaveChangesAsync(userOrg.UserId);
+        }
+
+        private IQueryable<FeatureFlag> EnabledFor(UserAndOrganizationDto userOrg)
+        {
+            return _flags
+                .AsNoTracking()
+                .Where(flag => flag.OrganizationId == userOrg.OrganizationId &&
+                               (flag.IsEnabled || flag.Users.Any(member => member.UserId == userOrg.UserId)));
         }
 
         private static ValidationException NotFound()

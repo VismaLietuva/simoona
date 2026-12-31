@@ -141,5 +141,15 @@ namespace Shrooms.Contracts.Constants
         public const int PersonalAccessTokenNotAllowed = 2204;
         public const int PersonalAccessTokenWhileImpersonating = 2205;
         public const int PersonalAccessTokenSessionOutdated = 2206;
+
+        // Inventory, 23**
+        public const int InventoryNotFound = 2300;
+        public const int InventoryInvalid = 2301;
+        public const int InventoryDuplicate = 2302;
+        public const int InventoryInUse = 2303;
+        public const int InventoryNotAssignable = 2304;
+        public const int InventoryChanged = 2305;
+        public const int InventoryTagTaken = 2306;
+        public const int InventorySerialTaken = 2307;
     }
 }

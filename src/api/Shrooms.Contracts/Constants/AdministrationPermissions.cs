@@ -33,6 +33,7 @@
         public const string VideoLibrary = "VIDEOLIBRARY_ADMINISTRATION";
         public const string TimeRegistration = "TIMEREGISTRATION_ADMINISTRATION";
         public const string Poll = "POLL_ADMINISTRATION";
+        public const string Inventory = "INVENTORY_ADMINISTRATION";
 
         //used only in webApp
         public const string Administration = "ADMINISTRATION_ADMINISTRATION";
