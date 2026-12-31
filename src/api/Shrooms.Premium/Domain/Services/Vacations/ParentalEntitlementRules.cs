@@ -47,7 +47,7 @@ namespace Shrooms.Premium.Domain.Services.Vacations
                 [ParentalEntitlementType.DayPerQuarter] = new ParentalRule(ParentalUnit.Days, 1, ParentalPeriod.Quarter),
                 [ParentalEntitlementType.DayPerMonth] = new ParentalRule(ParentalUnit.Days, 1, ParentalPeriod.Month),
                 [ParentalEntitlementType.TwoDaysPerMonth] = new ParentalRule(ParentalUnit.Days, 2, ParentalPeriod.Month),
-                [ParentalEntitlementType.Hours2PerMonth] = new ParentalRule(ParentalUnit.Hours, 2, ParentalPeriod.Month),
+                [ParentalEntitlementType.Hours8PerQuarter] = new ParentalRule(ParentalUnit.Hours, 8, ParentalPeriod.Quarter),
                 [ParentalEntitlementType.Hours2PerWeek] = new ParentalRule(ParentalUnit.Hours, 2, ParentalPeriod.Week),
                 [ParentalEntitlementType.Hours4PerWeek] = new ParentalRule(ParentalUnit.Hours, 4, ParentalPeriod.Week)
             };
@@ -203,7 +203,7 @@ namespace Shrooms.Premium.Domain.Services.Vacations
                 ParentalEntitlementType.DayPerQuarter => "dayPerQuarter",
                 ParentalEntitlementType.DayPerMonth => "dayPerMonth",
                 ParentalEntitlementType.TwoDaysPerMonth => "twoDaysPerMonth",
-                ParentalEntitlementType.Hours2PerMonth => "hours2PerMonth",
+                ParentalEntitlementType.Hours8PerQuarter => "hours8PerQuarter",
                 ParentalEntitlementType.Hours2PerWeek => "hours2PerWeek",
                 ParentalEntitlementType.Hours4PerWeek => "hours4PerWeek",
                 _ => throw new ArgumentOutOfRangeException(nameof(type))
@@ -217,7 +217,7 @@ namespace Shrooms.Premium.Domain.Services.Vacations
                 "dayPerQuarter" => ParentalEntitlementType.DayPerQuarter,
                 "dayPerMonth" => ParentalEntitlementType.DayPerMonth,
                 "twoDaysPerMonth" => ParentalEntitlementType.TwoDaysPerMonth,
-                "hours2PerMonth" => ParentalEntitlementType.Hours2PerMonth,
+                "hours8PerQuarter" => ParentalEntitlementType.Hours8PerQuarter,
                 "hours2PerWeek" => ParentalEntitlementType.Hours2PerWeek,
                 "hours4PerWeek" => ParentalEntitlementType.Hours4PerWeek,
                 _ => null
