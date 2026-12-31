@@ -152,6 +152,15 @@ namespace Shrooms.Presentation.Api.Controllers
 
         #region private methods
 
+        private async Task<bool> RolesDifferAsync(ApplicationUser user, IEnumerable<string> roleIds)
+        {
+            // The same lookup as MapJobInfoAsync, which gives the form the ids it sends back.
+            var currentNames = await _userManager.GetRolesAsync(user);
+            var currentIds = await _rolesRepository.Get(role => currentNames.Contains(role.Name)).Select(role => role.Id).ToListAsync();
+
+            return !currentIds.ToHashSet(StringComparer.OrdinalIgnoreCase).SetEquals(roleIds);
+        }
+
         private async Task UpdateRolesAsync(ApplicationUser user, IEnumerable<string> roleIds)
         {
             var currentRoles = await _userManager.GetRolesAsync(user);
@@ -639,6 +648,13 @@ namespace Shrooms.Presentation.Api.Controllers
                 return StatusCode(404, string.Format(Resources.Common.DoesNotExist, Resources.Models.ApplicationUser.ApplicationUser.EntityName));
             }
 
+            // The form sends the current roles back on every save, so only a real change needs the role permission.
+            var rolesChange = editorIsAdministrator && model.RoleIds != null && await RolesDifferAsync(applicationUser, model.RoleIds);
+            if (rolesChange && !await _permissionService.UserHasPermissionAsync(userOrg, AdministrationPermissions.Role))
+            {
+                return StatusCode(403);
+            }
+
             _mapper.Map(model, applicationUser);
 
             applicationUser.Skills = await _skillsRepository.Get(s => model.SkillIds.Contains(s.Id)).ToListAsync();
@@ -648,7 +664,7 @@ namespace Shrooms.Presentation.Api.Controllers
                 applicationUser.WorkingHours.OrganizationId = GetUserAndOrganization().OrganizationId;
             }
 
-            if (editorIsAdministrator && model.RoleIds != null)
+            if (rolesChange)
             {
                 await UpdateRolesAsync(applicationUser, model.RoleIds);
             }
@@ -658,7 +674,7 @@ namespace Shrooms.Presentation.Api.Controllers
             await _unitOfWork.SaveAsync();
             _permissionsCache.TryRemoveEntry(applicationUser.Id);
 
-            if (editorIsAdministrator && model.RoleIds != null)
+            if (rolesChange)
             {
                 await _kudosService.RemoveWelcomeKudosWithoutPermissionAsync(new[] { applicationUser.Id }, userOrg.OrganizationId);
             }
