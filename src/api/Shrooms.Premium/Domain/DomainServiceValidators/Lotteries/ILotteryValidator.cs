@@ -29,7 +29,11 @@ namespace Shrooms.Premium.Domain.DomainServiceValidators.Lotteries
 
         void CheckIfLotteryAllowsGifting(LotteryDetailsDto lotteryDetailsDto);
 
-        void CheckIfUserHasEnoughKudos(ApplicationUser buyerApplicationUser, int totalTicketCost);
+        void CheckIfUserHasEnoughKudos(ApplicationUser buyerApplicationUser, long totalTicketCost);
+
+        void CheckIfTotalCostCanBeRecorded(long totalTicketCost);
+
+        void CheckIfTicketCountIsWithinLimit(int ticketCount);
 
         bool IsValidTicketCount(BuyLotteryTicketsDto buyLotteryTicketsDto);
     }

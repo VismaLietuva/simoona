@@ -714,11 +714,79 @@ namespace Shrooms.Premium.Tests.DomainService.LotteryServices
 
             _validator
                 .Received(1)
-                .CheckIfUserHasEnoughKudos(Arg.Is(buyerUser), Arg.Any<int>());
+                .CheckIfUserHasEnoughKudos(Arg.Is(buyerUser), Arg.Any<long>());
 
             await _uow
                 .Received(1)
                 .SaveChangesAsync(Arg.Is(buyerUser.Id));
+        }
+
+        // Too expensive, with a price that does not fit in an int.
+        [TestCase(300_000, LotteryValidator.MaxTicketsPerPurchase, 100, false)]
+        [TestCase(300_000, LotteryValidator.MaxTicketsPerPurchase, 100, true)]
+        // Affordable, but the price does not fit in an int.
+        [TestCase(300_000, LotteryValidator.MaxTicketsPerPurchase, 4_000_000_000, false)]
+        [TestCase(300_000, LotteryValidator.MaxTicketsPerPurchase, 4_000_000_000, true)]
+        // Affordable, but over the ticket limit.
+        [TestCase(1, LotteryValidator.MaxTicketsPerPurchase + 1, 1_000_000, false)]
+        [TestCase(1, LotteryValidator.MaxTicketsPerPurchase + 1, 1_000_000, true)]
+        // Both.
+        [TestCase(5, 429_496_730, 100, false)]
+        [TestCase(5, 429_496_730, 100, true)]
+        public async Task BuyLotteryTicketsAsync_TooManyTicketsOrTooExpensive_ChargesNothingAndAddsNoTickets(int entryFee, int ticketCount, long remainingKudos, bool gifting)
+        {
+            // Arrange: the real validator, unlike the other tests here.
+            const string buyerId = "id";
+            const string receiverId = "id2";
+
+            var userOrg = new UserAndOrganizationDto { UserId = buyerId, OrganizationId = TestConstants.DefaultOrganizationId };
+            var buyer = new ApplicationUser
+            {
+                Id = buyerId,
+                OrganizationId = TestConstants.DefaultOrganizationId,
+                RemainingKudos = remainingKudos
+            };
+
+            var usersDbSet = _uow.MockDbSetForAsync(new List<ApplicationUser>
+            {
+                buyer,
+                new ApplicationUser { Id = receiverId, OrganizationId = TestConstants.DefaultOrganizationId }
+            });
+            _uow.GetDbSet<ApplicationUser>().Returns(usersDbSet);
+            _userService.GetApplicationUserAsync(buyerId).Returns(buyer);
+            _systemClock.UtcNow.Returns(DateTime.UtcNow);
+            _lotteriesDbSet.SetDbSetDataForAsync(new List<Lottery>
+            {
+                new Lottery
+                {
+                    Id = 1,
+                    OrganizationId = TestConstants.DefaultOrganizationId,
+                    EntryFee = entryFee,
+                    EndDate = DateTime.UtcNow.AddDays(1),
+                    Status = LotteryStatus.Started,
+                    GiftedTicketLimit = int.MaxValue
+                }
+            });
+            _lotteryParticipantsDbSet.SetDbSetDataForAsync(new List<LotteryParticipant>());
+
+            var kudosService = Substitute.For<IKudosService>();
+            var sut = new LotteryService(_uow, _participantService, _userService, kudosService, _asyncRunner, _systemClock, new LotteryValidator(_systemClock, _uow));
+
+            var buyTicketsDto = new BuyLotteryTicketsDto
+            {
+                LotteryId = 1,
+                TicketCount = ticketCount,
+                Receivers = gifting
+                    ? new[] { new LotteryTicketReceiverDto { UserId = receiverId, TicketCount = ticketCount } }
+                    : Array.Empty<LotteryTicketReceiverDto>()
+            };
+
+            // Act
+            await Assert.ThrowsAsync<LotteryException>(async () => await sut.BuyLotteryTicketsAsync(buyTicketsDto, userOrg));
+
+            // Assert
+            await kudosService.DidNotReceiveWithAnyArgs().AddLotteryKudosLogAsync(default, default);
+            _lotteryParticipantsDbSet.DidNotReceiveWithAnyArgs().Add(default);
         }
 
         [Test]
@@ -792,7 +860,7 @@ namespace Shrooms.Premium.Tests.DomainService.LotteryServices
 
             _validator
                 .Received(1)
-                .CheckIfUserHasEnoughKudos(Arg.Is(buyerUser), Arg.Any<int>());
+                .CheckIfUserHasEnoughKudos(Arg.Is(buyerUser), Arg.Any<long>());
 
             await _uow
                 .Received(1)
