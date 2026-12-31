@@ -29,6 +29,19 @@ namespace Shrooms.Presentation.Common.Hubs
             await hubContext.Clients.Clients(connectionIds).SendAsync("newContent", wallId, wallType);
         }
 
+        /// <summary>Tells clients that a post's content changed, so those showing it can fetch it again.</summary>
+        public static async Task SendPostUpdatedAsync(IHubContext<NotificationHub> hubContext, int postId, IEnumerable<string> userIds, UserAndOrganizationHubDto userOrg)
+        {
+            var connectionIds = _notificationHubUsers
+                .Where(u => userIds.Contains(u.Key.UserId) &&
+                            u.Key.OrganizationId == userOrg.OrganizationId &&
+                            u.Key.OrganizationName == userOrg.OrganizationName)
+                .SelectMany(u => CopyConnectionIds(u.Value))
+                .ToList();
+
+            await hubContext.Clients.Clients(connectionIds).SendAsync("postUpdated", postId);
+        }
+
         public static async Task SendNotificationToAllUsersAsync(IHubContext<NotificationHub> hubContext, NotificationViewModel notification, UserAndOrganizationHubDto userOrg)
         {
             var connectionIds = _notificationHubUsers
@@ -71,6 +84,15 @@ namespace Shrooms.Presentation.Common.Hubs
             RemoveUserConnections(userOrg);
 
             return base.OnDisconnectedAsync(exception);
+        }
+
+        // Users connect and disconnect while a message is being sent; reading the set unlocked can throw.
+        private static List<string> CopyConnectionIds(HubUser user)
+        {
+            lock (user.ConnectionIds)
+            {
+                return user.ConnectionIds.ToList();
+            }
         }
 
         private void RemoveUserConnections(UserAndOrganizationHubDto userOrg)

@@ -18,6 +18,7 @@ using Shrooms.Contracts.Exceptions;
 using Shrooms.DataLayer.EntityModels.Models;
 using Shrooms.DataLayer.EntityModels.Models.Multiwall;
 using Shrooms.DataLayer.EntityModels.Models.Notifications;
+using Shrooms.DataLayer.EntityModels.Models.Seats;
 using Shrooms.Domain.Services.Roles;
 using Shrooms.Domain.Services.UserService;
 using Shrooms.Tests.Extensions;
@@ -48,6 +49,9 @@ namespace Shrooms.Tests.DomainService
             _wallUsersDbSet = uow.MockDbSetForAsync<WallMember>();
             _wallModeratorsDbSet = uow.MockDbSetForAsync<WallModerator>();
             _userRolesDbSet = uow.MockDbSetForAsync<IdentityUserRole<string>>(new List<IdentityUserRole<string>>());
+            uow.MockDbSetForAsync<Seat>();
+            uow.MockDbSetForAsync<SeatReservation>();
+            uow.MockDbSetForAsync<SeatRelease>();
 
             var dbContext = Substitute.For<IDbContext>();
             var userStore = Substitute.For<IUserStore<ApplicationUser>>();

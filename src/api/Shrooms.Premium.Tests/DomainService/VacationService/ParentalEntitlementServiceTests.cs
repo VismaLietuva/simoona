@@ -42,7 +42,7 @@ namespace Shrooms.Premium.Tests.DomainService.VacationService
             _entitlementDbSet = Substitute.For<DbSet<ParentalEntitlement>, IQueryable<ParentalEntitlement>, IAsyncEnumerable<ParentalEntitlement>>();
             _entitlementDbSet.SetDbSetDataForAsync(new List<ParentalEntitlement>
             {
-                new ParentalEntitlement { Id = 1, OrganizationId = 1, EmployeeId = "jonas", Type = ParentalEntitlementType.Hours2PerMonth }
+                new ParentalEntitlement { Id = 1, OrganizationId = 1, EmployeeId = "jonas", Type = ParentalEntitlementType.Hours8PerQuarter }
             });
             _uow.GetDbSet<ParentalEntitlement>().Returns(_entitlementDbSet);
 
@@ -63,7 +63,7 @@ namespace Shrooms.Premium.Tests.DomainService.VacationService
             var rows = await _service.GetAllAsync(new ParentalEntitlementListArgsDto { OrganizationId = 1 });
 
             Assert.That(rows.Select(row => row.Employee.Id), Is.EqualTo(new[] { "jonas", "ona" }));
-            Assert.That(rows.Single(row => row.Employee.Id == "jonas").Type, Is.EqualTo("hours2PerMonth"));
+            Assert.That(rows.Single(row => row.Employee.Id == "jonas").Type, Is.EqualTo("hours8PerQuarter"));
             Assert.That(rows.Single(row => row.Employee.Id == "ona").Type, Is.Null);
         }
 
@@ -128,9 +128,9 @@ namespace Shrooms.Premium.Tests.DomainService.VacationService
         {
             var balance = await _service.GetBalanceAsync(new UserAndOrganizationDto { OrganizationId = 1, UserId = "jonas" });
 
-            Assert.That(balance.Type, Is.EqualTo("hours2PerMonth"));
+            Assert.That(balance.Type, Is.EqualTo("hours8PerQuarter"));
             Assert.That(balance.Unit, Is.EqualTo("hours"));
-            Assert.That(balance.Period, Is.EqualTo("month"));
+            Assert.That(balance.Period, Is.EqualTo("quarter"));
             Assert.That(balance.PeriodFrom, Does.EndWith("-01"));
             Assert.That(balance.Booked, Is.Null);
         }

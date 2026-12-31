@@ -377,6 +377,7 @@ builder.Services.AddTransient<IScheduledPostPublisher, ScheduledPostPublisher>()
 builder.Services.AddTransient<IEventCancelledEmailJob, EventCancelledEmailJob>();
 builder.Services.AddTransient<TimeRegistrationReminderWorker>();
 builder.Services.AddTransient<CommentNotifier>();
+builder.Services.AddTransient<ReactionNotifier>();
 
 // ImageSharp.Web: on-the-fly resizing of /storage/* images, cached under <ContentRoot>/storage-cache.
 builder.Services.AddStorageImageResizing(builder.Environment.ContentRootPath);
