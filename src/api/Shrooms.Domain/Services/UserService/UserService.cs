@@ -184,13 +184,7 @@ namespace Shrooms.Domain.Services.UserService
 
         public async Task<IEnumerable<string>> GetWallUserAppNotificationEnabledIdsAsync(string posterId, int wallId)
         {
-            var newUserAndExternalRoles = await _rolesDbSet
-                .Where(r => r.Name == Contracts.Constants.Roles.NewUser ||
-                            r.Name == Contracts.Constants.Roles.External)
-                .ToListAsync();
-
-            var newUserRoleId = newUserAndExternalRoles.First(r => r.Name == Contracts.Constants.Roles.NewUser).Id;
-            var externalRoleId = newUserAndExternalRoles.First(r => r.Name == Contracts.Constants.Roles.External).Id;
+            var (newUserRoleId, externalRoleId) = await GetNewUserAndExternalRoleIdsAsync();
 
             var wall = await _wallDbSet.SingleAsync(w => w.Id == wallId);
 
@@ -237,41 +231,17 @@ namespace Shrooms.Domain.Services.UserService
 
         public async Task<IList<string>> GetWallUsersEmailsAsync(string senderEmail, WallModel wall)
         {
-            var newUserAndExternalRoles = await _rolesDbSet
-                .Where(r => r.Name == Contracts.Constants.Roles.NewUser ||
-                            r.Name == Contracts.Constants.Roles.External)
-                .ToListAsync();
+            var (newUserRoleId, externalRoleId) = await GetNewUserAndExternalRoleIdsAsync();
 
-            var newUserRoleId = newUserAndExternalRoles.First(r => r.Name == Contracts.Constants.Roles.NewUser).Id;
-            var externalRoleId = newUserAndExternalRoles.First(r => r.Name == Contracts.Constants.Roles.External).Id;
-
-            // Materialize role memberships first to avoid cross-DbSet subqueries in LINQ expression trees
-            var rolesToFilter = new[] { newUserRoleId, externalRoleId };
-            var usersInFilteredRoles = await _userRolesDbSet
-                .Where(ur => rolesToFilter.Contains(ur.RoleId))
-                .Select(ur => new { ur.UserId, ur.RoleId })
-                .ToListAsync();
-
-            var newUserRoleUserIds = usersInFilteredRoles
-                .Where(ur => ur.RoleId == newUserRoleId)
-                .Select(ur => ur.UserId)
-                .ToHashSet();
-            var externalRoleUserIds = usersInFilteredRoles
-                .Where(ur => ur.RoleId == externalRoleId)
-                .Select(ur => ur.UserId)
-                .ToHashSet();
-
-            var emailsQuery = from u in _usersDbSet
-                    .Include(u => u.WallUsers)
-                where u.WallUsers.Any(x => x.WallId == wall.Id && x.EmailNotificationsEnabled) &&
-                      u.Email != senderEmail &&
-                      !newUserRoleUserIds.Contains(u.Id)
-                select u;
+            var emailsQuery = _usersDbSet
+                .Where(u => u.WallUsers.Any(x => x.WallId == wall.Id && x.EmailNotificationsEnabled) &&
+                            u.Email != senderEmail &&
+                            !_userRolesDbSet.Any(ur => ur.UserId == u.Id && ur.RoleId == newUserRoleId));
 
             if (wall.Type != WallType.Events)
             {
                 emailsQuery = emailsQuery
-                    .Where(u => !externalRoleUserIds.Contains(u.Id));
+                    .Where(u => !_userRolesDbSet.Any(ur => ur.UserId == u.Id && ur.RoleId == externalRoleId));
             }
 
             var emails = await emailsQuery
@@ -453,22 +423,55 @@ namespace Shrooms.Domain.Services.UserService
             return await _usersDbSet.Include(x => x.NotificationsSettings).FirstAsync(u => u.Id == id);
         }
 
-        public async Task<IEnumerable<ApplicationUser>> GetUsersWithMentionNotificationsAsync(IEnumerable<string> mentionedUserIds)
+        public async Task<UserContactDto> GetUserContactAsync(string id)
         {
-            if (!mentionedUserIds.Any())
+            return await _usersDbSet
+                .Where(u => u.Id == id)
+                .Select(MapUserToContactDto())
+                .FirstAsync();
+        }
+
+        public async Task<IList<UserContactDto>> GetUsersWithMentionNotificationsAsync(IEnumerable<string> mentionedUserIds)
+        {
+            var ids = mentionedUserIds.ToList();
+
+            if (!ids.Any())
             {
-                return new List<ApplicationUser>();
+                return new List<UserContactDto>();
             }
 
             return await _usersDbSet
-                .Include(x => x.NotificationsSettings)
-                .Where(u => (u.NotificationsSettings == null || u.NotificationsSettings.MentionEmailNotifications) && mentionedUserIds.Contains(u.Id))
+                .Where(u => (u.NotificationsSettings == null || u.NotificationsSettings.MentionEmailNotifications) && ids.Contains(u.Id))
+                .Select(MapUserToContactDto())
                 .ToListAsync();
         }
 
         public async Task<ApplicationUser> GetApplicationUserOrDefaultAsync(string id)
         {
             return await _usersDbSet.Include(x => x.NotificationsSettings).FirstOrDefaultAsync(u => u.Id == id);
+        }
+
+        private static Expression<Func<ApplicationUser, UserContactDto>> MapUserToContactDto()
+        {
+            return user => new UserContactDto
+            {
+                Id = user.Id,
+                FirstName = user.FirstName,
+                LastName = user.LastName,
+                Email = user.Email,
+                PictureId = user.PictureId,
+                OrganizationId = user.OrganizationId
+            };
+        }
+
+        private async Task<(string NewUserRoleId, string ExternalRoleId)> GetNewUserAndExternalRoleIdsAsync()
+        {
+            var roles = await _rolesDbSet
+                .Where(r => r.Name == ConstantsRoles.NewUser || r.Name == ConstantsRoles.External)
+                .Select(r => new { r.Id, r.Name })
+                .ToListAsync();
+
+            return (roles.First(r => r.Name == ConstantsRoles.NewUser).Id, roles.First(r => r.Name == ConstantsRoles.External).Id);
         }
 
         private async Task FreeUserSeatsAsync(string userId, int organizationId)

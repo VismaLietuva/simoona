@@ -81,14 +81,14 @@ namespace Shrooms.Domain.Services.Email.Kudos
             var comment = await RenderCommentAsync(notification.Comment, organization);
 
             // An email of their own for everyone: it links to the receiver's kudos profile.
-            var emails = receivers.Select(receiver => (receiver.Email, new KudosSentEmailTemplateViewModel(
+            var emails = receivers.Select(receiver => (receiver.Email, Resources.Models.Kudos.Kudos.EmailSubject, new KudosSentEmailTemplateViewModel(
                 userNotificationSettingsUrl,
                 notification.SenderFullName,
                 notification.PointsPerReceiver,
                 comment,
                 _appSettings.KudosProfileUrl(organization.ShortName, receiver.Id))));
 
-            await SendPersonalEmailsAsync(emails, Resources.Models.Kudos.Kudos.EmailSubject, EmailTemplateCacheKeys.KudosSent);
+            await SendPersonalEmailsAsync(emails, EmailTemplateCacheKeys.KudosSent);
         }
 
         public async Task NotifyApprovedKudosRecipientAsync(KudosLog kudosLog)

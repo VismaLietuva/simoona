@@ -6,6 +6,7 @@ using Shrooms.Contracts.Constants;
 using Shrooms.Contracts.DAL;
 using Shrooms.Contracts.DataTransferObjects.EmailTemplateViewModels;
 using Shrooms.Contracts.DataTransferObjects.Models.Wall.Posts;
+using Shrooms.Contracts.DataTransferObjects.Users;
 using Shrooms.Contracts.DataTransferObjects.Wall.Posts;
 using Shrooms.Contracts.Enums;
 using Shrooms.Contracts.Infrastructure;
@@ -66,7 +67,7 @@ namespace Shrooms.Domain.Services.Email.Posting
 
         public async Task NotifyAboutNewPostAsync(NewlyCreatedPostDto post)
         {
-            var postAuthor = await _userService.GetApplicationUserAsync(post.User.UserId);
+            var postAuthor = await _userService.GetUserContactAsync(post.User.UserId);
 
             var organization = await _organizationService.GetOrganizationByIdAsync(postAuthor.OrganizationId);
             var wall = await _wallsDbSet.SingleAsync(w => w.Id == post.WallId);
@@ -116,7 +117,7 @@ namespace Shrooms.Domain.Services.Email.Posting
             await SendMentionerUserEmailsAsync(editPostDto.Id, postAuthor.FullName, mentionedUsers, organization);
         }
 
-        private async Task SendMentionerUserEmailsAsync(int postId, string postAuthorFullName, IEnumerable<ApplicationUser> mentionedUsers, Organization organization)
+        private async Task SendMentionerUserEmailsAsync(int postId, string postAuthorFullName, IEnumerable<UserContactDto> mentionedUsers, Organization organization)
         {
             var organizationShortName = organization.ShortName;
             var postBody = await _postService.GetPostBodyAsync(postId);
@@ -147,7 +148,7 @@ namespace Shrooms.Domain.Services.Email.Posting
         private async Task SendWallSubscriberEmailsAsync(
             NewlyCreatedPostDto post,
             IEnumerable<string> destinationEmails,
-            ApplicationUser postCreator,
+            UserContactDto postCreator,
             Organization organization,
             MultiwallWall wall)
         {
@@ -174,7 +175,7 @@ namespace Shrooms.Domain.Services.Email.Posting
                 EmailTemplateCacheKeys.NewWallPost);
         }
 
-        private async Task<List<ApplicationUser>> KeepUsersWithPermissionAsync(IEnumerable<ApplicationUser> users, string permissionName)
+        private async Task<List<UserContactDto>> KeepUsersWithPermissionAsync(IEnumerable<UserContactDto> users, string permissionName)
         {
             var userList = users.ToList();
             var permittedIds = (await _permissionService.FilterUserIdsByPermissionAsync(userList.Select(u => u.Id), permissionName)).ToHashSet();

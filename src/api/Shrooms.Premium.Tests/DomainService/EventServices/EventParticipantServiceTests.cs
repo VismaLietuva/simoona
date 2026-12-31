@@ -1001,7 +1001,7 @@ namespace Shrooms.Premium.Tests.DomainService.EventServices
             await _eventParticipationService.JoinAsync(eventJoinDto);
 
             // Assert
-            _asyncRunner.Received(2).Run(Arg.Any<Func<IEventNotificationService, Task>>(), Arg.Any<string>());
+            _asyncRunner.Received(1).Run(Arg.Any<Func<IEventNotificationService, Task>>(), Arg.Any<string>());
         }
 
         [Test]
@@ -1027,7 +1027,7 @@ namespace Shrooms.Premium.Tests.DomainService.EventServices
             await _eventParticipationService.JoinAsync(eventJoinDto);
 
             // Assert
-            _asyncRunner.Received(2).Run(Arg.Any<Func<IEventNotificationService, Task>>(), Arg.Any<string>());
+            _asyncRunner.Received(1).Run(Arg.Any<Func<IEventNotificationService, Task>>(), Arg.Any<string>());
         }
 
         [Test]
@@ -1105,7 +1105,7 @@ namespace Shrooms.Premium.Tests.DomainService.EventServices
             await _eventParticipationService.AddColleagueAsync(eventJoinDto);
 
             // Assert
-            _asyncRunner.Received(2).Run(Arg.Any<Func<IEventNotificationService, Task>>(), Arg.Any<string>());
+            _asyncRunner.Received(1).Run(Arg.Any<Func<IEventNotificationService, Task>>(), Arg.Any<string>());
         }
 
         [Test]
@@ -1151,7 +1151,7 @@ namespace Shrooms.Premium.Tests.DomainService.EventServices
 
 
             // Assert
-            _asyncRunner.Received(3 + extraCallForNotifyingUsersAboutBeingRemoved)
+            _asyncRunner.Received(1 + extraCallForNotifyingUsersAboutBeingRemoved)
                 .Run(Arg.Any<Func<IEventNotificationService, Task>>(), Arg.Any<string>());
         }
 
@@ -2293,6 +2293,7 @@ namespace Shrooms.Premium.Tests.DomainService.EventServices
                     Id = "1",
                     OrganizationId = 2,
                     ManagerId = "testUserId",
+                    Manager = new ApplicationUser { Id = "testUserId", Email = "testUserId@testUserId.com" },
                     Email = "1@1.com"
                 },
                 new ApplicationUser
@@ -2300,6 +2301,7 @@ namespace Shrooms.Premium.Tests.DomainService.EventServices
                     Id = "testUserId",
                     OrganizationId = 2,
                     ManagerId = "1",
+                    Manager = new ApplicationUser { Id = "1", Email = "1@1.com" },
                     Email = "testUserId@testUserId.com"
                 }
             };

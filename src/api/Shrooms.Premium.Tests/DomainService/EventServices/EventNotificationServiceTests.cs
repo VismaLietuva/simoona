@@ -1,5 +1,6 @@
 using NSubstitute;
 using NUnit.Framework;
+using Shrooms.Contracts.Constants;
 using Shrooms.Contracts.DAL;
 using Shrooms.Contracts.DataTransferObjects;
 using Shrooms.Contracts.DataTransferObjects.Events;
@@ -29,6 +30,8 @@ namespace Shrooms.Premium.Tests.DomainService.EventServices
         private IMailingService _mailingService;
         private IApplicationSettings _applicationSettings;
         private IEmailMarkdownRenderer _emailMarkdownRenderer;
+        private IOrganizationService _organizationService;
+        private IPermissionService _permissionService;
 
         private EventNotificationService _sut;
 
@@ -41,10 +44,10 @@ namespace Shrooms.Premium.Tests.DomainService.EventServices
 
             var uow = Substitute.For<IUnitOfWork2>();
             var mailTemplate = Substitute.For<IMailTemplate>();
-            var organizationService = Substitute.For<IOrganizationService>();
+            _organizationService = Substitute.For<IOrganizationService>();
 
-            var permissionService = Substitute.For<IPermissionService>();
-            permissionService.FilterEmailsByPermissionAsync(Arg.Any<IEnumerable<string>>(), Arg.Any<string>())
+            _permissionService = Substitute.For<IPermissionService>();
+            _permissionService.FilterEmailsByPermissionAsync(Arg.Any<IEnumerable<string>>(), Arg.Any<string>())
                 .Returns(call => Task.FromResult<IList<string>>(call.Arg<IEnumerable<string>>().ToList()));
 
             _sut = new EventNotificationService(
@@ -52,9 +55,9 @@ namespace Shrooms.Premium.Tests.DomainService.EventServices
                 mailTemplate,
                 _mailingService,
                 _applicationSettings,
-                organizationService,
+                _organizationService,
                 _emailMarkdownRenderer,
-                permissionService);
+                _permissionService);
         }
 
         [Test]
@@ -79,6 +82,49 @@ namespace Shrooms.Premium.Tests.DomainService.EventServices
             await _mailingService.Received(1).SendEmailAsync(Arg.Is<EmailDto>(email =>
                 email.ThrowOnSendFailure && email.Receivers.SequenceEqual(new[] { "going@example.com" })));
         }
+
+        [TestCase(true)]
+        [TestCase(false)]
+        public async Task NotifyManagersAboutEventAsync_EmailsEachManagerAboutTheirOwnReport(bool isJoiningEvent)
+        {
+            var sent = new List<EmailDto>();
+            _mailingService.SendEmailAsync(Arg.Do<EmailDto>(sent.Add)).Returns(Task.CompletedTask);
+            _organizationService.GetOrganizationByIdAsync(3).Returns(new Organization { Id = 3, ShortName = "org" });
+
+            await _sut.NotifyManagersAboutEventAsync(
+                new[] { AttendStatus("Jonas", "first@example.com"), AttendStatus("Ona", "second@example.com") },
+                isJoiningEvent);
+
+            Assert.That(sent.Select(email => email.Receivers.Single()), Is.EqualTo(new[] { "first@example.com", "second@example.com" }));
+            Assert.That(sent[0].Subject, Does.Contain("Jonas"));
+            Assert.That(sent[1].Subject, Does.Contain("Ona"));
+            await _organizationService.Received(1).GetOrganizationByIdAsync(3);
+            await _permissionService.Received(1).FilterEmailsByPermissionAsync(Arg.Any<IEnumerable<string>>(), BasicPermissions.Event);
+        }
+
+        [Test]
+        public async Task NotifyManagersAboutEventAsync_AFailedEmail_DoesNotStopTheOthers()
+        {
+            _organizationService.GetOrganizationByIdAsync(3).Returns(new Organization { Id = 3, ShortName = "org" });
+            _mailingService.SendEmailAsync(Arg.Is<EmailDto>(email => email.Receivers.Contains("first@example.com")))
+                .Returns(Task.FromException(new InvalidOperationException("smtp")));
+
+            await Assert.ThrowsAsync<AggregateException>(async () => await _sut.NotifyManagersAboutEventAsync(
+                new[] { AttendStatus("Jonas", "first@example.com"), AttendStatus("Ona", "second@example.com") },
+                isJoiningEvent: true));
+
+            await _mailingService.Received(1).SendEmailAsync(Arg.Is<EmailDto>(email => email.Receivers.Contains("second@example.com")));
+        }
+
+        private static UserEventAttendStatusChangeEmailDto AttendStatus(string firstName, string managerEmail) => new()
+        {
+            FirstName = firstName,
+            LastName = "Tester",
+            ManagerEmail = managerEmail,
+            OrganizationId = 3,
+            EventName = "Party",
+            EventId = Guid.NewGuid()
+        };
 
         [Test]
         public async Task NotifyNewEventAsync_RendersTheDescriptionCutToTheTeaserLength()

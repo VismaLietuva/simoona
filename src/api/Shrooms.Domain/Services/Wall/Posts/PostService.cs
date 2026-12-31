@@ -300,13 +300,14 @@ namespace Shrooms.Domain.Services.Wall.Posts
                 .ToListAsync();
         }
 
-        public async Task<IList<ApplicationUser>> GetPostWatchersForEmailNotificationsAsync(int postId)
+        public async Task<IList<string>> GetPostWatcherEmailsAsync(int postId, string excludedUserId)
         {
             return await _postWatchers
-                .Where(w => w.PostId == postId && (w.User.NotificationsSettings == null || w.User.NotificationsSettings.FollowingPostsEmailNotifications))
-                .Include(w => w.User)
-                .Where(w => w.User != null)
-                .Select(w => w.User)
+                .Where(w => w.PostId == postId &&
+                            w.UserId != excludedUserId &&
+                            w.User != null &&
+                            (w.User.NotificationsSettings == null || w.User.NotificationsSettings.FollowingPostsEmailNotifications))
+                .Select(w => w.User.Email)
                 .ToListAsync();
         }
 

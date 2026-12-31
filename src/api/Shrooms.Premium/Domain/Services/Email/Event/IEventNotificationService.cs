@@ -20,7 +20,8 @@ namespace Shrooms.Premium.Domain.Services.Email.Event
 
         Task RemindUsersToJoinEventAsync(IEnumerable<EventTypeDto> eventType, IEnumerable<string> users, int orgId);
 
-        Task NotifyManagerAboutEventAsync(UserEventAttendStatusChangeEmailDto userAttendStatusDto, bool isJoiningEvent);
+        /// <summary>Emails the manager of each person who joined or left one event.</summary>
+        Task NotifyManagersAboutEventAsync(IReadOnlyCollection<UserEventAttendStatusChangeEmailDto> userAttendStatusDtos, bool isJoiningEvent);
 
         Task RemindUsersAboutDeadlineDateOfJoinedEventsAsync(IEnumerable<EventReminderDeadlineEmailDto> deadlineEmailDtos, Organization organization);
 

@@ -5,7 +5,6 @@ using Shrooms.Contracts.DataTransferObjects.Models;
 using Shrooms.Contracts.DataTransferObjects.Models.Wall.Posts;
 using Shrooms.Contracts.DataTransferObjects.Wall.Likes;
 using Shrooms.Contracts.DataTransferObjects.Wall.Posts;
-using Shrooms.DataLayer.EntityModels.Models;
 
 namespace Shrooms.Domain.Services.Wall.Posts
 {
@@ -29,7 +28,7 @@ namespace Shrooms.Domain.Services.Wall.Posts
 
         Task<IList<string>> GetPostWatchersForAppNotificationsAsync(int postId);
 
-        Task<IList<ApplicationUser>> GetPostWatchersForEmailNotificationsAsync(int postId);
+        Task<IList<string>> GetPostWatcherEmailsAsync(int postId, string excludedUserId);
 
         Task<ApplicationUserDto> GetPostCreatorByIdAsync(int postId);
     }
