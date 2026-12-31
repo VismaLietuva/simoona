@@ -72,12 +72,12 @@ namespace Shrooms.Premium.Domain.Services.Email.ServiceRequest
             await AskCoachForApprovalAsync(newServiceRequest, coach);
         }
 
-        public async Task NotifyCoachAboutReopenedServiceRequestAsync(int serviceRequestId, string reopenedById)
+        public async Task NotifyCoachAboutNeededApprovalAsync(int serviceRequestId, string changedById)
         {
             var serviceRequest = await _serviceRequestDbSet.SingleAsync(s => s.Id == serviceRequestId);
             var coach = await GetApprovingCoachAsync(serviceRequest);
 
-            if (coach?.Id == reopenedById)
+            if (coach?.Id == changedById)
             {
                 return;
             }

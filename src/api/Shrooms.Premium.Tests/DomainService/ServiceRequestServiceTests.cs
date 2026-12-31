@@ -953,7 +953,7 @@ namespace Shrooms.Premium.Tests.DomainService
             ClassicAssert.IsNull(request.CoachDecision);
             ClassicAssert.IsNull(request.CoachDecisionById);
             ClassicAssert.IsNull(request.CoachDecisionAt);
-            await notifier.Received(1).NotifyCoachAboutReopenedServiceRequestAsync(1, callerId);
+            await notifier.Received(1).NotifyCoachAboutNeededApprovalAsync(1, callerId);
         }
 
         [TestCase("AdminId", ServiceRequestCoachDecision.Rejected, "Cancelled", 4)]
@@ -971,7 +971,59 @@ namespace Shrooms.Premium.Tests.DomainService
             ClassicAssert.AreEqual(decision, request.CoachDecision);
             ClassicAssert.AreEqual("CoachId", request.CoachDecisionById);
             ClassicAssert.IsNotNull(request.CoachDecisionAt);
-            await notifier.DidNotReceiveWithAnyArgs().NotifyCoachAboutReopenedServiceRequestAsync(default, default);
+            await notifier.DidNotReceiveWithAnyArgs().NotifyCoachAboutNeededApprovalAsync(default, default);
+        }
+
+        [TestCase("AdminId", "Open", 1)]
+        [TestCase("AdminId", "Open", 2)]
+        [TestCase("AdminId", "Cancelled", 1)]
+        [TestCase("AssigneeId", "In Progress", 2)]
+        public async Task UpdateServiceRequestAsync_MovedIntoAdditionalHardware_AsksTheCoach(string callerId, string currentStatus, int newStatusId)
+        {
+            MockOfficeRequestForCategoryChange(null, currentStatus);
+            var notifier = NotifyDirectly();
+
+            await ChangeStatusAsync(callerId, newStatusId);
+
+            await notifier.Received(1).NotifyCoachAboutNeededApprovalAsync(1, callerId);
+        }
+
+        [Test]
+        public async Task UpdateServiceRequestAsync_RejectedRequestIsReopenedAndMovedIntoAdditionalHardware_AsksTheCoachOnce()
+        {
+            MockOfficeRequestForCategoryChange(ServiceRequestCoachDecision.Rejected, "Cancelled");
+            var notifier = NotifyDirectly();
+
+            await ChangeStatusAsync("AdminId", 1);
+
+            await notifier.Received(1).NotifyCoachAboutNeededApprovalAsync(1, "AdminId");
+        }
+
+        [TestCase("AdminId", null, "Open", 3, 4)]
+        [TestCase("AdminId", null, "Open", 4, 4)]
+        [TestCase("AdminId", null, "Open", 2, 1)]
+        [TestCase("AdminId", ServiceRequestCoachDecision.Approved, "Open", 1, 4)]
+        [TestCase("AdminId", ServiceRequestCoachDecision.Rejected, "Open", 1, 4)]
+        [TestCase("UserId", null, "Open", 1, 4)]
+        public async Task UpdateServiceRequestAsync_CoachHasNothingToDecideAfterTheChange_DoesNotAskTheCoach(string callerId, ServiceRequestCoachDecision? decision, string currentStatus, int newStatusId, int categoryId)
+        {
+            MockOfficeRequestForCategoryChange(decision, currentStatus);
+            var notifier = NotifyDirectly();
+
+            await ChangeStatusAsync(callerId, newStatusId, categoryId: categoryId);
+
+            await notifier.DidNotReceiveWithAnyArgs().NotifyCoachAboutNeededApprovalAsync(default, default);
+        }
+
+        [Test]
+        public async Task UpdateServiceRequestAsync_UndecidedRequestStaysInAdditionalHardware_DoesNotAskTheCoachAgain()
+        {
+            MockDecidedRequestForStatusChange(null, "Open");
+            var notifier = NotifyDirectly();
+
+            await ChangeStatusAsync("AdminId", 2);
+
+            await notifier.DidNotReceiveWithAnyArgs().NotifyCoachAboutNeededApprovalAsync(default, default);
         }
 
         [TestCase("AdminId", 1)]
@@ -988,7 +1040,7 @@ namespace Shrooms.Premium.Tests.DomainService
             ClassicAssert.AreEqual(4, request.StatusId);
             ClassicAssert.AreEqual(ServiceRequestCoachDecision.Rejected, request.CoachDecision);
             await _uow.DidNotReceiveWithAnyArgs().SaveChangesAsync(default(bool));
-            await notifier.DidNotReceiveWithAnyArgs().NotifyCoachAboutReopenedServiceRequestAsync(default, default);
+            await notifier.DidNotReceiveWithAnyArgs().NotifyCoachAboutNeededApprovalAsync(default, default);
         }
 
         [TestCase("Cancelled", 4)]
@@ -1362,7 +1414,7 @@ namespace Shrooms.Premium.Tests.DomainService
                 new UserAndOrganizationDto { OrganizationId = 1, UserId = userId });
         }
 
-        private ServiceRequest MockDecidedRequestForStatusChange(ServiceRequestCoachDecision decision, string currentStatus)
+        private ServiceRequest MockDecidedRequestForStatusChange(ServiceRequestCoachDecision? decision, string currentStatus)
         {
             var request = MockCoacheeRequestForUpdate(decision);
             var statuses = new[]
@@ -1381,10 +1433,16 @@ namespace Shrooms.Premium.Tests.DomainService
             return request;
         }
 
-        private async Task ChangeStatusAsync(string userId, int statusId, int? loadedStatusId = null)
+        private void MockOfficeRequestForCategoryChange(ServiceRequestCoachDecision? decision, string currentStatus)
+        {
+            MockDecidedRequestForStatusChange(decision, currentStatus).CategoryName = "test2";
+            _serviceRequestCategoryDbSet.Single(x => x.Name == "test2").Assignees = new List<ApplicationUser> { new ApplicationUser { Id = "AssigneeId" } };
+        }
+
+        private async Task ChangeStatusAsync(string userId, int statusId, int? loadedStatusId = null, int categoryId = 4)
         {
             await _serviceRequestService.UpdateServiceRequestAsync(
-                new ServiceRequestDto { Id = 1, Title = "Second monitor", Description = "24-inch", PriorityId = 1, StatusId = statusId, LoadedStatusId = loadedStatusId, ServiceRequestCategoryId = 4 },
+                new ServiceRequestDto { Id = 1, Title = "Second monitor", Description = "24-inch", PriorityId = 1, StatusId = statusId, LoadedStatusId = loadedStatusId, ServiceRequestCategoryId = categoryId },
                 new UserAndOrganizationDto { OrganizationId = 1, UserId = userId });
         }
 

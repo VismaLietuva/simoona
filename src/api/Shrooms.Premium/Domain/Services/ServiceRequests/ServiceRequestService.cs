@@ -174,6 +174,9 @@ namespace Shrooms.Premium.Domain.Services.ServiceRequests
                 serviceRequest.CoachDecision == ServiceRequestCoachDecision.Rejected &&
                 !PendingServiceRequestStatuses.Contains(serviceRequest.Status.Title) &&
                 PendingServiceRequestStatuses.Contains(newStatus.Title);
+            var isMovedIntoAdditionalHardware = (isServiceRequestAdmin || isServiceRequestCategoryAssignee) &&
+                serviceRequest.CategoryName != ServiceRequestCategoryAdditionalHardware &&
+                newCategoryName == ServiceRequestCategoryAdditionalHardware;
 
             if (!isServiceRequestAdmin && !isServiceRequestCreator && !isServiceRequestCategoryAssignee)
             {
@@ -235,11 +238,14 @@ namespace Shrooms.Premium.Domain.Services.ServiceRequests
 
             await _uow.SaveChangesAsync(false);
 
-            if (rejectionIsCleared)
+            var coachIsNeeded = rejectionIsCleared ||
+                (isMovedIntoAdditionalHardware && serviceRequest.CoachDecision == null && PendingServiceRequestStatuses.Contains(newStatus.Title));
+
+            if (coachIsNeeded)
             {
                 var requestId = serviceRequest.Id;
-                var reopenedById = userAndOrganizationDto.UserId;
-                _asyncRunner.Run<IServiceRequestNotificationService>(async notifier => await notifier.NotifyCoachAboutReopenedServiceRequestAsync(requestId, reopenedById), _uow.ConnectionName);
+                var changedById = userAndOrganizationDto.UserId;
+                _asyncRunner.Run<IServiceRequestNotificationService>(async notifier => await notifier.NotifyCoachAboutNeededApprovalAsync(requestId, changedById), _uow.ConnectionName);
             }
 
             if (!statusHasBeenChanged)

@@ -150,11 +150,11 @@ namespace Shrooms.Premium.Tests.DomainService
         [TestCase(false)]
         [TestCase(true)]
         [SetCulture("en-US")]
-        public async Task NotifyCoachAboutReopenedServiceRequestAsync_AsksOnlyTheCoach(bool coachIsAssignee)
+        public async Task NotifyCoachAboutNeededApprovalAsync_AsksOnlyTheCoach(bool coachIsAssignee)
         {
             var sut = ServiceWith(BusinessLayerConstants.AdditionalHardwareServiceCategory, coachIsAssignee: coachIsAssignee);
 
-            await sut.NotifyCoachAboutReopenedServiceRequestAsync(7, "admin");
+            await sut.NotifyCoachAboutNeededApprovalAsync(7, "admin");
 
             Assert.That(SentEmails(), Is.EqualTo(new[] { "coach@example.com: Tomas Kazlauskas's request needs your approval" }));
             await _mailTemplate.Received(1).GenerateAsync(
@@ -167,11 +167,11 @@ namespace Shrooms.Premium.Tests.DomainService
         [TestCase(BusinessLayerConstants.AdditionalHardwareServiceCategory, "requester", false, "admin")]
         [TestCase(BusinessLayerConstants.AdditionalHardwareServiceCategory, null, false, "admin")]
         [TestCase("Office Supplies", "coach", false, "admin")]
-        public async Task NotifyCoachAboutReopenedServiceRequestAsync_NoOtherCoachToAsk_SendsNothing(string categoryName, string requestersCoachId, bool coachIsDeleted, string reopenedById)
+        public async Task NotifyCoachAboutNeededApprovalAsync_NoOtherCoachToAsk_SendsNothing(string categoryName, string requestersCoachId, bool coachIsDeleted, string changedById)
         {
             var sut = ServiceWith(categoryName, requestersCoachId, coachIsDeleted: coachIsDeleted);
 
-            await sut.NotifyCoachAboutReopenedServiceRequestAsync(7, reopenedById);
+            await sut.NotifyCoachAboutNeededApprovalAsync(7, changedById);
 
             Assert.That(SentEmails(), Is.Empty);
         }
