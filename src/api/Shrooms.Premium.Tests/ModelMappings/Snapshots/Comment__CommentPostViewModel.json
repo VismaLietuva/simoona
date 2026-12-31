@@ -1,0 +1,46 @@
+{
+  "source": "Shrooms.DataLayer.EntityModels.Models.Multiwall.Comment, Shrooms.DataLayer.EntityModels",
+  "destination": "Shrooms.Presentation.WebViewModels.Models.PostModels.CommentPostViewModel, Shrooms.Presentation.WebViewModels",
+  "cases": {
+    "generated": {
+      "result": {
+        "MessageBody": "s-MessageBody",
+        "Created": "2026-02-08T10:00:00Z",
+        "CreatedBy": "s-CreatedBy",
+        "PostId": 9,
+        "PictureId": null,
+        "Id": 1
+      }
+    },
+    "generated onto an existing one": {
+      "result": {
+        "MessageBody": "s-MessageBody",
+        "Created": "2026-02-08T10:00:00Z",
+        "CreatedBy": "s-CreatedBy",
+        "PostId": 9,
+        "PictureId": "s-existing-PictureId",
+        "Id": 1
+      }
+    },
+    "empty": {
+      "result": {
+        "MessageBody": null,
+        "Created": "0001-01-01T00:00:00Z",
+        "CreatedBy": null,
+        "PostId": 0,
+        "PictureId": null,
+        "Id": 0
+      }
+    },
+    "empty onto an existing one": {
+      "result": {
+        "MessageBody": null,
+        "Created": "0001-01-01T00:00:00Z",
+        "CreatedBy": null,
+        "PostId": 0,
+        "PictureId": "s-existing-PictureId",
+        "Id": 0
+      }
+    }
+  }
+}

@@ -1,0 +1,34 @@
+{
+  "source": "Shrooms.Presentation.WebViewModels.Models.Users.Kudos.WelcomeKudosViewModel, Shrooms.Presentation.WebViewModels",
+  "destination": "Shrooms.Contracts.DataTransferObjects.Models.Kudos.WelcomeKudosDto, Shrooms.Contracts.DataTransferObjects",
+  "cases": {
+    "generated": {
+      "result": {
+        "WelcomeKudosAmount": 6.0,
+        "WelcomeKudosIsActive": true,
+        "WelcomeKudosComment": "s-WelcomeKudosComment"
+      }
+    },
+    "generated onto an existing one": {
+      "result": {
+        "WelcomeKudosAmount": 6.0,
+        "WelcomeKudosIsActive": true,
+        "WelcomeKudosComment": "s-WelcomeKudosComment"
+      }
+    },
+    "empty": {
+      "result": {
+        "WelcomeKudosAmount": 0.0,
+        "WelcomeKudosIsActive": false,
+        "WelcomeKudosComment": null
+      }
+    },
+    "empty onto an existing one": {
+      "result": {
+        "WelcomeKudosAmount": 0.0,
+        "WelcomeKudosIsActive": false,
+        "WelcomeKudosComment": null
+      }
+    }
+  }
+}

@@ -1,0 +1,42 @@
+{
+  "source": "Shrooms.Contracts.DataTransferObjects.Notification.SourcesDto, Shrooms.Contracts",
+  "destination": "Shrooms.Contracts.ViewModels.Notifications.SourcesViewModel, Shrooms.Contracts",
+  "cases": {
+    "generated": {
+      "result": {
+        "PostId": 9,
+        "EventId": "s-EventId",
+        "ProjectId": "s-ProjectId",
+        "WallId": 47,
+        "VacationRequestId": 73
+      }
+    },
+    "generated onto an existing one": {
+      "result": {
+        "PostId": 9,
+        "EventId": "s-EventId",
+        "ProjectId": "s-ProjectId",
+        "WallId": 47,
+        "VacationRequestId": 73
+      }
+    },
+    "empty": {
+      "result": {
+        "PostId": 0,
+        "EventId": null,
+        "ProjectId": null,
+        "WallId": 0,
+        "VacationRequestId": 0
+      }
+    },
+    "empty onto an existing one": {
+      "result": {
+        "PostId": 0,
+        "EventId": null,
+        "ProjectId": null,
+        "WallId": 0,
+        "VacationRequestId": 0
+      }
+    }
+  }
+}

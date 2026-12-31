@@ -1,0 +1,332 @@
+{
+  "source": "Shrooms.DataLayer.EntityModels.Models.ApplicationUser, Shrooms.DataLayer.EntityModels",
+  "destination": "Shrooms.Presentation.WebViewModels.Models.User.ApplicationUserDetailsViewModel, Shrooms.Presentation.WebViewModels",
+  "cases": {
+    "generated": {
+      "result": {
+        "Username": "s-UserName",
+        "Id": "s-Id",
+        "FirstName": "s-FirstName",
+        "LastName": "s-LastName",
+        "Email": "s-Email",
+        "PhoneNumber": "s-PhoneNumber",
+        "BirthDay": "2026-01-30T07:00:00Z",
+        "Bio": "s-Bio",
+        "PictureId": "s-PictureId",
+        "JobTitle": "s-Title",
+        "Manager": {
+          "Id": "s-Id",
+          "UserName": "s-UserName",
+          "FirstName": "s-FirstName",
+          "LastName": "s-LastName"
+        },
+        "Projects": [
+          {
+            "Id": 1,
+            "Name": "s-Name"
+          }
+        ],
+        "Skills": [
+          {
+            "Title": "s-Title",
+            "Id": 1
+          }
+        ],
+        "QualificationLevel": {
+          "Name": "s-Name",
+          "Id": 1
+        },
+        "Certificates": [
+          {
+            "Name": "s-Name",
+            "InProgress": true,
+            "Exams": [],
+            "Id": 1
+          }
+        ],
+        "Exams": [
+          {
+            "Title": "s-Title",
+            "Number": "s-Number",
+            "Id": 1
+          }
+        ],
+        "Roles": null,
+        "BlacklistEntry": null,
+        "UserWasPreviouslyBlacklisted": true,
+        "EmploymentDate": "2026-01-01T20:00:00Z",
+        "WorkingHours": {
+          "StartTime": "15:11:00",
+          "EndTime": "04:50:00",
+          "LunchStart": "09:52:00",
+          "LunchEnd": "16:07:00",
+          "FullTime": true,
+          "PartTimeHours": 95
+        },
+        "RoomId": 20,
+        "Room": {
+          "Name": "s-Name",
+          "Number": "s-Number",
+          "Coordinates": "s-Coordinates",
+          "FloorId": 11,
+          "Floor": {
+            "Name": "s-Name",
+            "Map": null,
+            "OfficeId": 17,
+            "Office": null,
+            "PictureId": "s-PictureId",
+            "Id": 1
+          },
+          "RoomTypeId": 8,
+          "RoomType": {
+            "Name": "s-Name",
+            "IsWorkingRoom": true,
+            "Id": 1
+          },
+          "Id": 1
+        },
+        "PermanentSeat": null,
+        "DailyMailingHour": "05:14:00"
+      }
+    },
+    "generated onto an existing one": {
+      "result": {
+        "Username": "s-UserName",
+        "Id": "s-Id",
+        "FirstName": "s-FirstName",
+        "LastName": "s-LastName",
+        "Email": "s-Email",
+        "PhoneNumber": "s-PhoneNumber",
+        "BirthDay": "2026-01-30T07:00:00Z",
+        "Bio": "s-Bio",
+        "PictureId": "s-PictureId",
+        "JobTitle": "s-Title",
+        "Manager": {
+          "Id": "s-Id",
+          "UserName": "s-UserName",
+          "FirstName": "s-FirstName",
+          "LastName": "s-LastName"
+        },
+        "Projects": [
+          {
+            "Id": 1,
+            "Name": "s-Name"
+          }
+        ],
+        "Skills": [
+          {
+            "Title": "s-Title",
+            "Id": 1
+          }
+        ],
+        "QualificationLevel": {
+          "Name": "s-Name",
+          "Id": 1
+        },
+        "Certificates": [
+          {
+            "Name": "s-Name",
+            "InProgress": true,
+            "Exams": [],
+            "Id": 1
+          }
+        ],
+        "Exams": [
+          {
+            "Title": "s-Title",
+            "Number": "s-Number",
+            "Id": 1
+          }
+        ],
+        "Roles": [
+          {
+            "Id": "s-existing-Id",
+            "Name": "s-existing-Name"
+          }
+        ],
+        "BlacklistEntry": {
+          "UserId": "s-existing-UserId",
+          "EndDate": "2026-01-19T22:00:00Z",
+          "Reason": "s-existing-Reason",
+          "Modified": "2026-01-01T08:00:00Z",
+          "ModifiedBy": "s-existing-ModifiedBy",
+          "ModifiedByUserFirstName": "s-existing-ModifiedByUserFirstName",
+          "ModifiedByUserLastName": "s-existing-ModifiedByUserLastName",
+          "Created": "2026-02-09T23:00:00Z",
+          "CreatedBy": "s-existing-CreatedBy",
+          "CreatedByUserFirstName": "s-existing-CreatedByUserFirstName",
+          "CreatedByUserLastName": "s-existing-CreatedByUserLastName",
+          "Status": 2
+        },
+        "UserWasPreviouslyBlacklisted": true,
+        "EmploymentDate": "2026-01-01T20:00:00Z",
+        "WorkingHours": {
+          "StartTime": "15:11:00",
+          "EndTime": "04:50:00",
+          "LunchStart": "09:52:00",
+          "LunchEnd": "16:07:00",
+          "FullTime": true,
+          "PartTimeHours": 95
+        },
+        "RoomId": 20,
+        "Room": {
+          "Name": "s-Name",
+          "Number": "s-Number",
+          "Coordinates": "s-Coordinates",
+          "FloorId": 11,
+          "Floor": {
+            "Name": "s-Name",
+            "Map": "s-existing-Map",
+            "OfficeId": 17,
+            "Office": null,
+            "PictureId": "s-PictureId",
+            "Id": 1
+          },
+          "RoomTypeId": 8,
+          "RoomType": {
+            "Name": "s-Name",
+            "IsWorkingRoom": true,
+            "Id": 1
+          },
+          "Id": 1
+        },
+        "PermanentSeat": {
+          "Id": 38,
+          "Name": "s-existing-Name",
+          "Room": {
+            "Name": "s-existing-Name",
+            "Number": "s-existing-Number",
+            "Coordinates": "s-existing-Coordinates",
+            "FloorId": 48,
+            "Floor": null,
+            "RoomTypeId": 45,
+            "RoomType": null,
+            "Id": 38
+          }
+        },
+        "DailyMailingHour": "05:14:00"
+      },
+      "navigations": {
+        "BlacklistEntry": "kept",
+        "Certificates": "replaced",
+        "Exams": "replaced",
+        "Manager": "kept",
+        "PermanentSeat": "kept",
+        "Projects": "replaced",
+        "QualificationLevel": "kept",
+        "Roles": "kept with its items",
+        "Room": "kept",
+        "Skills": "replaced",
+        "WorkingHours": "kept"
+      }
+    },
+    "empty": {
+      "result": {
+        "Username": null,
+        "Id": null,
+        "FirstName": null,
+        "LastName": null,
+        "Email": null,
+        "PhoneNumber": null,
+        "BirthDay": null,
+        "Bio": null,
+        "PictureId": null,
+        "JobTitle": null,
+        "Manager": null,
+        "Projects": [],
+        "Skills": [],
+        "QualificationLevel": null,
+        "Certificates": [],
+        "Exams": [],
+        "Roles": null,
+        "BlacklistEntry": null,
+        "UserWasPreviouslyBlacklisted": false,
+        "EmploymentDate": null,
+        "WorkingHours": null,
+        "RoomId": null,
+        "Room": null,
+        "PermanentSeat": null,
+        "DailyMailingHour": null
+      },
+      "noise": [
+        "Id"
+      ]
+    },
+    "empty onto an existing one": {
+      "result": {
+        "Username": null,
+        "Id": null,
+        "FirstName": null,
+        "LastName": null,
+        "Email": null,
+        "PhoneNumber": null,
+        "BirthDay": null,
+        "Bio": null,
+        "PictureId": null,
+        "JobTitle": null,
+        "Manager": null,
+        "Projects": [],
+        "Skills": [],
+        "QualificationLevel": null,
+        "Certificates": [],
+        "Exams": [],
+        "Roles": [
+          {
+            "Id": "s-existing-Id",
+            "Name": "s-existing-Name"
+          }
+        ],
+        "BlacklistEntry": {
+          "UserId": "s-existing-UserId",
+          "EndDate": "2026-01-19T22:00:00Z",
+          "Reason": "s-existing-Reason",
+          "Modified": "2026-01-01T08:00:00Z",
+          "ModifiedBy": "s-existing-ModifiedBy",
+          "ModifiedByUserFirstName": "s-existing-ModifiedByUserFirstName",
+          "ModifiedByUserLastName": "s-existing-ModifiedByUserLastName",
+          "Created": "2026-02-09T23:00:00Z",
+          "CreatedBy": "s-existing-CreatedBy",
+          "CreatedByUserFirstName": "s-existing-CreatedByUserFirstName",
+          "CreatedByUserLastName": "s-existing-CreatedByUserLastName",
+          "Status": 2
+        },
+        "UserWasPreviouslyBlacklisted": false,
+        "EmploymentDate": null,
+        "WorkingHours": null,
+        "RoomId": null,
+        "Room": null,
+        "PermanentSeat": {
+          "Id": 38,
+          "Name": "s-existing-Name",
+          "Room": {
+            "Name": "s-existing-Name",
+            "Number": "s-existing-Number",
+            "Coordinates": "s-existing-Coordinates",
+            "FloorId": 48,
+            "Floor": null,
+            "RoomTypeId": 45,
+            "RoomType": null,
+            "Id": 38
+          }
+        },
+        "DailyMailingHour": null
+      },
+      "noise": [
+        "Id"
+      ],
+      "navigations": {
+        "BlacklistEntry": "kept",
+        "Certificates": "replaced",
+        "Exams": "replaced",
+        "Manager": "cleared",
+        "PermanentSeat": "kept",
+        "Projects": "replaced",
+        "QualificationLevel": "cleared",
+        "Roles": "kept with its items",
+        "Room": "cleared",
+        "Skills": "replaced",
+        "WorkingHours": "cleared"
+      }
+    }
+  }
+}

@@ -1,0 +1,56 @@
+{
+  "source": "Shrooms.Presentation.WebViewModels.Models.Support.SupportPostViewModel, Shrooms.Presentation.WebViewModels",
+  "destination": "Shrooms.Contracts.DataTransferObjects.Models.Support.SupportDto, Shrooms.Contracts.DataTransferObjects",
+  "cases": {
+    "generated": {
+      "result": {
+        "Subject": "s-Subject",
+        "Message": "s-Message",
+        "Type": 56,
+        "Attachments": []
+      }
+    },
+    "generated onto an existing one": {
+      "result": {
+        "Subject": "s-Subject",
+        "Message": "s-Message",
+        "Type": 56,
+        "Attachments": [
+          {
+            "Content": "AQID",
+            "FileName": "s-existing-FileName",
+            "ContentType": "s-existing-ContentType"
+          }
+        ]
+      },
+      "navigations": {
+        "Attachments": "kept with its items"
+      }
+    },
+    "empty": {
+      "result": {
+        "Subject": null,
+        "Message": null,
+        "Type": 0,
+        "Attachments": []
+      }
+    },
+    "empty onto an existing one": {
+      "result": {
+        "Subject": null,
+        "Message": null,
+        "Type": 0,
+        "Attachments": [
+          {
+            "Content": "AQID",
+            "FileName": "s-existing-FileName",
+            "ContentType": "s-existing-ContentType"
+          }
+        ]
+      },
+      "navigations": {
+        "Attachments": "kept with its items"
+      }
+    }
+  }
+}

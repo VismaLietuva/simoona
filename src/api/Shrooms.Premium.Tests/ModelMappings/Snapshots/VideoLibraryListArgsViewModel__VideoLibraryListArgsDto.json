@@ -1,0 +1,62 @@
+{
+  "source": "Shrooms.Presentation.WebViewModels.Models.VideoLibrary.VideoLibraryListArgsViewModel, Shrooms.Presentation.WebViewModels",
+  "destination": "Shrooms.Contracts.DataTransferObjects.Models.VideoLibrary.VideoLibraryListArgsDto, Shrooms.Contracts.DataTransferObjects",
+  "cases": {
+    "generated": {
+      "result": {
+        "VideoTypeId": 20,
+        "Uncategorised": true,
+        "Recent": true,
+        "Page": 49,
+        "PageSize": 86,
+        "Search": "s-Search",
+        "From": "0001-01-01",
+        "To": "0001-01-01",
+        "OrganizationId": 0,
+        "UserId": null
+      }
+    },
+    "generated onto an existing one": {
+      "result": {
+        "VideoTypeId": 20,
+        "Uncategorised": true,
+        "Recent": true,
+        "Page": 49,
+        "PageSize": 86,
+        "Search": "s-Search",
+        "From": "0001-01-01",
+        "To": "0001-01-01",
+        "OrganizationId": 75,
+        "UserId": "s-existing-UserId"
+      }
+    },
+    "empty": {
+      "result": {
+        "VideoTypeId": null,
+        "Uncategorised": false,
+        "Recent": false,
+        "Page": 1,
+        "PageSize": 24,
+        "Search": null,
+        "From": null,
+        "To": null,
+        "OrganizationId": 0,
+        "UserId": null
+      }
+    },
+    "empty onto an existing one": {
+      "result": {
+        "VideoTypeId": null,
+        "Uncategorised": false,
+        "Recent": false,
+        "Page": 1,
+        "PageSize": 24,
+        "Search": null,
+        "From": null,
+        "To": null,
+        "OrganizationId": 75,
+        "UserId": "s-existing-UserId"
+      }
+    }
+  }
+}

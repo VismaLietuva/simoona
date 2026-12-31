@@ -1,0 +1,128 @@
+{
+  "source": "Shrooms.Contracts.DataTransferObjects.Models.Kudos.KudosUserLogDto, Shrooms.Contracts.DataTransferObjects",
+  "destination": "Shrooms.Presentation.WebViewModels.Models.Users.Kudos.KudosUserLogViewModel, Shrooms.Presentation.WebViewModels",
+  "cases": {
+    "generated": {
+      "result": {
+        "Id": 1,
+        "Comment": "s-Comment",
+        "Points": 81.0,
+        "Multiplier": 63.0,
+        "Status": "s-Status",
+        "Created": "2026-02-08T10:00:00Z",
+        "Sender": {
+          "Id": "s-Id",
+          "FullName": "s-FullName",
+          "PictureId": "s-PictureId"
+        },
+        "SentTo": {
+          "Id": "s-Id",
+          "FullName": "s-FullName",
+          "PictureId": "s-PictureId"
+        },
+        "KudosBasketId": 23,
+        "Type": {
+          "Id": 1,
+          "Name": "s-Name",
+          "Value": 17.0,
+          "Type": 2
+        },
+        "PictureId": "s-PictureId",
+        "IsCommentHidden": true,
+        "Likes": [
+          {
+            "UserId": "s-UserId",
+            "FullName": "s-FullName",
+            "PictureId": "s-PictureId",
+            "Type": 1,
+            "EmojiName": "s-EmojiName"
+          }
+        ]
+      }
+    },
+    "generated onto an existing one": {
+      "result": {
+        "Id": 1,
+        "Comment": "s-Comment",
+        "Points": 81.0,
+        "Multiplier": 63.0,
+        "Status": "s-Status",
+        "Created": "2026-02-08T10:00:00Z",
+        "Sender": {
+          "Id": "s-Id",
+          "FullName": "s-FullName",
+          "PictureId": "s-PictureId"
+        },
+        "SentTo": {
+          "Id": "s-Id",
+          "FullName": "s-FullName",
+          "PictureId": "s-PictureId"
+        },
+        "KudosBasketId": 23,
+        "Type": {
+          "Id": 1,
+          "Name": "s-Name",
+          "Value": 17.0,
+          "Type": 2
+        },
+        "PictureId": "s-PictureId",
+        "IsCommentHidden": true,
+        "Likes": [
+          {
+            "UserId": "s-UserId",
+            "FullName": "s-FullName",
+            "PictureId": "s-PictureId",
+            "Type": 1,
+            "EmojiName": "s-EmojiName"
+          }
+        ]
+      },
+      "navigations": {
+        "Likes": "replaced",
+        "Sender": "kept",
+        "SentTo": "kept",
+        "Type": "kept"
+      }
+    },
+    "empty": {
+      "result": {
+        "Id": 0,
+        "Comment": null,
+        "Points": 0.0,
+        "Multiplier": 0.0,
+        "Status": null,
+        "Created": "0001-01-01T00:00:00Z",
+        "Sender": null,
+        "SentTo": null,
+        "KudosBasketId": null,
+        "Type": null,
+        "PictureId": null,
+        "IsCommentHidden": false,
+        "Likes": []
+      }
+    },
+    "empty onto an existing one": {
+      "result": {
+        "Id": 0,
+        "Comment": null,
+        "Points": 0.0,
+        "Multiplier": 0.0,
+        "Status": null,
+        "Created": "0001-01-01T00:00:00Z",
+        "Sender": null,
+        "SentTo": null,
+        "KudosBasketId": null,
+        "Type": null,
+        "PictureId": null,
+        "IsCommentHidden": false,
+        "Likes": []
+      },
+      "navigations": {
+        "Likes": "replaced",
+        "Sender": "cleared",
+        "SentTo": "cleared",
+        "Type": "cleared"
+      }
+    }
+  }
+}

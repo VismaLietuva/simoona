@@ -1,0 +1,84 @@
+{
+  "source": "Shrooms.Premium.Presentation.WebViewModels.Lotteries.LotteryDetailsViewModel, Shrooms.Premium",
+  "destination": "Shrooms.Premium.DataTransferObjects.Models.Lotteries.LotteryDetailsDto, Shrooms.Premium",
+  "cases": {
+    "generated": {
+      "result": {
+        "Id": 1,
+        "Title": "s-Title",
+        "Description": "s-Description",
+        "EndDate": "2026-01-18T09:00:00Z",
+        "Status": 2,
+        "EntryFee": 54,
+        "Images": [
+          "s-Images-item"
+        ],
+        "Participants": 30,
+        "RefundFailed": true,
+        "GiftedTicketLimit": 62,
+        "Buyer": null
+      }
+    },
+    "generated onto an existing one": {
+      "result": {
+        "Id": 1,
+        "Title": "s-Title",
+        "Description": "s-Description",
+        "EndDate": "2026-01-18T09:00:00Z",
+        "Status": 2,
+        "EntryFee": 54,
+        "Images": [
+          "s-Images-item"
+        ],
+        "Participants": 30,
+        "RefundFailed": true,
+        "GiftedTicketLimit": 62,
+        "Buyer": {
+          "RemainingKudos": 11.0,
+          "RemainingGiftedTicketCount": 63
+        }
+      },
+      "navigations": {
+        "Buyer": "kept",
+        "Images": "replaced"
+      }
+    },
+    "empty": {
+      "result": {
+        "Id": 0,
+        "Title": null,
+        "Description": null,
+        "EndDate": "0001-01-01T00:00:00Z",
+        "Status": 0,
+        "EntryFee": 0,
+        "Images": [],
+        "Participants": 0,
+        "RefundFailed": false,
+        "GiftedTicketLimit": 0,
+        "Buyer": null
+      }
+    },
+    "empty onto an existing one": {
+      "result": {
+        "Id": 0,
+        "Title": null,
+        "Description": null,
+        "EndDate": "0001-01-01T00:00:00Z",
+        "Status": 0,
+        "EntryFee": 0,
+        "Images": [],
+        "Participants": 0,
+        "RefundFailed": false,
+        "GiftedTicketLimit": 0,
+        "Buyer": {
+          "RemainingKudos": 11.0,
+          "RemainingGiftedTicketCount": 63
+        }
+      },
+      "navigations": {
+        "Buyer": "kept",
+        "Images": "replaced"
+      }
+    }
+  }
+}

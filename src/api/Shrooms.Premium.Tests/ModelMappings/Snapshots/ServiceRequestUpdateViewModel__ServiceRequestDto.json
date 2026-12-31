@@ -1,0 +1,66 @@
+{
+  "source": "Shrooms.Premium.Presentation.WebViewModels.ServiceRequests.ServiceRequestUpdateViewModel, Shrooms.Premium",
+  "destination": "Shrooms.Premium.DataTransferObjects.Models.ServiceRequest.ServiceRequestDto, Shrooms.Premium",
+  "cases": {
+    "generated": {
+      "result": {
+        "Id": 1,
+        "Title": "s-Title",
+        "PriorityId": 69,
+        "Description": "s-Description",
+        "ServiceRequestCategoryId": 57,
+        "KudosAmmount": 41,
+        "StatusId": 43,
+        "CategoryName": null,
+        "KudosShopItemId": 38,
+        "PictureId": "s-PictureId",
+        "IsKudosCommentHidden": true
+      }
+    },
+    "generated onto an existing one": {
+      "result": {
+        "Id": 1,
+        "Title": "s-Title",
+        "PriorityId": 69,
+        "Description": "s-Description",
+        "ServiceRequestCategoryId": 57,
+        "KudosAmmount": 41,
+        "StatusId": 43,
+        "CategoryName": "s-existing-CategoryName",
+        "KudosShopItemId": 38,
+        "PictureId": "s-PictureId",
+        "IsKudosCommentHidden": true
+      }
+    },
+    "empty": {
+      "result": {
+        "Id": 0,
+        "Title": null,
+        "PriorityId": 0,
+        "Description": null,
+        "ServiceRequestCategoryId": 0,
+        "KudosAmmount": null,
+        "StatusId": 0,
+        "CategoryName": null,
+        "KudosShopItemId": null,
+        "PictureId": null,
+        "IsKudosCommentHidden": null
+      }
+    },
+    "empty onto an existing one": {
+      "result": {
+        "Id": 0,
+        "Title": null,
+        "PriorityId": 0,
+        "Description": null,
+        "ServiceRequestCategoryId": 0,
+        "KudosAmmount": null,
+        "StatusId": 0,
+        "CategoryName": "s-existing-CategoryName",
+        "KudosShopItemId": null,
+        "PictureId": null,
+        "IsKudosCommentHidden": null
+      }
+    }
+  }
+}

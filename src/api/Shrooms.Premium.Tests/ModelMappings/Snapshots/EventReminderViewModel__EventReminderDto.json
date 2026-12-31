@@ -1,0 +1,30 @@
+{
+  "source": "Shrooms.Premium.Presentation.WebViewModels.Events.EventReminderViewModel, Shrooms.Premium",
+  "destination": "Shrooms.Premium.DataTransferObjects.Models.Events.Reminders.EventReminderDto, Shrooms.Premium",
+  "cases": {
+    "generated": {
+      "result": {
+        "RemindBeforeInDays": 28,
+        "Type": 1
+      }
+    },
+    "generated onto an existing one": {
+      "result": {
+        "RemindBeforeInDays": 28,
+        "Type": 1
+      }
+    },
+    "empty": {
+      "result": {
+        "RemindBeforeInDays": 0,
+        "Type": 0
+      }
+    },
+    "empty onto an existing one": {
+      "result": {
+        "RemindBeforeInDays": 0,
+        "Type": 0
+      }
+    }
+  }
+}

@@ -1,0 +1,88 @@
+{
+  "source": "Shrooms.DataLayer.EntityModels.Models.ApplicationUser, Shrooms.DataLayer.EntityModels",
+  "destination": "Shrooms.Contracts.DataTransferObjects.Models.Administration.AdministrationUserDto, Shrooms.Contracts.DataTransferObjects",
+  "cases": {
+    "generated": {
+      "result": {
+        "Id": "s-Id",
+        "FirstName": "s-FirstName",
+        "LastName": "s-LastName",
+        "UserName": "s-UserName",
+        "JobTitle": "s-Title",
+        "IsNewUser": false,
+        "HasRoom": true,
+        "Projects": [
+          {
+            "Name": "s-Name"
+          }
+        ],
+        "Skills": [
+          {
+            "Title": "s-Title"
+          }
+        ]
+      }
+    },
+    "generated onto an existing one": {
+      "result": {
+        "Id": "s-Id",
+        "FirstName": "s-FirstName",
+        "LastName": "s-LastName",
+        "UserName": "s-UserName",
+        "JobTitle": "s-Title",
+        "IsNewUser": true,
+        "HasRoom": true,
+        "Projects": [
+          {
+            "Name": "s-Name"
+          }
+        ],
+        "Skills": [
+          {
+            "Title": "s-Title"
+          }
+        ]
+      },
+      "navigations": {
+        "Projects": "replaced",
+        "Skills": "replaced"
+      }
+    },
+    "empty": {
+      "result": {
+        "Id": null,
+        "FirstName": null,
+        "LastName": null,
+        "UserName": null,
+        "JobTitle": null,
+        "IsNewUser": false,
+        "HasRoom": false,
+        "Projects": [],
+        "Skills": []
+      },
+      "noise": [
+        "Id"
+      ]
+    },
+    "empty onto an existing one": {
+      "result": {
+        "Id": null,
+        "FirstName": null,
+        "LastName": null,
+        "UserName": null,
+        "JobTitle": null,
+        "IsNewUser": true,
+        "HasRoom": false,
+        "Projects": [],
+        "Skills": []
+      },
+      "noise": [
+        "Id"
+      ],
+      "navigations": {
+        "Projects": "replaced",
+        "Skills": "replaced"
+      }
+    }
+  }
+}

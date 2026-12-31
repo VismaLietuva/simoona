@@ -1,0 +1,12 @@
+{
+  "source": "Shrooms.Presentation.WebViewModels.Models.Exam.ExamPostViewModel, Shrooms.Presentation.WebViewModels",
+  "destination": "System.Int32, System.Private.CoreLib",
+  "cases": {
+    "generated": {
+      "result": 1
+    },
+    "empty": {
+      "result": 0
+    }
+  }
+}

@@ -1,0 +1,66 @@
+{
+  "source": "Shrooms.DataLayer.EntityModels.Models.Floor, Shrooms.DataLayer.EntityModels",
+  "destination": "Shrooms.Presentation.WebViewModels.Models.PostModels.FloorPostViewModel, Shrooms.Presentation.WebViewModels",
+  "cases": {
+    "generated": {
+      "result": {
+        "Name": "s-Name",
+        "Map": null,
+        "PostedMapPicture": null,
+        "OfficeId": 17,
+        "Rooms": [
+          {
+            "Id": 1
+          }
+        ],
+        "PictureId": "s-PictureId",
+        "Id": 1
+      }
+    },
+    "generated onto an existing one": {
+      "result": {
+        "Name": "s-Name",
+        "Map": "s-existing-Map",
+        "PostedMapPicture": null,
+        "OfficeId": 17,
+        "Rooms": [
+          {
+            "Id": 1
+          }
+        ],
+        "PictureId": "s-PictureId",
+        "Id": 1
+      },
+      "navigations": {
+        "PostedMapPicture": "left null",
+        "Rooms": "replaced"
+      }
+    },
+    "empty": {
+      "result": {
+        "Name": null,
+        "Map": null,
+        "PostedMapPicture": null,
+        "OfficeId": 0,
+        "Rooms": [],
+        "PictureId": null,
+        "Id": 0
+      }
+    },
+    "empty onto an existing one": {
+      "result": {
+        "Name": null,
+        "Map": "s-existing-Map",
+        "PostedMapPicture": null,
+        "OfficeId": 0,
+        "Rooms": [],
+        "PictureId": null,
+        "Id": 0
+      },
+      "navigations": {
+        "PostedMapPicture": "left null",
+        "Rooms": "replaced"
+      }
+    }
+  }
+}

@@ -1,0 +1,34 @@
+{
+  "source": "Shrooms.Premium.DataTransferObjects.Models.Events.EventOptionDto, Shrooms.Premium",
+  "destination": "Shrooms.Premium.Presentation.WebViewModels.Events.EventOptionViewModel, Shrooms.Premium",
+  "cases": {
+    "generated": {
+      "result": {
+        "Id": 1,
+        "Option": "s-Option",
+        "Rule": 1
+      }
+    },
+    "generated onto an existing one": {
+      "result": {
+        "Id": 1,
+        "Option": "s-Option",
+        "Rule": 1
+      }
+    },
+    "empty": {
+      "result": {
+        "Id": 0,
+        "Option": null,
+        "Rule": 0
+      }
+    },
+    "empty onto an existing one": {
+      "result": {
+        "Id": 0,
+        "Option": null,
+        "Rule": 0
+      }
+    }
+  }
+}

@@ -1,0 +1,154 @@
+{
+  "source": "Shrooms.DataLayer.EntityModels.Models.ServiceRequest, Shrooms.DataLayer.EntityModels",
+  "destination": "Shrooms.Premium.Presentation.WebViewModels.ServiceRequests.ServiceRequestViewModel, Shrooms.Premium",
+  "cases": {
+    "generated": {
+      "result": {
+        "Created": "2026-02-08T10:00:00Z",
+        "Employee": {
+          "Id": "s-Id",
+          "FirstName": "s-FirstName",
+          "LastName": "s-LastName",
+          "FullName": "s-FirstName s-LastName",
+          "PictureId": "s-PictureId"
+        },
+        "Title": "s-Title",
+        "Priority": {
+          "Title": "s-Title",
+          "IsDeleted": true,
+          "Id": 1,
+          "Created": "2026-02-08T10:00:00Z",
+          "CreatedBy": "s-CreatedBy",
+          "Modified": "2026-01-03T23:00:00Z",
+          "ModifiedBy": "s-ModifiedBy"
+        },
+        "Status": {
+          "Title": "s-Title",
+          "IsDeleted": true,
+          "Id": 1,
+          "Created": "2026-02-08T10:00:00Z",
+          "CreatedBy": "s-CreatedBy",
+          "Modified": "2026-01-03T23:00:00Z",
+          "ModifiedBy": "s-ModifiedBy"
+        },
+        "Description": "s-Description",
+        "ServiceRequestCategory": null,
+        "KudosShopItem": {
+          "Id": 1,
+          "Name": "s-Name",
+          "Price": 97,
+          "Description": "s-Description",
+          "PictureId": "s-PictureId"
+        },
+        "CategoryName": "s-CategoryName",
+        "KudosAmmount": 41,
+        "IsCloseable": false,
+        "PictureId": "s-PictureId",
+        "IsKudosCommentHidden": true,
+        "Id": 1
+      }
+    },
+    "generated onto an existing one": {
+      "result": {
+        "Created": "2026-02-08T10:00:00Z",
+        "Employee": {
+          "Id": "s-Id",
+          "FirstName": "s-FirstName",
+          "LastName": "s-LastName",
+          "FullName": "s-FirstName s-LastName",
+          "PictureId": "s-PictureId"
+        },
+        "Title": "s-Title",
+        "Priority": {
+          "Title": "s-Title",
+          "IsDeleted": true,
+          "Id": 1,
+          "Created": "2026-02-08T10:00:00Z",
+          "CreatedBy": "s-CreatedBy",
+          "Modified": "2026-01-03T23:00:00Z",
+          "ModifiedBy": "s-ModifiedBy"
+        },
+        "Status": {
+          "Title": "s-Title",
+          "IsDeleted": true,
+          "Id": 1,
+          "Created": "2026-02-08T10:00:00Z",
+          "CreatedBy": "s-CreatedBy",
+          "Modified": "2026-01-03T23:00:00Z",
+          "ModifiedBy": "s-ModifiedBy"
+        },
+        "Description": "s-Description",
+        "ServiceRequestCategory": {
+          "Id": 38,
+          "Name": "s-existing-Name"
+        },
+        "KudosShopItem": {
+          "Id": 1,
+          "Name": "s-Name",
+          "Price": 97,
+          "Description": "s-Description",
+          "PictureId": "s-PictureId"
+        },
+        "CategoryName": "s-CategoryName",
+        "KudosAmmount": 41,
+        "IsCloseable": true,
+        "PictureId": "s-PictureId",
+        "IsKudosCommentHidden": true,
+        "Id": 1
+      },
+      "navigations": {
+        "Employee": "kept",
+        "KudosShopItem": "kept",
+        "Priority": "replaced",
+        "ServiceRequestCategory": "kept",
+        "Status": "replaced"
+      }
+    },
+    "empty": {
+      "result": {
+        "Created": "0001-01-01T00:00:00Z",
+        "Employee": null,
+        "Title": null,
+        "Priority": null,
+        "Status": null,
+        "Description": null,
+        "ServiceRequestCategory": null,
+        "KudosShopItem": null,
+        "CategoryName": null,
+        "KudosAmmount": null,
+        "IsCloseable": false,
+        "PictureId": null,
+        "IsKudosCommentHidden": false,
+        "Id": 0
+      }
+    },
+    "empty onto an existing one": {
+      "result": {
+        "Created": "0001-01-01T00:00:00Z",
+        "Employee": null,
+        "Title": null,
+        "Priority": null,
+        "Status": null,
+        "Description": null,
+        "ServiceRequestCategory": {
+          "Id": 38,
+          "Name": "s-existing-Name"
+        },
+        "KudosShopItem": null,
+        "CategoryName": null,
+        "KudosAmmount": null,
+        "IsCloseable": true,
+        "PictureId": null,
+        "IsKudosCommentHidden": false,
+        "Id": 0
+      },
+      "navigations": {
+        "Employee": "cleared",
+        "KudosShopItem": "cleared",
+        "Priority": "cleared",
+        "ServiceRequestCategory": "kept",
+        "Status": "cleared"
+      }
+    }
+  }
+}

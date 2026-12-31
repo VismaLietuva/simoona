@@ -1,0 +1,30 @@
+{
+  "source": "Shrooms.Premium.Presentation.WebViewModels.Book.BookMobileTakeSpecificViewModel, Shrooms.Premium",
+  "destination": "Shrooms.Premium.DataTransferObjects.Models.Books.BookMobileTakeSpecificDto, Shrooms.Premium",
+  "cases": {
+    "generated": {
+      "result": {
+        "BookOfficeId": 0,
+        "UserId": "s-UserId"
+      }
+    },
+    "generated onto an existing one": {
+      "result": {
+        "BookOfficeId": 27,
+        "UserId": "s-UserId"
+      }
+    },
+    "empty": {
+      "result": {
+        "BookOfficeId": 0,
+        "UserId": null
+      }
+    },
+    "empty onto an existing one": {
+      "result": {
+        "BookOfficeId": 27,
+        "UserId": null
+      }
+    }
+  }
+}

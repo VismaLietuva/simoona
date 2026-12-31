@@ -1,0 +1,54 @@
+{
+  "source": "Shrooms.Contracts.DataTransferObjects.Models.Kudos.UserKudosDto, Shrooms.Contracts.DataTransferObjects",
+  "destination": "Shrooms.Presentation.WebViewModels.Models.Users.Kudos.UserKudosViewModel, Shrooms.Presentation.WebViewModels",
+  "cases": {
+    "generated": {
+      "result": {
+        "FirstName": "s-FirstName",
+        "LastName": "s-LastName",
+        "TotalKudos": 28.0,
+        "RemainingKudos": 74.0,
+        "SpentKudos": 90.0,
+        "SentKudos": 0.0,
+        "AvailableKudos": 0.0,
+        "PictureId": "s-PictureId"
+      }
+    },
+    "generated onto an existing one": {
+      "result": {
+        "FirstName": "s-FirstName",
+        "LastName": "s-LastName",
+        "TotalKudos": 28.0,
+        "RemainingKudos": 74.0,
+        "SpentKudos": 90.0,
+        "SentKudos": 97.0,
+        "AvailableKudos": 8.0,
+        "PictureId": "s-PictureId"
+      }
+    },
+    "empty": {
+      "result": {
+        "FirstName": null,
+        "LastName": null,
+        "TotalKudos": 0.0,
+        "RemainingKudos": 0.0,
+        "SpentKudos": 0.0,
+        "SentKudos": 0.0,
+        "AvailableKudos": 0.0,
+        "PictureId": null
+      }
+    },
+    "empty onto an existing one": {
+      "result": {
+        "FirstName": null,
+        "LastName": null,
+        "TotalKudos": 0.0,
+        "RemainingKudos": 0.0,
+        "SpentKudos": 0.0,
+        "SentKudos": 97.0,
+        "AvailableKudos": 8.0,
+        "PictureId": null
+      }
+    }
+  }
+}

@@ -1,0 +1,42 @@
+{
+  "source": "Shrooms.Premium.DataTransferObjects.Models.Events.EventVisitedReportDto, Shrooms.Premium",
+  "destination": "Shrooms.Premium.Presentation.WebViewModels.Events.EventVisitedReportViewModel, Shrooms.Premium",
+  "cases": {
+    "generated": {
+      "result": {
+        "Id": "000002bd-0000-0000-0000-000000000000",
+        "Name": "s-Name",
+        "TypeName": "s-TypeName",
+        "StartDate": "2026-02-02T16:00:00Z",
+        "EndDate": "2026-01-18T09:00:00Z"
+      }
+    },
+    "generated onto an existing one": {
+      "result": {
+        "Id": "000002bd-0000-0000-0000-000000000000",
+        "Name": "s-Name",
+        "TypeName": "s-TypeName",
+        "StartDate": "2026-02-02T16:00:00Z",
+        "EndDate": "2026-01-18T09:00:00Z"
+      }
+    },
+    "empty": {
+      "result": {
+        "Id": "00000000-0000-0000-0000-000000000000",
+        "Name": null,
+        "TypeName": null,
+        "StartDate": "0001-01-01T00:00:00Z",
+        "EndDate": "0001-01-01T00:00:00Z"
+      }
+    },
+    "empty onto an existing one": {
+      "result": {
+        "Id": "00000000-0000-0000-0000-000000000000",
+        "Name": null,
+        "TypeName": null,
+        "StartDate": "0001-01-01T00:00:00Z",
+        "EndDate": "0001-01-01T00:00:00Z"
+      }
+    }
+  }
+}

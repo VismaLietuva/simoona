@@ -5,21 +5,16 @@ using System.IO;
 using System.Linq;
 using System.Reflection;
 using System.Text.RegularExpressions;
-using AutoMapper;
 using Newtonsoft.Json;
 using Newtonsoft.Json.Linq;
 
 namespace Shrooms.Premium.Tests.ModelMappings
 {
     /// <summary>
-    /// Sample data and JSON comparison shared by the AutoMapper to Mapster parity check and the parity sweep.
+    /// Sample data and JSON comparison for the mapping snapshots.
     /// </summary>
     public static class MappingSamples
     {
-        // Backstop for cyclic samples: a cycle Mapster does not track shows as a difference instead of a stack overflow that
-        // takes the test host down. Kept small on purpose: Mapster unrolls MaxDepth at compile time.
-        public const int CycleGuardDepth = 8;
-
         private const int FillDepth = 3;
 
         private const int MaxPathsShown = 6;
@@ -67,25 +62,6 @@ namespace Shrooms.Premium.Tests.ModelMappings
         {
             var shown = string.Join(", ", paths.Take(MaxPathsShown));
             return paths.Count > MaxPathsShown ? $"{shown} (+{paths.Count - MaxPathsShown} more)" : shown;
-        }
-
-        /// <summary>
-        /// Maps the source with AutoMapper twice and returns the first result as JSON, with the paths that differ between
-        /// the two runs blanked. Those come from the destination's constructor (new Guid, DateTime.UtcNow); they say nothing
-        /// about the mapper, so the caller blanks them on the Mapster side too. Serialization errors from both runs go to
-        /// errors. With existing, each run maps onto a fresh destination from it instead of creating one.
-        /// </summary>
-        public static JToken MapWithAutoMapper(IMapper autoMapper, object source, Type sourceType, Type destinationType, List<string> errors, out List<string> noisePaths, Func<object> existing = null)
-        {
-            object Map() => existing == null
-                ? autoMapper.Map(source, sourceType, destinationType)
-                : autoMapper.Map(source, existing(), sourceType, destinationType);
-
-            var expected = ToJson(Map(), errors);
-            var again = ToJson(Map(), errors);
-            noisePaths = DifferingPaths(expected, again).Where(p => p != "(value)").ToList();
-            Blank(expected, noisePaths);
-            return expected;
         }
 
         // A member whose getter throws is left out of the JSON and its path added to errors.

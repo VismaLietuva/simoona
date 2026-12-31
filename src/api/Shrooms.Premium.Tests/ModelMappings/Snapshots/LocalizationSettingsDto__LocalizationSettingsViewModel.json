@@ -1,0 +1,62 @@
+{
+  "source": "Shrooms.Contracts.DataTransferObjects.Models.Users.LocalizationSettingsDto, Shrooms.Contracts.DataTransferObjects",
+  "destination": "Shrooms.Presentation.WebViewModels.Models.User.LocalizationSettingsViewModel, Shrooms.Presentation.WebViewModels",
+  "cases": {
+    "generated": {
+      "result": {
+        "Languages": [
+          {
+            "DisplayName": "s-DisplayName",
+            "Name": "s-Name",
+            "IsSelected": true
+          }
+        ],
+        "TimeZones": [
+          {
+            "Id": "s-Id",
+            "DisplayName": "s-DisplayName",
+            "IsSelected": true
+          }
+        ]
+      }
+    },
+    "generated onto an existing one": {
+      "result": {
+        "Languages": [
+          {
+            "DisplayName": "s-DisplayName",
+            "Name": "s-Name",
+            "IsSelected": true
+          }
+        ],
+        "TimeZones": [
+          {
+            "Id": "s-Id",
+            "DisplayName": "s-DisplayName",
+            "IsSelected": true
+          }
+        ]
+      },
+      "navigations": {
+        "Languages": "replaced",
+        "TimeZones": "replaced"
+      }
+    },
+    "empty": {
+      "result": {
+        "Languages": [],
+        "TimeZones": []
+      }
+    },
+    "empty onto an existing one": {
+      "result": {
+        "Languages": [],
+        "TimeZones": []
+      },
+      "navigations": {
+        "Languages": "replaced",
+        "TimeZones": "replaced"
+      }
+    }
+  }
+}

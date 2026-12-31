@@ -1,0 +1,84 @@
+{
+  "source": "Shrooms.Premium.DataTransferObjects.Models.Lotteries.LotteryDetailsDto, Shrooms.Premium",
+  "destination": "Shrooms.Premium.Presentation.WebViewModels.Lotteries.LotteryDetailsViewModel, Shrooms.Premium",
+  "cases": {
+    "generated": {
+      "result": {
+        "Id": 1,
+        "Title": "s-Title",
+        "Description": "s-Description",
+        "EndDate": "2026-01-18T09:00:00Z",
+        "EntryFee": 54,
+        "Status": 2,
+        "Images": [
+          "s-Images-item"
+        ],
+        "Participants": 30,
+        "GiftedTicketLimit": 62,
+        "RefundFailed": true,
+        "Buyer": {
+          "RemainingKudos": 74.0,
+          "RemainingGiftedTicketCount": 26
+        }
+      }
+    },
+    "generated onto an existing one": {
+      "result": {
+        "Id": 1,
+        "Title": "s-Title",
+        "Description": "s-Description",
+        "EndDate": "2026-01-18T09:00:00Z",
+        "EntryFee": 54,
+        "Status": 2,
+        "Images": [
+          "s-Images-item"
+        ],
+        "Participants": 30,
+        "GiftedTicketLimit": 62,
+        "RefundFailed": true,
+        "Buyer": {
+          "RemainingKudos": 74.0,
+          "RemainingGiftedTicketCount": 26
+        }
+      },
+      "navigations": {
+        "Buyer": "kept",
+        "Images": "replaced"
+      }
+    },
+    "empty": {
+      "result": {
+        "Id": 0,
+        "Title": null,
+        "Description": null,
+        "EndDate": "0001-01-01T00:00:00Z",
+        "EntryFee": 0,
+        "Status": 0,
+        "Images": [],
+        "Participants": 0,
+        "GiftedTicketLimit": 0,
+        "RefundFailed": false,
+        "Buyer": null
+      }
+    },
+    "empty onto an existing one": {
+      "result": {
+        "Id": 0,
+        "Title": null,
+        "Description": null,
+        "EndDate": "0001-01-01T00:00:00Z",
+        "EntryFee": 0,
+        "Status": 0,
+        "Images": [],
+        "Participants": 0,
+        "GiftedTicketLimit": 0,
+        "RefundFailed": false,
+        "Buyer": null
+      },
+      "navigations": {
+        "Buyer": "cleared",
+        "Images": "replaced"
+      }
+    }
+  }
+}

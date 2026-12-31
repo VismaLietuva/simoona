@@ -1,0 +1,64 @@
+{
+  "source": "Shrooms.Contracts.DataTransferObjects.Wall.Mentions.MentionSuggestionsDto, Shrooms.Contracts",
+  "destination": "Shrooms.Presentation.WebViewModels.Models.Wall.Mentions.MentionSuggestionsViewModel, Shrooms.Presentation.WebViewModels",
+  "cases": {
+    "generated": {
+      "result": {
+        "People": [
+          {
+            "Id": "s-Id",
+            "FullName": "s-FullName",
+            "PictureId": "s-PictureId",
+            "JobTitle": "s-JobTitle"
+          }
+        ],
+        "Groups": [
+          {
+            "Id": 1,
+            "Name": "s-Name",
+            "MemberCount": 21
+          }
+        ]
+      }
+    },
+    "generated onto an existing one": {
+      "result": {
+        "People": [
+          {
+            "Id": "s-Id",
+            "FullName": "s-FullName",
+            "PictureId": "s-PictureId",
+            "JobTitle": "s-JobTitle"
+          }
+        ],
+        "Groups": [
+          {
+            "Id": 1,
+            "Name": "s-Name",
+            "MemberCount": 21
+          }
+        ]
+      },
+      "navigations": {
+        "Groups": "replaced",
+        "People": "replaced"
+      }
+    },
+    "empty": {
+      "result": {
+        "People": [],
+        "Groups": []
+      }
+    },
+    "empty onto an existing one": {
+      "result": {
+        "People": [],
+        "Groups": []
+      },
+      "navigations": {
+        "Groups": "replaced",
+        "People": "replaced"
+      }
+    }
+  }
+}

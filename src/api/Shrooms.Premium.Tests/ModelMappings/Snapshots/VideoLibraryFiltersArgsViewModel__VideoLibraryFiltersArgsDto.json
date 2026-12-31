@@ -1,0 +1,42 @@
+{
+  "source": "Shrooms.Presentation.WebViewModels.Models.VideoLibrary.VideoLibraryFiltersArgsViewModel, Shrooms.Presentation.WebViewModels",
+  "destination": "Shrooms.Contracts.DataTransferObjects.Models.VideoLibrary.VideoLibraryFiltersArgsDto, Shrooms.Contracts.DataTransferObjects",
+  "cases": {
+    "generated": {
+      "result": {
+        "Search": "s-Search",
+        "From": "0001-01-01",
+        "To": "0001-01-01",
+        "OrganizationId": 0,
+        "UserId": null
+      }
+    },
+    "generated onto an existing one": {
+      "result": {
+        "Search": "s-Search",
+        "From": "0001-01-01",
+        "To": "0001-01-01",
+        "OrganizationId": 75,
+        "UserId": "s-existing-UserId"
+      }
+    },
+    "empty": {
+      "result": {
+        "Search": null,
+        "From": null,
+        "To": null,
+        "OrganizationId": 0,
+        "UserId": null
+      }
+    },
+    "empty onto an existing one": {
+      "result": {
+        "Search": null,
+        "From": null,
+        "To": null,
+        "OrganizationId": 75,
+        "UserId": "s-existing-UserId"
+      }
+    }
+  }
+}

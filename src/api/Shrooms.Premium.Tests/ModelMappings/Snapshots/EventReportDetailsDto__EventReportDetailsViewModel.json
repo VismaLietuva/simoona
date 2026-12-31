@@ -1,0 +1,68 @@
+{
+  "source": "Shrooms.Premium.DataTransferObjects.Models.Events.EventReportDetailsDto, Shrooms.Premium",
+  "destination": "Shrooms.Premium.Presentation.WebViewModels.Events.EventReportDetailsViewModel, Shrooms.Premium",
+  "cases": {
+    "generated": {
+      "result": {
+        "Name": "s-Name",
+        "ImageName": "s-ImageName",
+        "OfficeNames": [
+          "s-OfficeNames-item"
+        ],
+        "Location": "s-Location",
+        "StartDate": "2026-02-02T16:00:00Z",
+        "EndDate": "2026-01-18T09:00:00Z",
+        "IsForAllOffices": true,
+        "HostUserFullName": "s-HostUserFullName",
+        "HostUserId": "s-HostUserId"
+      }
+    },
+    "generated onto an existing one": {
+      "result": {
+        "Name": "s-Name",
+        "ImageName": "s-ImageName",
+        "OfficeNames": [
+          "s-OfficeNames-item"
+        ],
+        "Location": "s-Location",
+        "StartDate": "2026-02-02T16:00:00Z",
+        "EndDate": "2026-01-18T09:00:00Z",
+        "IsForAllOffices": true,
+        "HostUserFullName": "s-HostUserFullName",
+        "HostUserId": "s-HostUserId"
+      },
+      "navigations": {
+        "OfficeNames": "replaced"
+      }
+    },
+    "empty": {
+      "result": {
+        "Name": null,
+        "ImageName": null,
+        "OfficeNames": [],
+        "Location": null,
+        "StartDate": "0001-01-01T00:00:00Z",
+        "EndDate": "0001-01-01T00:00:00Z",
+        "IsForAllOffices": false,
+        "HostUserFullName": null,
+        "HostUserId": null
+      }
+    },
+    "empty onto an existing one": {
+      "result": {
+        "Name": null,
+        "ImageName": null,
+        "OfficeNames": [],
+        "Location": null,
+        "StartDate": "0001-01-01T00:00:00Z",
+        "EndDate": "0001-01-01T00:00:00Z",
+        "IsForAllOffices": false,
+        "HostUserFullName": null,
+        "HostUserId": null
+      },
+      "navigations": {
+        "OfficeNames": "replaced"
+      }
+    }
+  }
+}

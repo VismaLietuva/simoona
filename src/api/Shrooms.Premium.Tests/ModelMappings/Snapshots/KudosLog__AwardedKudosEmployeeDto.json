@@ -1,0 +1,42 @@
+{
+  "source": "Shrooms.DataLayer.EntityModels.Models.Kudos.KudosLog, Shrooms.DataLayer.EntityModels",
+  "destination": "Shrooms.Premium.DataTransferObjects.Models.Kudos.AwardedKudosEmployeeDto, Shrooms.Premium",
+  "cases": {
+    "generated": {
+      "result": {
+        "EmployeeId": "s-EmployeeId",
+        "OrganizationId": 38,
+        "Points": 81.0,
+        "KudosTypeName": "s-KudosTypeName",
+        "Comments": "s-Comments"
+      }
+    },
+    "generated onto an existing one": {
+      "result": {
+        "EmployeeId": "s-EmployeeId",
+        "OrganizationId": 38,
+        "Points": 81.0,
+        "KudosTypeName": "s-KudosTypeName",
+        "Comments": "s-Comments"
+      }
+    },
+    "empty": {
+      "result": {
+        "EmployeeId": null,
+        "OrganizationId": 0,
+        "Points": 0.0,
+        "KudosTypeName": null,
+        "Comments": null
+      }
+    },
+    "empty onto an existing one": {
+      "result": {
+        "EmployeeId": null,
+        "OrganizationId": 0,
+        "Points": 0.0,
+        "KudosTypeName": null,
+        "Comments": null
+      }
+    }
+  }
+}

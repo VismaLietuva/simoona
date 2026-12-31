@@ -1,0 +1,30 @@
+{
+  "source": "Shrooms.Premium.DataTransferObjects.Models.Events.EventUserSearchResultDto, Shrooms.Premium",
+  "destination": "Shrooms.Premium.Presentation.WebViewModels.User.EventUserSearchResultViewModel, Shrooms.Premium",
+  "cases": {
+    "generated": {
+      "result": {
+        "Id": "s-Id",
+        "FullName": "s-FullName"
+      }
+    },
+    "generated onto an existing one": {
+      "result": {
+        "Id": "s-Id",
+        "FullName": "s-FullName"
+      }
+    },
+    "empty": {
+      "result": {
+        "Id": null,
+        "FullName": null
+      }
+    },
+    "empty onto an existing one": {
+      "result": {
+        "Id": null,
+        "FullName": null
+      }
+    }
+  }
+}

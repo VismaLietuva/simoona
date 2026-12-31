@@ -1,0 +1,26 @@
+{
+  "source": "Shrooms.DataLayer.EntityModels.Models.Skill, Shrooms.DataLayer.EntityModels",
+  "destination": "Shrooms.Contracts.DataTransferObjects.Models.Administration.AdministrationSkillDto, Shrooms.Contracts.DataTransferObjects",
+  "cases": {
+    "generated": {
+      "result": {
+        "Title": "s-Title"
+      }
+    },
+    "generated onto an existing one": {
+      "result": {
+        "Title": "s-Title"
+      }
+    },
+    "empty": {
+      "result": {
+        "Title": null
+      }
+    },
+    "empty onto an existing one": {
+      "result": {
+        "Title": null
+      }
+    }
+  }
+}

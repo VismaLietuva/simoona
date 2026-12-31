@@ -1,0 +1,36 @@
+{
+  "source": "Shrooms.DataLayer.EntityModels.Models.ApplicationUser, Shrooms.DataLayer.EntityModels",
+  "destination": "Shrooms.Premium.Presentation.WebViewModels.Map.MapApplicationUserViewModel, Shrooms.Premium",
+  "cases": {
+    "generated": {
+      "result": {
+        "Id": "s-Id",
+        "RoomId": 20
+      }
+    },
+    "generated onto an existing one": {
+      "result": {
+        "Id": "s-Id",
+        "RoomId": 20
+      }
+    },
+    "empty": {
+      "result": {
+        "Id": null,
+        "RoomId": null
+      },
+      "noise": [
+        "Id"
+      ]
+    },
+    "empty onto an existing one": {
+      "result": {
+        "Id": null,
+        "RoomId": null
+      },
+      "noise": [
+        "Id"
+      ]
+    }
+  }
+}

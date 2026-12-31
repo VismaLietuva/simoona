@@ -6,7 +6,7 @@ using Shrooms.Presentation.WebViewModels.Models.PostModels;
 
 namespace Shrooms.Presentation.ModelMappings.Profiles
 {
-    /// <summary>Mapster translation of the organization, address and working hours maps of the <see cref="Other"/> AutoMapper profile.</summary>
+    /// <summary>The organization, address and working hours maps.</summary>
     public class OrganizationsRegister : IRegister
     {
         public void Register(TypeAdapterConfig config)

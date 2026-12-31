@@ -1,0 +1,268 @@
+{
+  "source": "Shrooms.DataLayer.EntityModels.Models.ApplicationUser, Shrooms.DataLayer.EntityModels",
+  "destination": "Shrooms.Presentation.WebViewModels.Models.User.ApplicationUserProfileViewModel, Shrooms.Presentation.WebViewModels",
+  "cases": {
+    "generated": {
+      "result": {
+        "Id": "s-Id",
+        "PersonalInfo": {
+          "Username": null,
+          "FirstName": null,
+          "LastName": null,
+          "Email": null,
+          "PhoneNumber": null,
+          "BirthDay": null,
+          "ShowableBirthDay": null,
+          "ShowBirthDay": false,
+          "Bio": null,
+          "PictureId": null,
+          "Id": "s-Id"
+        },
+        "JobInfo": {
+          "JobPositions": null,
+          "Manager": null,
+          "Projects": null,
+          "Skills": null,
+          "QualificationLevel": null,
+          "Certificates": null,
+          "Exams": null,
+          "Roles": null,
+          "EmploymentDate": null,
+          "WorkingHours": null,
+          "IsAbsent": false,
+          "AbsentComment": null,
+          "Id": "s-Id"
+        },
+        "OfficeInfo": {
+          "RoomId": null,
+          "Room": null,
+          "Id": "s-Id"
+        },
+        "LoginInfoInfo": {
+          "UserName": null,
+          "Id": "s-Id"
+        },
+        "ShroomsInfo": {
+          "DailyMailingHour": null,
+          "Id": "s-Id"
+        }
+      }
+    },
+    "generated onto an existing one": {
+      "result": {
+        "Id": "s-Id",
+        "PersonalInfo": {
+          "Username": "s-existing-Username",
+          "FirstName": "s-existing-FirstName",
+          "LastName": "s-existing-LastName",
+          "Email": "s-existing-Email",
+          "PhoneNumber": "s-existing-PhoneNumber",
+          "BirthDay": "2026-01-31T20:00:00Z",
+          "ShowableBirthDay": "s-existing-ShowableBirthDay",
+          "ShowBirthDay": true,
+          "Bio": "s-existing-Bio",
+          "PictureId": "s-existing-PictureId",
+          "Id": "s-Id"
+        },
+        "JobInfo": {
+          "JobPositions": [],
+          "Manager": {
+            "Id": "s-existing-Id",
+            "UserName": "s-existing-UserName",
+            "FirstName": "s-existing-FirstName",
+            "LastName": "s-existing-LastName"
+          },
+          "Projects": [],
+          "Skills": [],
+          "QualificationLevel": {
+            "Name": "s-existing-Name",
+            "Id": 38
+          },
+          "Certificates": [],
+          "Exams": [],
+          "Roles": [],
+          "EmploymentDate": "2026-01-03T09:00:00Z",
+          "WorkingHours": {
+            "StartTime": "15:48:00",
+            "EndTime": "03:47:00",
+            "LunchStart": "08:49:00",
+            "LunchEnd": "15:04:00",
+            "FullTime": true,
+            "PartTimeHours": 32
+          },
+          "IsAbsent": true,
+          "AbsentComment": "s-existing-AbsentComment",
+          "Id": "s-Id"
+        },
+        "OfficeInfo": {
+          "RoomId": 57,
+          "Room": {
+            "Name": "s-existing-Name",
+            "Number": "s-existing-Number",
+            "Coordinates": "s-existing-Coordinates",
+            "FloorId": 48,
+            "Floor": null,
+            "RoomTypeId": 45,
+            "RoomType": null,
+            "Id": 38
+          },
+          "Id": "s-Id"
+        },
+        "LoginInfoInfo": {
+          "UserName": "s-existing-UserName",
+          "Id": "s-Id"
+        },
+        "ShroomsInfo": {
+          "DailyMailingHour": "05:51:00",
+          "Id": "s-Id"
+        }
+      },
+      "navigations": {
+        "JobInfo": "kept",
+        "LoginInfoInfo": "kept",
+        "OfficeInfo": "kept",
+        "PersonalInfo": "kept",
+        "ShroomsInfo": "kept"
+      }
+    },
+    "empty": {
+      "result": {
+        "Id": null,
+        "PersonalInfo": {
+          "Username": null,
+          "FirstName": null,
+          "LastName": null,
+          "Email": null,
+          "PhoneNumber": null,
+          "BirthDay": null,
+          "ShowableBirthDay": null,
+          "ShowBirthDay": false,
+          "Bio": null,
+          "PictureId": null,
+          "Id": null
+        },
+        "JobInfo": {
+          "JobPositions": null,
+          "Manager": null,
+          "Projects": null,
+          "Skills": null,
+          "QualificationLevel": null,
+          "Certificates": null,
+          "Exams": null,
+          "Roles": null,
+          "EmploymentDate": null,
+          "WorkingHours": null,
+          "IsAbsent": false,
+          "AbsentComment": null,
+          "Id": null
+        },
+        "OfficeInfo": {
+          "RoomId": null,
+          "Room": null,
+          "Id": null
+        },
+        "LoginInfoInfo": {
+          "UserName": null,
+          "Id": null
+        },
+        "ShroomsInfo": {
+          "DailyMailingHour": null,
+          "Id": null
+        }
+      },
+      "noise": [
+        "Id",
+        "PersonalInfo.Id",
+        "JobInfo.Id",
+        "OfficeInfo.Id",
+        "LoginInfoInfo.Id",
+        "ShroomsInfo.Id"
+      ]
+    },
+    "empty onto an existing one": {
+      "result": {
+        "Id": null,
+        "PersonalInfo": {
+          "Username": "s-existing-Username",
+          "FirstName": "s-existing-FirstName",
+          "LastName": "s-existing-LastName",
+          "Email": "s-existing-Email",
+          "PhoneNumber": "s-existing-PhoneNumber",
+          "BirthDay": "2026-01-31T20:00:00Z",
+          "ShowableBirthDay": "s-existing-ShowableBirthDay",
+          "ShowBirthDay": true,
+          "Bio": "s-existing-Bio",
+          "PictureId": "s-existing-PictureId",
+          "Id": null
+        },
+        "JobInfo": {
+          "JobPositions": [],
+          "Manager": {
+            "Id": "s-existing-Id",
+            "UserName": "s-existing-UserName",
+            "FirstName": "s-existing-FirstName",
+            "LastName": "s-existing-LastName"
+          },
+          "Projects": [],
+          "Skills": [],
+          "QualificationLevel": {
+            "Name": "s-existing-Name",
+            "Id": 38
+          },
+          "Certificates": [],
+          "Exams": [],
+          "Roles": [],
+          "EmploymentDate": "2026-01-03T09:00:00Z",
+          "WorkingHours": {
+            "StartTime": "15:48:00",
+            "EndTime": "03:47:00",
+            "LunchStart": "08:49:00",
+            "LunchEnd": "15:04:00",
+            "FullTime": true,
+            "PartTimeHours": 32
+          },
+          "IsAbsent": true,
+          "AbsentComment": "s-existing-AbsentComment",
+          "Id": null
+        },
+        "OfficeInfo": {
+          "RoomId": 57,
+          "Room": {
+            "Name": "s-existing-Name",
+            "Number": "s-existing-Number",
+            "Coordinates": "s-existing-Coordinates",
+            "FloorId": 48,
+            "Floor": null,
+            "RoomTypeId": 45,
+            "RoomType": null,
+            "Id": 38
+          },
+          "Id": null
+        },
+        "LoginInfoInfo": {
+          "UserName": "s-existing-UserName",
+          "Id": null
+        },
+        "ShroomsInfo": {
+          "DailyMailingHour": "05:51:00",
+          "Id": null
+        }
+      },
+      "noise": [
+        "Id",
+        "PersonalInfo.Id",
+        "JobInfo.Id",
+        "OfficeInfo.Id",
+        "LoginInfoInfo.Id",
+        "ShroomsInfo.Id"
+      ],
+      "navigations": {
+        "JobInfo": "kept",
+        "LoginInfoInfo": "kept",
+        "OfficeInfo": "kept",
+        "PersonalInfo": "kept",
+        "ShroomsInfo": "kept"
+      }
+    }
+  }
+}

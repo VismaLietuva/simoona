@@ -1,0 +1,200 @@
+{
+  "source": "Shrooms.DataLayer.EntityModels.Models.ApplicationUser, Shrooms.DataLayer.EntityModels",
+  "destination": "Shrooms.Presentation.WebViewModels.Models.User.ApplicationUserJobInfoViewModel, Shrooms.Presentation.WebViewModels",
+  "cases": {
+    "generated": {
+      "result": {
+        "JobPositions": null,
+        "Manager": {
+          "Id": "s-Id",
+          "UserName": "s-UserName",
+          "FirstName": "s-FirstName",
+          "LastName": "s-LastName"
+        },
+        "Projects": [
+          {
+            "Id": 1,
+            "Name": "s-Name"
+          }
+        ],
+        "Skills": [
+          {
+            "Title": "s-Title",
+            "Id": 1
+          }
+        ],
+        "QualificationLevel": {
+          "Name": "s-Name",
+          "Id": 1
+        },
+        "Certificates": [
+          {
+            "Name": "s-Name",
+            "InProgress": true,
+            "Exams": [],
+            "Id": 1
+          }
+        ],
+        "Exams": [
+          {
+            "Title": "s-Title",
+            "Number": "s-Number",
+            "Id": 1
+          }
+        ],
+        "Roles": null,
+        "EmploymentDate": "2026-01-01T20:00:00Z",
+        "WorkingHours": {
+          "StartTime": "15:11:00",
+          "EndTime": "04:50:00",
+          "LunchStart": "09:52:00",
+          "LunchEnd": "16:07:00",
+          "FullTime": true,
+          "PartTimeHours": 95
+        },
+        "IsAbsent": true,
+        "AbsentComment": "s-AbsentComment",
+        "Id": "s-Id"
+      }
+    },
+    "generated onto an existing one": {
+      "result": {
+        "JobPositions": [
+          {
+            "Id": 38,
+            "Title": "s-existing-Title",
+            "IsSelected": true
+          }
+        ],
+        "Manager": {
+          "Id": "s-Id",
+          "UserName": "s-UserName",
+          "FirstName": "s-FirstName",
+          "LastName": "s-LastName"
+        },
+        "Projects": [
+          {
+            "Id": 1,
+            "Name": "s-Name"
+          }
+        ],
+        "Skills": [
+          {
+            "Title": "s-Title",
+            "Id": 1
+          }
+        ],
+        "QualificationLevel": {
+          "Name": "s-Name",
+          "Id": 1
+        },
+        "Certificates": [
+          {
+            "Name": "s-Name",
+            "InProgress": true,
+            "Exams": [],
+            "Id": 1
+          }
+        ],
+        "Exams": [
+          {
+            "Title": "s-Title",
+            "Number": "s-Number",
+            "Id": 1
+          }
+        ],
+        "Roles": [
+          {
+            "Id": "s-existing-Id",
+            "Name": "s-existing-Name"
+          }
+        ],
+        "EmploymentDate": "2026-01-01T20:00:00Z",
+        "WorkingHours": {
+          "StartTime": "15:11:00",
+          "EndTime": "04:50:00",
+          "LunchStart": "09:52:00",
+          "LunchEnd": "16:07:00",
+          "FullTime": true,
+          "PartTimeHours": 95
+        },
+        "IsAbsent": true,
+        "AbsentComment": "s-AbsentComment",
+        "Id": "s-Id"
+      },
+      "navigations": {
+        "Certificates": "replaced",
+        "Exams": "replaced",
+        "JobPositions": "kept with its items",
+        "Manager": "kept",
+        "Projects": "replaced",
+        "QualificationLevel": "kept",
+        "Roles": "kept with its items",
+        "Skills": "replaced",
+        "WorkingHours": "kept"
+      }
+    },
+    "empty": {
+      "result": {
+        "JobPositions": null,
+        "Manager": null,
+        "Projects": [],
+        "Skills": [],
+        "QualificationLevel": null,
+        "Certificates": [],
+        "Exams": [],
+        "Roles": null,
+        "EmploymentDate": null,
+        "WorkingHours": null,
+        "IsAbsent": false,
+        "AbsentComment": null,
+        "Id": null
+      },
+      "noise": [
+        "Id"
+      ]
+    },
+    "empty onto an existing one": {
+      "result": {
+        "JobPositions": [
+          {
+            "Id": 38,
+            "Title": "s-existing-Title",
+            "IsSelected": true
+          }
+        ],
+        "Manager": null,
+        "Projects": [],
+        "Skills": [],
+        "QualificationLevel": null,
+        "Certificates": [],
+        "Exams": [],
+        "Roles": [
+          {
+            "Id": "s-existing-Id",
+            "Name": "s-existing-Name"
+          }
+        ],
+        "EmploymentDate": null,
+        "WorkingHours": null,
+        "IsAbsent": false,
+        "AbsentComment": null,
+        "Id": null
+      },
+      "noise": [
+        "Id"
+      ],
+      "navigations": {
+        "Certificates": "replaced",
+        "Exams": "replaced",
+        "JobPositions": "kept with its items",
+        "Manager": "cleared",
+        "Projects": "replaced",
+        "QualificationLevel": "cleared",
+        "Roles": "kept with its items",
+        "Skills": "replaced",
+        "WorkingHours": "cleared"
+      }
+    }
+  }
+}

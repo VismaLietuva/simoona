@@ -1,0 +1,34 @@
+{
+  "source": "Shrooms.Contracts.DataTransferObjects.Models.Wall.UserWallDto, Shrooms.Contracts.DataTransferObjects",
+  "destination": "Shrooms.Presentation.WebViewModels.Models.Wall.UserWallViewModel, Shrooms.Presentation.WebViewModels",
+  "cases": {
+    "generated": {
+      "result": {
+        "Id": 1,
+        "Name": "s-Name",
+        "IsMainWall": true
+      }
+    },
+    "generated onto an existing one": {
+      "result": {
+        "Id": 1,
+        "Name": "s-Name",
+        "IsMainWall": true
+      }
+    },
+    "empty": {
+      "result": {
+        "Id": 0,
+        "Name": null,
+        "IsMainWall": false
+      }
+    },
+    "empty onto an existing one": {
+      "result": {
+        "Id": 0,
+        "Name": null,
+        "IsMainWall": false
+      }
+    }
+  }
+}

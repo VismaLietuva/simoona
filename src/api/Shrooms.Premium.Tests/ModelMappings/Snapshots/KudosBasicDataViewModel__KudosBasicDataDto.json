@@ -1,0 +1,38 @@
+{
+  "source": "Shrooms.Presentation.WebViewModels.Models.Users.Kudos.KudosBasicDataViewModel, Shrooms.Presentation.WebViewModels",
+  "destination": "Shrooms.Contracts.DataTransferObjects.Models.Kudos.KudosBasicDataDto, Shrooms.Contracts.DataTransferObjects",
+  "cases": {
+    "generated": {
+      "result": {
+        "Id": "s-Id",
+        "Name": "s-Name",
+        "PictureId": "s-PictureId",
+        "KudosAmount": 56.0
+      }
+    },
+    "generated onto an existing one": {
+      "result": {
+        "Id": "s-Id",
+        "Name": "s-Name",
+        "PictureId": "s-PictureId",
+        "KudosAmount": 56.0
+      }
+    },
+    "empty": {
+      "result": {
+        "Id": null,
+        "Name": null,
+        "PictureId": null,
+        "KudosAmount": 0.0
+      }
+    },
+    "empty onto an existing one": {
+      "result": {
+        "Id": null,
+        "Name": null,
+        "PictureId": null,
+        "KudosAmount": 0.0
+      }
+    }
+  }
+}

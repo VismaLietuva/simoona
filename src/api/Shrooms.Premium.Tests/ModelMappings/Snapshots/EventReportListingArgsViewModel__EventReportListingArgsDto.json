@@ -1,0 +1,74 @@
+{
+  "source": "Shrooms.Premium.Presentation.WebViewModels.Events.EventReportListingArgsViewModel, Shrooms.Premium",
+  "destination": "Shrooms.Premium.DataTransferObjects.Models.Events.EventReportListingArgsDto, Shrooms.Premium",
+  "cases": {
+    "generated": {
+      "result": {
+        "SearchString": "s-SearchString",
+        "EventTypeIds": [
+          82
+        ],
+        "OfficeTypeIds": [
+          "s-OfficeTypeIds-item"
+        ],
+        "Page": 49,
+        "PageSize": 86,
+        "SortByProperties": "s-SortByProperties",
+        "StartDate": "2026-02-02T16:00:00Z",
+        "EndDate": "2026-01-18T09:00:00Z",
+        "ExcludeEmptyEvents": true
+      }
+    },
+    "generated onto an existing one": {
+      "result": {
+        "SearchString": "s-SearchString",
+        "EventTypeIds": [
+          82
+        ],
+        "OfficeTypeIds": [
+          "s-OfficeTypeIds-item"
+        ],
+        "Page": 49,
+        "PageSize": 86,
+        "SortByProperties": "s-SortByProperties",
+        "StartDate": "2026-02-02T16:00:00Z",
+        "EndDate": "2026-01-18T09:00:00Z",
+        "ExcludeEmptyEvents": true
+      },
+      "navigations": {
+        "EventTypeIds": "replaced",
+        "OfficeTypeIds": "replaced"
+      }
+    },
+    "empty": {
+      "result": {
+        "SearchString": null,
+        "EventTypeIds": [],
+        "OfficeTypeIds": [],
+        "Page": 1,
+        "PageSize": 10,
+        "SortByProperties": null,
+        "StartDate": null,
+        "EndDate": null,
+        "ExcludeEmptyEvents": false
+      }
+    },
+    "empty onto an existing one": {
+      "result": {
+        "SearchString": null,
+        "EventTypeIds": [],
+        "OfficeTypeIds": [],
+        "Page": 1,
+        "PageSize": 10,
+        "SortByProperties": null,
+        "StartDate": null,
+        "EndDate": null,
+        "ExcludeEmptyEvents": false
+      },
+      "navigations": {
+        "EventTypeIds": "replaced",
+        "OfficeTypeIds": "replaced"
+      }
+    }
+  }
+}

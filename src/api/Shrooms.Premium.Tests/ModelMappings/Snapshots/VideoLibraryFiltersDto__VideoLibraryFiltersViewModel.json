@@ -1,0 +1,64 @@
+{
+  "source": "Shrooms.Contracts.DataTransferObjects.Models.VideoLibrary.VideoLibraryFiltersDto, Shrooms.Contracts.DataTransferObjects",
+  "destination": "Shrooms.Presentation.WebViewModels.Models.VideoLibrary.VideoLibraryFiltersViewModel, Shrooms.Presentation.WebViewModels",
+  "cases": {
+    "generated": {
+      "result": {
+        "Types": [
+          {
+            "Id": 1,
+            "Title": "s-Title",
+            "VideoCount": 8
+          }
+        ],
+        "UncategorisedCount": 44,
+        "HasUncategorised": true,
+        "RecentCount": 12,
+        "HasRecent": true,
+        "TotalCount": 21
+      }
+    },
+    "generated onto an existing one": {
+      "result": {
+        "Types": [
+          {
+            "Id": 1,
+            "Title": "s-Title",
+            "VideoCount": 8
+          }
+        ],
+        "UncategorisedCount": 44,
+        "HasUncategorised": true,
+        "RecentCount": 12,
+        "HasRecent": true,
+        "TotalCount": 21
+      },
+      "navigations": {
+        "Types": "replaced"
+      }
+    },
+    "empty": {
+      "result": {
+        "Types": [],
+        "UncategorisedCount": 0,
+        "HasUncategorised": false,
+        "RecentCount": 0,
+        "HasRecent": false,
+        "TotalCount": 0
+      }
+    },
+    "empty onto an existing one": {
+      "result": {
+        "Types": [],
+        "UncategorisedCount": 0,
+        "HasUncategorised": false,
+        "RecentCount": 0,
+        "HasRecent": false,
+        "TotalCount": 0
+      },
+      "navigations": {
+        "Types": "replaced"
+      }
+    }
+  }
+}

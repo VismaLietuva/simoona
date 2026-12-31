@@ -1,0 +1,106 @@
+{
+  "source": "Shrooms.DataLayer.EntityModels.Models.QualificationLevel, Shrooms.DataLayer.EntityModels",
+  "destination": "Shrooms.Presentation.WebViewModels.Models.QualificationLevelViewModel, Shrooms.Presentation.WebViewModels",
+  "cases": {
+    "generated": {
+      "result": {
+        "Name": "s-Name",
+        "ApplicationUsers": [
+          {
+            "Id": "s-Id",
+            "FirstName": "s-FirstName",
+            "LastName": "s-LastName",
+            "UserName": "s-UserName",
+            "Email": "s-Email",
+            "JobTitle": null,
+            "Skills": [],
+            "Bio": "s-Bio",
+            "EmploymentDate": "2026-01-01T20:00:00Z",
+            "IsAbsent": true,
+            "AbsentComment": "s-AbsentComment",
+            "RoomId": 20,
+            "Room": null,
+            "PictureId": "s-PictureId",
+            "Organization": null,
+            "OrganizationId": 38,
+            "TotalKudos": 28.0,
+            "SecurityStamp": "s-SecurityStamp",
+            "PostedUserPhoto": null,
+            "Map": null,
+            "QualificationLevelId": 4,
+            "QualificationLevel": null,
+            "QualificationLevelName": null,
+            "Roles": null,
+            "FullName": "s-FirstName s-LastName",
+            "IsAdmin": false,
+            "IsNewUser": false,
+            "HasRoom": true
+          }
+        ],
+        "SortOrder": 66,
+        "Id": 1
+      }
+    },
+    "generated onto an existing one": {
+      "result": {
+        "Name": "s-Name",
+        "ApplicationUsers": [
+          {
+            "Id": "s-Id",
+            "FirstName": "s-FirstName",
+            "LastName": "s-LastName",
+            "UserName": "s-UserName",
+            "Email": "s-Email",
+            "JobTitle": null,
+            "Skills": [],
+            "Bio": "s-Bio",
+            "EmploymentDate": "2026-01-01T20:00:00Z",
+            "IsAbsent": true,
+            "AbsentComment": "s-AbsentComment",
+            "RoomId": 20,
+            "Room": null,
+            "PictureId": "s-PictureId",
+            "Organization": null,
+            "OrganizationId": 38,
+            "TotalKudos": 28.0,
+            "SecurityStamp": "s-SecurityStamp",
+            "PostedUserPhoto": null,
+            "Map": null,
+            "QualificationLevelId": 4,
+            "QualificationLevel": null,
+            "QualificationLevelName": null,
+            "Roles": null,
+            "FullName": "s-FirstName s-LastName",
+            "IsAdmin": false,
+            "IsNewUser": false,
+            "HasRoom": true
+          }
+        ],
+        "SortOrder": 66,
+        "Id": 1
+      },
+      "navigations": {
+        "ApplicationUsers": "replaced"
+      }
+    },
+    "empty": {
+      "result": {
+        "Name": null,
+        "ApplicationUsers": [],
+        "SortOrder": 0,
+        "Id": 0
+      }
+    },
+    "empty onto an existing one": {
+      "result": {
+        "Name": null,
+        "ApplicationUsers": [],
+        "SortOrder": 0,
+        "Id": 0
+      },
+      "navigations": {
+        "ApplicationUsers": "replaced"
+      }
+    }
+  }
+}

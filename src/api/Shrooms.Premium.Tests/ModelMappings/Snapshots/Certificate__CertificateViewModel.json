@@ -1,0 +1,142 @@
+{
+  "source": "Shrooms.DataLayer.EntityModels.Models.Certificate, Shrooms.DataLayer.EntityModels",
+  "destination": "Shrooms.Presentation.WebViewModels.Models.Certificate.CertificateViewModel, Shrooms.Presentation.WebViewModels",
+  "cases": {
+    "generated": {
+      "result": {
+        "ApplicationUsers": null,
+        "Name": "s-Name",
+        "Value": "s-Value",
+        "SortOrder": "s-SortOrder",
+        "AbstractClassifierType": null,
+        "OrganizationName": "s-Name",
+        "ParentName": null,
+        "ParentId": 55,
+        "OrganizationId": 38,
+        "Parent": null,
+        "Children": [],
+        "Id": 1
+      }
+    },
+    "generated onto an existing one": {
+      "result": {
+        "ApplicationUsers": [
+          {
+            "Id": "s-existing-Id",
+            "FirstName": "s-existing-FirstName",
+            "LastName": "s-existing-LastName",
+            "UserName": "s-existing-UserName",
+            "Email": "s-existing-Email",
+            "JobTitle": "s-existing-JobTitle",
+            "Skills": null,
+            "Bio": "s-existing-Bio",
+            "EmploymentDate": "2026-01-03T09:00:00Z",
+            "IsAbsent": true,
+            "AbsentComment": "s-existing-AbsentComment",
+            "RoomId": 57,
+            "Room": null,
+            "PictureId": "s-existing-PictureId",
+            "Organization": null,
+            "OrganizationId": 75,
+            "TotalKudos": 65.0,
+            "SecurityStamp": "s-existing-SecurityStamp",
+            "PostedUserPhoto": null,
+            "Map": "s-existing-Map",
+            "QualificationLevelId": 41,
+            "QualificationLevel": null,
+            "QualificationLevelName": null,
+            "Roles": null,
+            "FullName": "s-existing-FirstName s-existing-LastName",
+            "IsAdmin": true,
+            "IsNewUser": true,
+            "HasRoom": true
+          }
+        ],
+        "Name": "s-Name",
+        "Value": "s-Value",
+        "SortOrder": "s-SortOrder",
+        "AbstractClassifierType": "s-existing-AbstractClassifierType",
+        "OrganizationName": "s-Name",
+        "ParentName": null,
+        "ParentId": 55,
+        "OrganizationId": 38,
+        "Parent": null,
+        "Children": [],
+        "Id": 1
+      },
+      "navigations": {
+        "ApplicationUsers": "kept with its items",
+        "Children": "replaced",
+        "Parent": "cleared"
+      }
+    },
+    "empty": {
+      "result": {
+        "ApplicationUsers": null,
+        "Name": null,
+        "Value": null,
+        "SortOrder": null,
+        "AbstractClassifierType": null,
+        "OrganizationName": null,
+        "ParentName": null,
+        "ParentId": null,
+        "OrganizationId": 0,
+        "Parent": null,
+        "Children": [],
+        "Id": 0
+      }
+    },
+    "empty onto an existing one": {
+      "result": {
+        "ApplicationUsers": [
+          {
+            "Id": "s-existing-Id",
+            "FirstName": "s-existing-FirstName",
+            "LastName": "s-existing-LastName",
+            "UserName": "s-existing-UserName",
+            "Email": "s-existing-Email",
+            "JobTitle": "s-existing-JobTitle",
+            "Skills": null,
+            "Bio": "s-existing-Bio",
+            "EmploymentDate": "2026-01-03T09:00:00Z",
+            "IsAbsent": true,
+            "AbsentComment": "s-existing-AbsentComment",
+            "RoomId": 57,
+            "Room": null,
+            "PictureId": "s-existing-PictureId",
+            "Organization": null,
+            "OrganizationId": 75,
+            "TotalKudos": 65.0,
+            "SecurityStamp": "s-existing-SecurityStamp",
+            "PostedUserPhoto": null,
+            "Map": "s-existing-Map",
+            "QualificationLevelId": 41,
+            "QualificationLevel": null,
+            "QualificationLevelName": null,
+            "Roles": null,
+            "FullName": "s-existing-FirstName s-existing-LastName",
+            "IsAdmin": true,
+            "IsNewUser": true,
+            "HasRoom": true
+          }
+        ],
+        "Name": null,
+        "Value": null,
+        "SortOrder": null,
+        "AbstractClassifierType": "s-existing-AbstractClassifierType",
+        "OrganizationName": null,
+        "ParentName": null,
+        "ParentId": null,
+        "OrganizationId": 0,
+        "Parent": null,
+        "Children": [],
+        "Id": 0
+      },
+      "navigations": {
+        "ApplicationUsers": "kept with its items",
+        "Children": "replaced",
+        "Parent": "cleared"
+      }
+    }
+  }
+}

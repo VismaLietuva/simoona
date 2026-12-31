@@ -1,0 +1,54 @@
+{
+  "source": "Shrooms.Presentation.WebViewModels.Models.Users.Kudos.KudosLogsFilterViewModel, Shrooms.Presentation.WebViewModels",
+  "destination": "Shrooms.Contracts.DataTransferObjects.Models.Kudos.KudosLogsFilterDto, Shrooms.Contracts.DataTransferObjects",
+  "cases": {
+    "generated": {
+      "result": {
+        "Page": 49,
+        "Status": "s-Status",
+        "SearchUserId": "s-SearchUserId",
+        "SortBy": "s-SortBy",
+        "SortOrder": "s-SortOrder",
+        "FilteringType": "s-FilteringType",
+        "OrganizationId": 0,
+        "UserId": null
+      }
+    },
+    "generated onto an existing one": {
+      "result": {
+        "Page": 49,
+        "Status": "s-Status",
+        "SearchUserId": "s-SearchUserId",
+        "SortBy": "s-SortBy",
+        "SortOrder": "s-SortOrder",
+        "FilteringType": "s-FilteringType",
+        "OrganizationId": 75,
+        "UserId": "s-existing-UserId"
+      }
+    },
+    "empty": {
+      "result": {
+        "Page": 1,
+        "Status": "All",
+        "SearchUserId": null,
+        "SortBy": null,
+        "SortOrder": null,
+        "FilteringType": "All",
+        "OrganizationId": 0,
+        "UserId": null
+      }
+    },
+    "empty onto an existing one": {
+      "result": {
+        "Page": 1,
+        "Status": "All",
+        "SearchUserId": null,
+        "SortBy": null,
+        "SortOrder": null,
+        "FilteringType": "All",
+        "OrganizationId": 75,
+        "UserId": "s-existing-UserId"
+      }
+    }
+  }
+}

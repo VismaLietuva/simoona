@@ -6,7 +6,7 @@ using Shrooms.Presentation.WebViewModels.Models.Users.Kudos;
 
 namespace Shrooms.Presentation.ModelMappings.Profiles
 {
-    /// <summary>Mapster translation of the <see cref="Kudos"/> AutoMapper profile.</summary>
+    /// <summary>The kudos maps.</summary>
     public class KudosRegister : IRegister
     {
         public void Register(TypeAdapterConfig config)

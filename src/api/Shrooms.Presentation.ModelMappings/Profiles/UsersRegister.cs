@@ -7,7 +7,7 @@ using Shrooms.Presentation.WebViewModels.Models.User;
 
 namespace Shrooms.Presentation.ModelMappings.Profiles
 {
-    /// <summary>Mapster translation of the <see cref="Users"/> AutoMapper profile.</summary>
+    /// <summary>The user maps.</summary>
     public class UsersRegister : IRegister
     {
         public void Register(TypeAdapterConfig config)

@@ -1,0 +1,56 @@
+{
+  "source": "Shrooms.DataLayer.EntityModels.Models.Office, Shrooms.DataLayer.EntityModels",
+  "destination": "Shrooms.Presentation.WebViewModels.Models.OfficeMiniViewModel, Shrooms.Presentation.WebViewModels",
+  "cases": {
+    "generated": {
+      "result": {
+        "IsDefault": true,
+        "Name": "s-Name",
+        "Address": {
+          "Country": "s-Country",
+          "City": "s-City",
+          "Street": "s-Street",
+          "Building": "s-Building",
+          "StreetBuilding": "s-Street s-Building"
+        },
+        "Id": 1
+      }
+    },
+    "generated onto an existing one": {
+      "result": {
+        "IsDefault": true,
+        "Name": "s-Name",
+        "Address": {
+          "Country": "s-Country",
+          "City": "s-City",
+          "Street": "s-Street",
+          "Building": "s-Building",
+          "StreetBuilding": "s-Street s-Building"
+        },
+        "Id": 1
+      },
+      "navigations": {
+        "Address": "kept"
+      }
+    },
+    "empty": {
+      "result": {
+        "IsDefault": false,
+        "Name": null,
+        "Address": null,
+        "Id": 0
+      }
+    },
+    "empty onto an existing one": {
+      "result": {
+        "IsDefault": false,
+        "Name": null,
+        "Address": null,
+        "Id": 0
+      },
+      "navigations": {
+        "Address": "cleared"
+      }
+    }
+  }
+}

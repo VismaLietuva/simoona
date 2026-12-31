@@ -7,7 +7,7 @@ using Shrooms.Premium.Presentation.WebViewModels.Book.BookDetails;
 
 namespace Shrooms.Premium.Presentation.ModelMappings.Profiles
 {
-    /// <summary>Mapster translation of the <see cref="BooksProfile"/> AutoMapper profile (the mobile book maps).</summary>
+    /// <summary>The mobile book maps.</summary>
     public class BooksProfileRegister : IRegister
     {
         public void Register(TypeAdapterConfig config)

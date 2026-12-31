@@ -1,0 +1,78 @@
+{
+  "source": "Shrooms.Presentation.WebViewModels.Models.Wall.CreateWallViewModel, Shrooms.Presentation.WebViewModels",
+  "destination": "Shrooms.Contracts.DataTransferObjects.Wall.CreateWallDto, Shrooms.Contracts",
+  "cases": {
+    "generated": {
+      "result": {
+        "Name": "s-Name",
+        "Description": "s-Description",
+        "Logo": "s-Logo",
+        "IsHiddenFromAllWalls": true,
+        "Type": 0,
+        "Access": 0,
+        "MembersIds": null,
+        "ModeratorsIds": [
+          "s-Id"
+        ],
+        "OrganizationId": 0,
+        "UserId": null
+      }
+    },
+    "generated onto an existing one": {
+      "result": {
+        "Name": "s-Name",
+        "Description": "s-Description",
+        "Logo": "s-Logo",
+        "IsHiddenFromAllWalls": true,
+        "Type": 4,
+        "Access": 1,
+        "MembersIds": [
+          "s-existing-MembersIds-item"
+        ],
+        "ModeratorsIds": [
+          "s-Id"
+        ],
+        "OrganizationId": 75,
+        "UserId": "s-existing-UserId"
+      },
+      "navigations": {
+        "MembersIds": "kept with its items",
+        "ModeratorsIds": "replaced"
+      }
+    },
+    "empty": {
+      "result": {
+        "Name": null,
+        "Description": null,
+        "Logo": null,
+        "IsHiddenFromAllWalls": false,
+        "Type": 0,
+        "Access": 0,
+        "MembersIds": null,
+        "ModeratorsIds": [],
+        "OrganizationId": 0,
+        "UserId": null
+      }
+    },
+    "empty onto an existing one": {
+      "result": {
+        "Name": null,
+        "Description": null,
+        "Logo": null,
+        "IsHiddenFromAllWalls": false,
+        "Type": 4,
+        "Access": 1,
+        "MembersIds": [
+          "s-existing-MembersIds-item"
+        ],
+        "ModeratorsIds": [],
+        "OrganizationId": 75,
+        "UserId": "s-existing-UserId"
+      },
+      "navigations": {
+        "MembersIds": "kept with its items",
+        "ModeratorsIds": "replaced"
+      }
+    }
+  }
+}

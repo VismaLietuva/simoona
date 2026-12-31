@@ -1,0 +1,70 @@
+{
+  "source": "Shrooms.Premium.Presentation.WebViewModels.Events.EventParticipantsReportListingArgsViewModel, Shrooms.Premium",
+  "destination": "Shrooms.Premium.DataTransferObjects.Models.Events.EventParticipantsReportListingArgsDto, Shrooms.Premium",
+  "cases": {
+    "generated": {
+      "result": {
+        "EventId": "0000021d-0000-0000-0000-000000000000",
+        "KudosTypeIds": [
+          56
+        ],
+        "EventTypeIds": [
+          82
+        ],
+        "Page": 49,
+        "PageSize": 86,
+        "SortByProperties": "s-SortByProperties",
+        "StartDate": "2026-02-02T16:00:00Z",
+        "EndDate": "2026-01-18T09:00:00Z"
+      }
+    },
+    "generated onto an existing one": {
+      "result": {
+        "EventId": "0000021d-0000-0000-0000-000000000000",
+        "KudosTypeIds": [
+          56
+        ],
+        "EventTypeIds": [
+          82
+        ],
+        "Page": 49,
+        "PageSize": 86,
+        "SortByProperties": "s-SortByProperties",
+        "StartDate": "2026-02-02T16:00:00Z",
+        "EndDate": "2026-01-18T09:00:00Z"
+      },
+      "navigations": {
+        "EventTypeIds": "replaced",
+        "KudosTypeIds": "replaced"
+      }
+    },
+    "empty": {
+      "result": {
+        "EventId": "00000000-0000-0000-0000-000000000000",
+        "KudosTypeIds": [],
+        "EventTypeIds": [],
+        "Page": 1,
+        "PageSize": 10,
+        "SortByProperties": null,
+        "StartDate": null,
+        "EndDate": null
+      }
+    },
+    "empty onto an existing one": {
+      "result": {
+        "EventId": "00000000-0000-0000-0000-000000000000",
+        "KudosTypeIds": [],
+        "EventTypeIds": [],
+        "Page": 1,
+        "PageSize": 10,
+        "SortByProperties": null,
+        "StartDate": null,
+        "EndDate": null
+      },
+      "navigations": {
+        "EventTypeIds": "replaced",
+        "KudosTypeIds": "replaced"
+      }
+    }
+  }
+}

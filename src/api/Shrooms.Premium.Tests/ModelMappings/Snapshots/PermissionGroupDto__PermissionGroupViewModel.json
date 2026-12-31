@@ -1,0 +1,30 @@
+{
+  "source": "Shrooms.Contracts.DataTransferObjects.Models.Permissions.PermissionGroupDto, Shrooms.Contracts.DataTransferObjects",
+  "destination": "Shrooms.Presentation.WebViewModels.Models.PermissionGroupViewModel, Shrooms.Presentation.WebViewModels",
+  "cases": {
+    "generated": {
+      "result": {
+        "Name": "s-Name",
+        "ActiveScope": "s-ActiveScope"
+      }
+    },
+    "generated onto an existing one": {
+      "result": {
+        "Name": "s-Name",
+        "ActiveScope": "s-ActiveScope"
+      }
+    },
+    "empty": {
+      "result": {
+        "Name": null,
+        "ActiveScope": null
+      }
+    },
+    "empty onto an existing one": {
+      "result": {
+        "Name": null,
+        "ActiveScope": null
+      }
+    }
+  }
+}

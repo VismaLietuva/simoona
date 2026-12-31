@@ -1,0 +1,70 @@
+{
+  "source": "Shrooms.Presentation.WebViewModels.Models.Projects.NewProjectViewModel, Shrooms.Presentation.WebViewModels",
+  "destination": "Shrooms.Contracts.DataTransferObjects.Models.Projects.NewProjectDto, Shrooms.Contracts.DataTransferObjects",
+  "cases": {
+    "generated": {
+      "result": {
+        "Title": "s-Title",
+        "Description": "s-Description",
+        "OwningUserId": "s-OwningUserId",
+        "Logo": "s-Logo",
+        "MembersIds": [
+          "s-MembersIds-item"
+        ],
+        "Attributes": [
+          "s-Attributes-item"
+        ],
+        "OrganizationId": 0,
+        "UserId": null
+      }
+    },
+    "generated onto an existing one": {
+      "result": {
+        "Title": "s-Title",
+        "Description": "s-Description",
+        "OwningUserId": "s-OwningUserId",
+        "Logo": "s-Logo",
+        "MembersIds": [
+          "s-MembersIds-item"
+        ],
+        "Attributes": [
+          "s-Attributes-item"
+        ],
+        "OrganizationId": 75,
+        "UserId": "s-existing-UserId"
+      },
+      "navigations": {
+        "Attributes": "replaced",
+        "MembersIds": "replaced"
+      }
+    },
+    "empty": {
+      "result": {
+        "Title": null,
+        "Description": null,
+        "OwningUserId": null,
+        "Logo": null,
+        "MembersIds": [],
+        "Attributes": [],
+        "OrganizationId": 0,
+        "UserId": null
+      }
+    },
+    "empty onto an existing one": {
+      "result": {
+        "Title": null,
+        "Description": null,
+        "OwningUserId": null,
+        "Logo": null,
+        "MembersIds": [],
+        "Attributes": [],
+        "OrganizationId": 75,
+        "UserId": "s-existing-UserId"
+      },
+      "navigations": {
+        "Attributes": "replaced",
+        "MembersIds": "replaced"
+      }
+    }
+  }
+}

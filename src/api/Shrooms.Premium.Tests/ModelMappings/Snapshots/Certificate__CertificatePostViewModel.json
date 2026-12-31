@@ -1,0 +1,81 @@
+{
+  "source": "Shrooms.DataLayer.EntityModels.Models.Certificate, Shrooms.DataLayer.EntityModels",
+  "destination": "Shrooms.Presentation.WebViewModels.Models.Certificate.CertificatePostViewModel, Shrooms.Presentation.WebViewModels",
+  "cases": {
+    "generated": {
+      "result": {
+        "Id": 1,
+        "Name": "s-Name",
+        "ApplicationUserId": "s-ApplicationUserId",
+        "InProgress": true,
+        "Exams": [
+          {
+            "Title": "s-Title",
+            "Number": "s-Number",
+            "Id": 1
+          }
+        ]
+      }
+    },
+    "generated onto an existing one": {
+      "result": {
+        "Id": 1,
+        "Name": "s-Name",
+        "ApplicationUserId": "s-ApplicationUserId",
+        "InProgress": true,
+        "Exams": [
+          {
+            "Title": "s-Title",
+            "Number": "s-Number",
+            "Id": 1
+          }
+        ]
+      },
+      "navigations": {
+        "Exams": "replaced"
+      }
+    },
+    "empty": {
+      "result": {
+        "Id": 0,
+        "Name": null,
+        "ApplicationUserId": null,
+        "InProgress": false,
+        "Exams": []
+      }
+    },
+    "empty onto an existing one": {
+      "result": {
+        "Id": 0,
+        "Name": null,
+        "ApplicationUserId": null,
+        "InProgress": false,
+        "Exams": []
+      },
+      "navigations": {
+        "Exams": "replaced"
+      }
+    },
+    "hand-written": {
+      "result": {
+        "Id": 1,
+        "Name": "s-Name",
+        "ApplicationUserId": "s-ApplicationUserId",
+        "InProgress": true,
+        "Exams": []
+      }
+    },
+    "hand-written onto an existing one": {
+      "result": {
+        "Id": 1,
+        "Name": "s-Name",
+        "ApplicationUserId": "s-ApplicationUserId",
+        "InProgress": true,
+        "Exams": []
+      },
+      "navigations": {
+        "Exams": "replaced"
+      }
+    }
+  }
+}

@@ -1,0 +1,50 @@
+{
+  "source": "Shrooms.DataLayer.EntityModels.Models.ServiceRequest, Shrooms.DataLayer.EntityModels",
+  "destination": "Shrooms.Premium.Presentation.WebViewModels.ServiceRequests.ServiceRequestPostViewModel, Shrooms.Premium",
+  "cases": {
+    "generated": {
+      "result": {
+        "Title": "s-Title",
+        "PriorityId": 69,
+        "Description": "s-Description",
+        "ServiceRequestCategoryId": 0,
+        "StatusId": 43,
+        "KudosAmmount": 41,
+        "Id": 1
+      }
+    },
+    "generated onto an existing one": {
+      "result": {
+        "Title": "s-Title",
+        "PriorityId": 69,
+        "Description": "s-Description",
+        "ServiceRequestCategoryId": 94,
+        "StatusId": 43,
+        "KudosAmmount": 41,
+        "Id": 1
+      }
+    },
+    "empty": {
+      "result": {
+        "Title": null,
+        "PriorityId": 0,
+        "Description": null,
+        "ServiceRequestCategoryId": 0,
+        "StatusId": 0,
+        "KudosAmmount": null,
+        "Id": 0
+      }
+    },
+    "empty onto an existing one": {
+      "result": {
+        "Title": null,
+        "PriorityId": 0,
+        "Description": null,
+        "ServiceRequestCategoryId": 94,
+        "StatusId": 0,
+        "KudosAmmount": null,
+        "Id": 0
+      }
+    }
+  }
+}

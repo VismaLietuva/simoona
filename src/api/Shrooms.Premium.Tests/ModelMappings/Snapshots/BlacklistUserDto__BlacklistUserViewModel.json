@@ -1,0 +1,70 @@
+{
+  "source": "Shrooms.Contracts.DataTransferObjects.BlacklistUsers.BlacklistUserDto, Shrooms.Contracts",
+  "destination": "Shrooms.Presentation.WebViewModels.Models.BlacklistUsers.BlacklistUserViewModel, Shrooms.Presentation.WebViewModels",
+  "cases": {
+    "generated": {
+      "result": {
+        "UserId": "s-UserId",
+        "EndDate": "2026-01-18T09:00:00Z",
+        "Reason": "s-Reason",
+        "Modified": "2026-01-03T23:00:00Z",
+        "ModifiedBy": "s-ModifiedBy",
+        "ModifiedByUserFirstName": "s-ModifiedByUserFirstName",
+        "ModifiedByUserLastName": "s-ModifiedByUserLastName",
+        "Created": "2026-02-08T10:00:00Z",
+        "CreatedBy": "s-CreatedBy",
+        "CreatedByUserFirstName": "s-CreatedByUserFirstName",
+        "CreatedByUserLastName": "s-CreatedByUserLastName",
+        "Status": 1
+      }
+    },
+    "generated onto an existing one": {
+      "result": {
+        "UserId": "s-UserId",
+        "EndDate": "2026-01-18T09:00:00Z",
+        "Reason": "s-Reason",
+        "Modified": "2026-01-03T23:00:00Z",
+        "ModifiedBy": "s-ModifiedBy",
+        "ModifiedByUserFirstName": "s-ModifiedByUserFirstName",
+        "ModifiedByUserLastName": "s-ModifiedByUserLastName",
+        "Created": "2026-02-08T10:00:00Z",
+        "CreatedBy": "s-CreatedBy",
+        "CreatedByUserFirstName": "s-CreatedByUserFirstName",
+        "CreatedByUserLastName": "s-CreatedByUserLastName",
+        "Status": 1
+      }
+    },
+    "empty": {
+      "result": {
+        "UserId": null,
+        "EndDate": "0001-01-01T00:00:00Z",
+        "Reason": null,
+        "Modified": "0001-01-01T00:00:00Z",
+        "ModifiedBy": null,
+        "ModifiedByUserFirstName": null,
+        "ModifiedByUserLastName": null,
+        "Created": "0001-01-01T00:00:00Z",
+        "CreatedBy": null,
+        "CreatedByUserFirstName": null,
+        "CreatedByUserLastName": null,
+        "Status": 0
+      }
+    },
+    "empty onto an existing one": {
+      "result": {
+        "UserId": null,
+        "EndDate": "0001-01-01T00:00:00Z",
+        "Reason": null,
+        "Modified": "0001-01-01T00:00:00Z",
+        "ModifiedBy": null,
+        "ModifiedByUserFirstName": null,
+        "ModifiedByUserLastName": null,
+        "Created": "0001-01-01T00:00:00Z",
+        "CreatedBy": null,
+        "CreatedByUserFirstName": null,
+        "CreatedByUserLastName": null,
+        "Status": 0
+      }
+    }
+  }
+}

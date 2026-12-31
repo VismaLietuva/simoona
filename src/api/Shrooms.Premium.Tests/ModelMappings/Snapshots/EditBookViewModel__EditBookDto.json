@@ -1,0 +1,78 @@
+{
+  "source": "Shrooms.Premium.Presentation.WebViewModels.Book.BookDetails.EditBookViewModel, Shrooms.Premium",
+  "destination": "Shrooms.Premium.DataTransferObjects.Models.Books.BookDetails.EditBookDto, Shrooms.Premium",
+  "cases": {
+    "generated": {
+      "result": {
+        "Id": 1,
+        "Isbn": "s-Isbn",
+        "Title": "s-Title",
+        "Author": "s-Author",
+        "Url": "s-Url",
+        "OwnerId": "s-OwnerId",
+        "Note": "s-Note",
+        "QuantityByOffice": [
+          {
+            "OfficeId": 17,
+            "BookQuantity": 16
+          }
+        ],
+        "OrganizationId": 0,
+        "UserId": null
+      }
+    },
+    "generated onto an existing one": {
+      "result": {
+        "Id": 1,
+        "Isbn": "s-Isbn",
+        "Title": "s-Title",
+        "Author": "s-Author",
+        "Url": "s-Url",
+        "OwnerId": "s-OwnerId",
+        "Note": "s-Note",
+        "QuantityByOffice": [
+          {
+            "OfficeId": 17,
+            "BookQuantity": 16
+          }
+        ],
+        "OrganizationId": 75,
+        "UserId": "s-existing-UserId"
+      },
+      "navigations": {
+        "QuantityByOffice": "replaced"
+      }
+    },
+    "empty": {
+      "result": {
+        "Id": 0,
+        "Isbn": null,
+        "Title": null,
+        "Author": null,
+        "Url": null,
+        "OwnerId": null,
+        "Note": null,
+        "QuantityByOffice": [],
+        "OrganizationId": 0,
+        "UserId": null
+      }
+    },
+    "empty onto an existing one": {
+      "result": {
+        "Id": 0,
+        "Isbn": null,
+        "Title": null,
+        "Author": null,
+        "Url": null,
+        "OwnerId": null,
+        "Note": null,
+        "QuantityByOffice": [],
+        "OrganizationId": 75,
+        "UserId": "s-existing-UserId"
+      },
+      "navigations": {
+        "QuantityByOffice": "replaced"
+      }
+    }
+  }
+}

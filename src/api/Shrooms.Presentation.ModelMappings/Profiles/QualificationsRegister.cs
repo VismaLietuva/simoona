@@ -9,7 +9,7 @@ using Shrooms.Presentation.WebViewModels.Models.Skill;
 namespace Shrooms.Presentation.ModelMappings.Profiles
 {
     /// <summary>
-    /// Mapster translation of the qualification level, certificate, exam and skill maps of the <see cref="Other"/> AutoMapper profile.
+    /// The qualification level, certificate, exam and skill maps.
     /// </summary>
     public class QualificationsRegister : IRegister
     {

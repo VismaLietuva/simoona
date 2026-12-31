@@ -1,0 +1,62 @@
+{
+  "source": "Shrooms.Presentation.WebViewModels.Models.Wall.Posts.EditPostViewModel, Shrooms.Presentation.WebViewModels",
+  "destination": "Shrooms.Contracts.DataTransferObjects.Models.Wall.Posts.EditPostDto, Shrooms.Contracts.DataTransferObjects",
+  "cases": {
+    "generated": {
+      "result": {
+        "Id": 1,
+        "MessageBody": "s-MessageBody",
+        "Images": [
+          "s-PictureId"
+        ],
+        "MentionedUserIds": [
+          "s-MentionedUserIds-item"
+        ],
+        "OrganizationId": 0,
+        "UserId": null
+      }
+    },
+    "generated onto an existing one": {
+      "result": {
+        "Id": 1,
+        "MessageBody": "s-MessageBody",
+        "Images": [
+          "s-PictureId"
+        ],
+        "MentionedUserIds": [
+          "s-MentionedUserIds-item"
+        ],
+        "OrganizationId": 75,
+        "UserId": "s-existing-UserId"
+      },
+      "navigations": {
+        "Images": "replaced",
+        "MentionedUserIds": "replaced"
+      }
+    },
+    "empty": {
+      "result": {
+        "Id": 0,
+        "MessageBody": null,
+        "Images": [],
+        "MentionedUserIds": [],
+        "OrganizationId": 0,
+        "UserId": null
+      }
+    },
+    "empty onto an existing one": {
+      "result": {
+        "Id": 0,
+        "MessageBody": null,
+        "Images": [],
+        "MentionedUserIds": [],
+        "OrganizationId": 75,
+        "UserId": "s-existing-UserId"
+      },
+      "navigations": {
+        "Images": "replaced",
+        "MentionedUserIds": "replaced"
+      }
+    }
+  }
+}

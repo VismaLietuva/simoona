@@ -6,9 +6,8 @@ using System.Reflection;
 namespace Shrooms.Presentation.ModelMappings
 {
     /// <summary>
-    /// The assemblies that hold mapping configuration: AutoMapper profiles and the Mapster translations next to them.
-    /// MapsterConfiguration, which IocBootstrapper registers, and the parity tests both read this list, so an assembly added
-    /// here is covered by both.
+    /// The assemblies that hold mapping configuration, the Mapster registers (<c>IRegister</c>). MapsterConfiguration, which
+    /// IocBootstrapper registers and the mapping tests build, scans this list.
     /// </summary>
     public static class MappingAssemblies
     {

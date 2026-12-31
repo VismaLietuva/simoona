@@ -1,0 +1,110 @@
+{
+  "source": "Shrooms.DataLayer.EntityModels.Models.Multiwall.Comment, Shrooms.DataLayer.EntityModels",
+  "destination": "Shrooms.Contracts.DataTransferObjects.Wall.Comments.CommentDto, Shrooms.Contracts",
+  "cases": {
+    "generated": {
+      "result": {
+        "Id": 1,
+        "MessageBody": "s-MessageBody",
+        "Created": "2026-02-08T10:00:00Z",
+        "IsLiked": false,
+        "Likes": null,
+        "Images": [
+          "s-Images-item"
+        ],
+        "PostId": 9,
+        "Author": null,
+        "CanModerate": false,
+        "IsEdited": false,
+        "IsHidden": true,
+        "LastEdit": "2026-02-04T08:00:00Z"
+      }
+    },
+    "generated onto an existing one": {
+      "result": {
+        "Id": 1,
+        "MessageBody": "s-MessageBody",
+        "Created": "2026-02-08T10:00:00Z",
+        "IsLiked": true,
+        "Likes": [
+          {
+            "UserId": "s-existing-UserId",
+            "FullName": "s-existing-FullName",
+            "PictureId": "s-existing-PictureId",
+            "Type": 7,
+            "EmojiName": "s-existing-EmojiName"
+          }
+        ],
+        "Images": [
+          "s-Images-item"
+        ],
+        "PostId": 9,
+        "Author": {
+          "UserId": "s-existing-UserId",
+          "FullName": "s-existing-FullName",
+          "PictureId": "s-existing-PictureId",
+          "UserName": "s-existing-UserName"
+        },
+        "CanModerate": true,
+        "IsEdited": true,
+        "IsHidden": true,
+        "LastEdit": "2026-02-04T08:00:00Z"
+      },
+      "navigations": {
+        "Author": "kept",
+        "Images": "replaced",
+        "Likes": "kept with its items"
+      }
+    },
+    "empty": {
+      "result": {
+        "Id": 0,
+        "MessageBody": null,
+        "Created": "0001-01-01T00:00:00Z",
+        "IsLiked": false,
+        "Likes": null,
+        "Images": [],
+        "PostId": 0,
+        "Author": null,
+        "CanModerate": false,
+        "IsEdited": false,
+        "IsHidden": false,
+        "LastEdit": "0001-01-01T00:00:00Z"
+      }
+    },
+    "empty onto an existing one": {
+      "result": {
+        "Id": 0,
+        "MessageBody": null,
+        "Created": "0001-01-01T00:00:00Z",
+        "IsLiked": true,
+        "Likes": [
+          {
+            "UserId": "s-existing-UserId",
+            "FullName": "s-existing-FullName",
+            "PictureId": "s-existing-PictureId",
+            "Type": 7,
+            "EmojiName": "s-existing-EmojiName"
+          }
+        ],
+        "Images": [],
+        "PostId": 0,
+        "Author": {
+          "UserId": "s-existing-UserId",
+          "FullName": "s-existing-FullName",
+          "PictureId": "s-existing-PictureId",
+          "UserName": "s-existing-UserName"
+        },
+        "CanModerate": true,
+        "IsEdited": true,
+        "IsHidden": false,
+        "LastEdit": "0001-01-01T00:00:00Z"
+      },
+      "navigations": {
+        "Author": "kept",
+        "Images": "replaced",
+        "Likes": "kept with its items"
+      }
+    }
+  }
+}

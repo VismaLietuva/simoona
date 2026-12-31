@@ -8,7 +8,7 @@ using Shrooms.Presentation.WebViewModels.Models.Support;
 
 namespace Shrooms.Presentation.ModelMappings.Profiles
 {
-    /// <summary>Mapster translation of the widget and support maps of the <see cref="Other"/> AutoMapper profile.</summary>
+    /// <summary>The widget and support maps.</summary>
     public class WidgetsRegister : IRegister
     {
         public void Register(TypeAdapterConfig config)

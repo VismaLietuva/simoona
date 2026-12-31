@@ -1,0 +1,54 @@
+{
+  "source": "Shrooms.Premium.Presentation.WebViewModels.Events.EventFilteredArgsViewModel, Shrooms.Premium",
+  "destination": "Shrooms.Premium.DataTransferObjects.Models.Events.EventFilteredArgsDto, Shrooms.Premium",
+  "cases": {
+    "generated": {
+      "result": {
+        "TypeId": "s-TypeId",
+        "OfficeId": "s-OfficeId",
+        "StartDate": "2026-02-02T16:00:00Z",
+        "EndDate": "2026-01-18T09:00:00Z",
+        "TypeIdParsed": null,
+        "OfficeIdParsed": null,
+        "Page": 49,
+        "PageSize": 86
+      }
+    },
+    "generated onto an existing one": {
+      "result": {
+        "TypeId": "s-TypeId",
+        "OfficeId": "s-OfficeId",
+        "StartDate": "2026-02-02T16:00:00Z",
+        "EndDate": "2026-01-18T09:00:00Z",
+        "TypeIdParsed": 15,
+        "OfficeIdParsed": 85,
+        "Page": 49,
+        "PageSize": 86
+      }
+    },
+    "empty": {
+      "result": {
+        "TypeId": null,
+        "OfficeId": null,
+        "StartDate": null,
+        "EndDate": null,
+        "TypeIdParsed": null,
+        "OfficeIdParsed": null,
+        "Page": 1,
+        "PageSize": 10
+      }
+    },
+    "empty onto an existing one": {
+      "result": {
+        "TypeId": null,
+        "OfficeId": null,
+        "StartDate": null,
+        "EndDate": null,
+        "TypeIdParsed": 15,
+        "OfficeIdParsed": 85,
+        "Page": 1,
+        "PageSize": 10
+      }
+    }
+  }
+}

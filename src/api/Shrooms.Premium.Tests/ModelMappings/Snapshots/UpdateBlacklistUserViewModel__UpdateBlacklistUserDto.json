@@ -1,0 +1,40 @@
+{
+  "source": "Shrooms.Presentation.WebViewModels.Models.BlacklistUsers.UpdateBlacklistUserViewModel, Shrooms.Presentation.WebViewModels",
+  "destination": "Shrooms.Contracts.DataTransferObjects.BlacklistUsers.UpdateBlacklistUserDto, Shrooms.Contracts",
+  "cases": {
+    "generated": {
+      "result": {
+        "UserId": "s-UserId",
+        "EndDate": "2026-01-18T09:00:00Z",
+        "Reason": "s-Reason"
+      }
+    },
+    "generated onto an existing one": {
+      "result": {
+        "UserId": "s-UserId",
+        "EndDate": "2026-01-18T09:00:00Z",
+        "Reason": "s-Reason"
+      }
+    },
+    "empty": {
+      "result": {
+        "UserId": null,
+        "EndDate": null,
+        "Reason": null
+      },
+      "noise": [
+        "EndDate"
+      ]
+    },
+    "empty onto an existing one": {
+      "result": {
+        "UserId": null,
+        "EndDate": null,
+        "Reason": null
+      },
+      "noise": [
+        "EndDate"
+      ]
+    }
+  }
+}

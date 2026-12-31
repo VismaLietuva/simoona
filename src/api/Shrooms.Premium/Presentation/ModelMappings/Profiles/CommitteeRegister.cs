@@ -6,7 +6,7 @@ using Shrooms.Premium.Presentation.WebViewModels.Committees;
 
 namespace Shrooms.Premium.Presentation.ModelMappings.Profiles
 {
-    /// <summary>Mapster translation of the <see cref="CommitteeProfile"/> AutoMapper profile.</summary>
+    /// <summary>The committee maps.</summary>
     public class CommitteeRegister : IRegister
     {
         public void Register(TypeAdapterConfig config)

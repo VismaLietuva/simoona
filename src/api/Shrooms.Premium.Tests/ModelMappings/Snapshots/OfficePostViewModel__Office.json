@@ -1,0 +1,212 @@
+{
+  "source": "Shrooms.Presentation.WebViewModels.Models.PostModels.OfficePostViewModel, Shrooms.Presentation.WebViewModels",
+  "destination": "Shrooms.DataLayer.EntityModels.Models.Office, Shrooms.DataLayer.EntityModels",
+  "cases": {
+    "generated": {
+      "result": {
+        "IsDefault": true,
+        "Name": "s-Name",
+        "Address": {
+          "Country": "s-Country",
+          "City": "s-City",
+          "Street": "s-Street",
+          "Building": "s-Building"
+        },
+        "BookOffices": null,
+        "Floors": null,
+        "OrganizationId": 0,
+        "Organization": null,
+        "IsDeleted": false,
+        "Id": 0,
+        "Created": "0001-01-01T00:00:00Z",
+        "CreatedBy": null,
+        "Modified": "0001-01-01T00:00:00Z",
+        "ModifiedBy": null
+      }
+    },
+    "generated onto an existing one": {
+      "result": {
+        "IsDefault": true,
+        "Name": "s-Name",
+        "Address": {
+          "Country": "s-Country",
+          "City": "s-City",
+          "Street": "s-Street",
+          "Building": "s-Building"
+        },
+        "BookOffices": [
+          {
+            "BookLogs": null,
+            "BookId": 57,
+            "Book": null,
+            "OfficeId": 54,
+            "Office": null,
+            "Quantity": 58,
+            "OrganizationId": 75,
+            "Organization": null,
+            "IsDeleted": true,
+            "Id": 38,
+            "Created": "2026-02-09T23:00:00Z",
+            "CreatedBy": "s-existing-CreatedBy",
+            "Modified": "2026-01-01T08:00:00Z",
+            "ModifiedBy": "s-existing-ModifiedBy"
+          }
+        ],
+        "Floors": [
+          {
+            "Name": "s-existing-Name",
+            "OfficeId": 54,
+            "Office": null,
+            "Rooms": null,
+            "PictureId": "s-existing-PictureId",
+            "OrganizationId": 75,
+            "Organization": null,
+            "IsDeleted": true,
+            "Id": 38,
+            "Created": "2026-02-09T23:00:00Z",
+            "CreatedBy": "s-existing-CreatedBy",
+            "Modified": "2026-01-01T08:00:00Z",
+            "ModifiedBy": "s-existing-ModifiedBy"
+          }
+        ],
+        "OrganizationId": 75,
+        "Organization": {
+          "Name": "s-existing-Name",
+          "ShortName": "s-existing-ShortName",
+          "HostName": "s-existing-HostName",
+          "HasRestrictedAccess": true,
+          "ShroomsModules": [],
+          "WelcomeEmail": "s-existing-WelcomeEmail",
+          "RequiresUserConfirmation": true,
+          "CalendarId": "s-existing-CalendarId",
+          "TimeZone": "s-existing-TimeZone",
+          "CultureCode": "s-existing-CultureCode",
+          "BookAppAuthorizationGuid": "s-existing-BookAppAuthorizationGuid",
+          "AuthenticationProviders": "s-existing-AuthenticationProviders",
+          "KudosYearlyMultipliers": "s-existing-KudosYearlyMultipliers",
+          "VacationOrderPrefix": "s-existing-VacationOrderPrefix",
+          "VacationOrderStartNumber": 75,
+          "VacationOrderLetterhead": "s-existing-VacationOrderLetterhead",
+          "VacationOrderCity": "s-existing-VacationOrderCity",
+          "VacationOrderSignature": "s-existing-VacationOrderSignature",
+          "IsDeleted": true,
+          "Id": 38,
+          "Created": "2026-02-09T23:00:00Z",
+          "CreatedBy": "s-existing-CreatedBy",
+          "Modified": "2026-01-01T08:00:00Z",
+          "ModifiedBy": "s-existing-ModifiedBy"
+        },
+        "IsDeleted": true,
+        "Id": 38,
+        "Created": "2026-02-09T23:00:00Z",
+        "CreatedBy": "s-existing-CreatedBy",
+        "Modified": "2026-01-01T08:00:00Z",
+        "ModifiedBy": "s-existing-ModifiedBy"
+      },
+      "navigations": {
+        "Address": "kept",
+        "BookOffices": "kept with its items",
+        "Floors": "kept with its items",
+        "Organization": "kept"
+      }
+    },
+    "empty": {
+      "result": {
+        "IsDefault": false,
+        "Name": null,
+        "Address": null,
+        "BookOffices": null,
+        "Floors": null,
+        "OrganizationId": 0,
+        "Organization": null,
+        "IsDeleted": false,
+        "Id": 0,
+        "Created": "0001-01-01T00:00:00Z",
+        "CreatedBy": null,
+        "Modified": "0001-01-01T00:00:00Z",
+        "ModifiedBy": null
+      }
+    },
+    "empty onto an existing one": {
+      "result": {
+        "IsDefault": false,
+        "Name": null,
+        "Address": null,
+        "BookOffices": [
+          {
+            "BookLogs": null,
+            "BookId": 57,
+            "Book": null,
+            "OfficeId": 54,
+            "Office": null,
+            "Quantity": 58,
+            "OrganizationId": 75,
+            "Organization": null,
+            "IsDeleted": true,
+            "Id": 38,
+            "Created": "2026-02-09T23:00:00Z",
+            "CreatedBy": "s-existing-CreatedBy",
+            "Modified": "2026-01-01T08:00:00Z",
+            "ModifiedBy": "s-existing-ModifiedBy"
+          }
+        ],
+        "Floors": [
+          {
+            "Name": "s-existing-Name",
+            "OfficeId": 54,
+            "Office": null,
+            "Rooms": null,
+            "PictureId": "s-existing-PictureId",
+            "OrganizationId": 75,
+            "Organization": null,
+            "IsDeleted": true,
+            "Id": 38,
+            "Created": "2026-02-09T23:00:00Z",
+            "CreatedBy": "s-existing-CreatedBy",
+            "Modified": "2026-01-01T08:00:00Z",
+            "ModifiedBy": "s-existing-ModifiedBy"
+          }
+        ],
+        "OrganizationId": 75,
+        "Organization": {
+          "Name": "s-existing-Name",
+          "ShortName": "s-existing-ShortName",
+          "HostName": "s-existing-HostName",
+          "HasRestrictedAccess": true,
+          "ShroomsModules": [],
+          "WelcomeEmail": "s-existing-WelcomeEmail",
+          "RequiresUserConfirmation": true,
+          "CalendarId": "s-existing-CalendarId",
+          "TimeZone": "s-existing-TimeZone",
+          "CultureCode": "s-existing-CultureCode",
+          "BookAppAuthorizationGuid": "s-existing-BookAppAuthorizationGuid",
+          "AuthenticationProviders": "s-existing-AuthenticationProviders",
+          "KudosYearlyMultipliers": "s-existing-KudosYearlyMultipliers",
+          "VacationOrderPrefix": "s-existing-VacationOrderPrefix",
+          "VacationOrderStartNumber": 75,
+          "VacationOrderLetterhead": "s-existing-VacationOrderLetterhead",
+          "VacationOrderCity": "s-existing-VacationOrderCity",
+          "VacationOrderSignature": "s-existing-VacationOrderSignature",
+          "IsDeleted": true,
+          "Id": 38,
+          "Created": "2026-02-09T23:00:00Z",
+          "CreatedBy": "s-existing-CreatedBy",
+          "Modified": "2026-01-01T08:00:00Z",
+          "ModifiedBy": "s-existing-ModifiedBy"
+        },
+        "IsDeleted": true,
+        "Id": 38,
+        "Created": "2026-02-09T23:00:00Z",
+        "CreatedBy": "s-existing-CreatedBy",
+        "Modified": "2026-01-01T08:00:00Z",
+        "ModifiedBy": "s-existing-ModifiedBy"
+      },
+      "navigations": {
+        "Address": "cleared",
+        "BookOffices": "kept with its items",
+        "Floors": "kept with its items",
+        "Organization": "kept"
+      }
+    }
+  }
+}

@@ -1,0 +1,52 @@
+{
+  "source": "Shrooms.DataLayer.EntityModels.Models.RoomType, Shrooms.DataLayer.EntityModels",
+  "destination": "Shrooms.Presentation.WebViewModels.Models.RoomTypeViewModel, Shrooms.Presentation.WebViewModels",
+  "cases": {
+    "generated": {
+      "result": {
+        "PostedIcon": null,
+        "Name": "s-Name",
+        "IconId": "s-IconId",
+        "Color": "s-Color",
+        "IsWorkingRoom": true,
+        "Id": 1
+      }
+    },
+    "generated onto an existing one": {
+      "result": {
+        "PostedIcon": null,
+        "Name": "s-Name",
+        "IconId": "s-IconId",
+        "Color": "s-Color",
+        "IsWorkingRoom": true,
+        "Id": 1
+      },
+      "navigations": {
+        "PostedIcon": "left null"
+      }
+    },
+    "empty": {
+      "result": {
+        "PostedIcon": null,
+        "Name": null,
+        "IconId": null,
+        "Color": null,
+        "IsWorkingRoom": false,
+        "Id": 0
+      }
+    },
+    "empty onto an existing one": {
+      "result": {
+        "PostedIcon": null,
+        "Name": null,
+        "IconId": null,
+        "Color": null,
+        "IsWorkingRoom": false,
+        "Id": 0
+      },
+      "navigations": {
+        "PostedIcon": "left null"
+      }
+    }
+  }
+}

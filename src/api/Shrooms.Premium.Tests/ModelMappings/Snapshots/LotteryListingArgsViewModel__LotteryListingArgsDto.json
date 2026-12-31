@@ -1,0 +1,52 @@
+{
+  "source": "Shrooms.Premium.Presentation.WebViewModels.Lotteries.LotteryListingArgsViewModel, Shrooms.Premium",
+  "destination": "Shrooms.Premium.DataTransferObjects.Models.Lotteries.LotteryListingArgsDto, Shrooms.Premium",
+  "cases": {
+    "generated": {
+      "result": {
+        "Filter": "s-Filter",
+        "Statuses": [
+          2
+        ],
+        "PageSize": 86,
+        "Page": 49,
+        "SortByProperties": "s-SortByProperties"
+      }
+    },
+    "generated onto an existing one": {
+      "result": {
+        "Filter": "s-Filter",
+        "Statuses": [
+          2
+        ],
+        "PageSize": 86,
+        "Page": 49,
+        "SortByProperties": "s-SortByProperties"
+      },
+      "navigations": {
+        "Statuses": "replaced"
+      }
+    },
+    "empty": {
+      "result": {
+        "Filter": null,
+        "Statuses": [],
+        "PageSize": 10,
+        "Page": 1,
+        "SortByProperties": null
+      }
+    },
+    "empty onto an existing one": {
+      "result": {
+        "Filter": null,
+        "Statuses": [],
+        "PageSize": 10,
+        "Page": 1,
+        "SortByProperties": null
+      },
+      "navigations": {
+        "Statuses": "replaced"
+      }
+    }
+  }
+}

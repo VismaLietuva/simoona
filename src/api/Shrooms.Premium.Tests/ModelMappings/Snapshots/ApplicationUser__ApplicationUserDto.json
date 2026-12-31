@@ -1,0 +1,72 @@
+{
+  "source": "Shrooms.DataLayer.EntityModels.Models.ApplicationUser, Shrooms.DataLayer.EntityModels",
+  "destination": "Shrooms.Contracts.DataTransferObjects.Models.ApplicationUserDto, Shrooms.Contracts.DataTransferObjects",
+  "cases": {
+    "generated": {
+      "result": {
+        "Id": "s-Id",
+        "FirstName": "s-FirstName",
+        "LastName": "s-LastName",
+        "FullName": "s-FirstName s-LastName",
+        "UserName": "s-UserName",
+        "Email": "s-Email",
+        "PictureId": "s-PictureId",
+        "EmploymentDate": "2026-01-01T20:00:00Z",
+        "TotalKudos": 28.0,
+        "RemainingKudos": 74.0,
+        "SpentKudos": 90.0
+      }
+    },
+    "generated onto an existing one": {
+      "result": {
+        "Id": "s-Id",
+        "FirstName": "s-FirstName",
+        "LastName": "s-LastName",
+        "FullName": "s-FirstName s-LastName",
+        "UserName": "s-UserName",
+        "Email": "s-Email",
+        "PictureId": "s-PictureId",
+        "EmploymentDate": "2026-01-01T20:00:00Z",
+        "TotalKudos": 28.0,
+        "RemainingKudos": 74.0,
+        "SpentKudos": 90.0
+      }
+    },
+    "empty": {
+      "result": {
+        "Id": null,
+        "FirstName": null,
+        "LastName": null,
+        "FullName": " ",
+        "UserName": null,
+        "Email": null,
+        "PictureId": null,
+        "EmploymentDate": null,
+        "TotalKudos": 0.0,
+        "RemainingKudos": 0.0,
+        "SpentKudos": 0.0
+      },
+      "noise": [
+        "Id"
+      ]
+    },
+    "empty onto an existing one": {
+      "result": {
+        "Id": null,
+        "FirstName": null,
+        "LastName": null,
+        "FullName": " ",
+        "UserName": null,
+        "Email": null,
+        "PictureId": null,
+        "EmploymentDate": null,
+        "TotalKudos": 0.0,
+        "RemainingKudos": 0.0,
+        "SpentKudos": 0.0
+      },
+      "noise": [
+        "Id"
+      ]
+    }
+  }
+}

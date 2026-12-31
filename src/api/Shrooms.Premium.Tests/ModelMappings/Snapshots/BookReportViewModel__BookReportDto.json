@@ -1,0 +1,34 @@
+{
+  "source": "Shrooms.Premium.Presentation.WebViewModels.Book.BookReportViewModel, Shrooms.Premium",
+  "destination": "Shrooms.Premium.DataTransferObjects.Models.Books.BookReportDto, Shrooms.Premium",
+  "cases": {
+    "generated": {
+      "result": {
+        "BookOfficeId": 90,
+        "Report": "s-Report",
+        "Comment": "s-Comment"
+      }
+    },
+    "generated onto an existing one": {
+      "result": {
+        "BookOfficeId": 90,
+        "Report": "s-Report",
+        "Comment": "s-Comment"
+      }
+    },
+    "empty": {
+      "result": {
+        "BookOfficeId": 0,
+        "Report": null,
+        "Comment": null
+      }
+    },
+    "empty onto an existing one": {
+      "result": {
+        "BookOfficeId": 0,
+        "Report": null,
+        "Comment": null
+      }
+    }
+  }
+}

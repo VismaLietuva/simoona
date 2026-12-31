@@ -1,0 +1,86 @@
+{
+  "source": "Shrooms.DataLayer.EntityModels.Models.ApplicationUser, Shrooms.DataLayer.EntityModels",
+  "destination": "Shrooms.Presentation.WebViewModels.Models.User.ApplicationUserOfficeInfoViewModel, Shrooms.Presentation.WebViewModels",
+  "cases": {
+    "generated": {
+      "result": {
+        "RoomId": 20,
+        "Room": {
+          "Name": "s-Name",
+          "Number": "s-Number",
+          "Coordinates": "s-Coordinates",
+          "FloorId": 11,
+          "Floor": {
+            "Name": "s-Name",
+            "Map": null,
+            "OfficeId": 17,
+            "Office": null,
+            "PictureId": "s-PictureId",
+            "Id": 1
+          },
+          "RoomTypeId": 8,
+          "RoomType": {
+            "Name": "s-Name",
+            "IsWorkingRoom": true,
+            "Id": 1
+          },
+          "Id": 1
+        },
+        "Id": "s-Id"
+      }
+    },
+    "generated onto an existing one": {
+      "result": {
+        "RoomId": 20,
+        "Room": {
+          "Name": "s-Name",
+          "Number": "s-Number",
+          "Coordinates": "s-Coordinates",
+          "FloorId": 11,
+          "Floor": {
+            "Name": "s-Name",
+            "Map": "s-existing-Map",
+            "OfficeId": 17,
+            "Office": null,
+            "PictureId": "s-PictureId",
+            "Id": 1
+          },
+          "RoomTypeId": 8,
+          "RoomType": {
+            "Name": "s-Name",
+            "IsWorkingRoom": true,
+            "Id": 1
+          },
+          "Id": 1
+        },
+        "Id": "s-Id"
+      },
+      "navigations": {
+        "Room": "kept"
+      }
+    },
+    "empty": {
+      "result": {
+        "RoomId": null,
+        "Room": null,
+        "Id": null
+      },
+      "noise": [
+        "Id"
+      ]
+    },
+    "empty onto an existing one": {
+      "result": {
+        "RoomId": null,
+        "Room": null,
+        "Id": null
+      },
+      "noise": [
+        "Id"
+      ],
+      "navigations": {
+        "Room": "cleared"
+      }
+    }
+  }
+}

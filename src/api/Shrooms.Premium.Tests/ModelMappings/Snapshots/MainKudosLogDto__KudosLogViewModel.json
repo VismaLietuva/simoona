@@ -1,0 +1,102 @@
+{
+  "source": "Shrooms.Contracts.DataTransferObjects.Models.Kudos.MainKudosLogDto, Shrooms.Contracts.DataTransferObjects",
+  "destination": "Shrooms.Presentation.WebViewModels.Models.Users.Kudos.KudosLogViewModel, Shrooms.Presentation.WebViewModels",
+  "cases": {
+    "generated": {
+      "result": {
+        "Id": 1,
+        "Status": "s-Status",
+        "Receiver": {
+          "Id": "s-Id",
+          "FullName": "s-FullName",
+          "PictureId": "s-PictureId"
+        },
+        "Type": {
+          "Id": 1,
+          "Name": "s-Name",
+          "Value": 17.0,
+          "Type": 2
+        },
+        "Sender": {
+          "Id": "s-Id",
+          "FullName": "s-FullName",
+          "PictureId": "s-PictureId"
+        },
+        "Multiplier": 63,
+        "Points": 81.0,
+        "Comment": "s-Comment",
+        "Created": "2026-02-08T10:00:00Z",
+        "RejectionMessage": "s-RejectionMessage",
+        "PictureId": "s-PictureId"
+      }
+    },
+    "generated onto an existing one": {
+      "result": {
+        "Id": 1,
+        "Status": "s-Status",
+        "Receiver": {
+          "Id": "s-Id",
+          "FullName": "s-FullName",
+          "PictureId": "s-PictureId"
+        },
+        "Type": {
+          "Id": 1,
+          "Name": "s-Name",
+          "Value": 17.0,
+          "Type": 2
+        },
+        "Sender": {
+          "Id": "s-Id",
+          "FullName": "s-FullName",
+          "PictureId": "s-PictureId"
+        },
+        "Multiplier": 63,
+        "Points": 81.0,
+        "Comment": "s-Comment",
+        "Created": "2026-02-08T10:00:00Z",
+        "RejectionMessage": "s-RejectionMessage",
+        "PictureId": "s-PictureId"
+      },
+      "navigations": {
+        "Receiver": "kept",
+        "Sender": "kept",
+        "Type": "kept"
+      }
+    },
+    "empty": {
+      "result": {
+        "Id": 0,
+        "Status": null,
+        "Receiver": null,
+        "Type": null,
+        "Sender": null,
+        "Multiplier": 0,
+        "Points": 0.0,
+        "Comment": null,
+        "Created": "0001-01-01T00:00:00Z",
+        "RejectionMessage": null,
+        "PictureId": null
+      }
+    },
+    "empty onto an existing one": {
+      "result": {
+        "Id": 0,
+        "Status": null,
+        "Receiver": null,
+        "Type": null,
+        "Sender": null,
+        "Multiplier": 0,
+        "Points": 0.0,
+        "Comment": null,
+        "Created": "0001-01-01T00:00:00Z",
+        "RejectionMessage": null,
+        "PictureId": null
+      },
+      "navigations": {
+        "Receiver": "cleared",
+        "Sender": "cleared",
+        "Type": "cleared"
+      }
+    }
+  }
+}

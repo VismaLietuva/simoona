@@ -4,7 +4,7 @@ using Shrooms.Premium.DataTransferObjects.Models.Kudos;
 
 namespace Shrooms.Premium.Presentation.ModelMappings.Profiles
 {
-    /// <summary>Mapster translation of the <see cref="LoyaltyKudosProfile"/> AutoMapper profile.</summary>
+    /// <summary>The loyalty kudos maps.</summary>
     public class LoyaltyKudosRegister : IRegister
     {
         public void Register(TypeAdapterConfig config)

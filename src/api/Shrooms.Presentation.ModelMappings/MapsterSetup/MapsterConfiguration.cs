@@ -3,9 +3,8 @@ using Mapster;
 namespace Shrooms.Presentation.ModelMappings.MapsterSetup
 {
     /// <summary>
-    /// The one Mapster configuration: <see cref="MapsterSettings"/> defaults plus every <see cref="IRegister"/> translation
-    /// in <see cref="MappingAssemblies"/>, where AutoMapper finds its profiles. The parity tests build it exactly as the
-    /// application will once it switches over.
+    /// The one Mapster configuration: <see cref="MapsterSettings"/> defaults plus every <see cref="IRegister"/> in
+    /// <see cref="MappingAssemblies"/>. The application and the mapping tests both build it here.
     /// </summary>
     public static class MapsterConfiguration
     {

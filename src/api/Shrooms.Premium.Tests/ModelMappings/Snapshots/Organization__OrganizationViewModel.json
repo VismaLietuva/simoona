@@ -1,0 +1,34 @@
+{
+  "source": "Shrooms.DataLayer.EntityModels.Models.Organization, Shrooms.DataLayer.EntityModels",
+  "destination": "Shrooms.Presentation.WebViewModels.Models.OrganizationViewModel, Shrooms.Presentation.WebViewModels",
+  "cases": {
+    "generated": {
+      "result": {
+        "Name": "s-Name",
+        "ShortName": "s-ShortName",
+        "Id": 1
+      }
+    },
+    "generated onto an existing one": {
+      "result": {
+        "Name": "s-Name",
+        "ShortName": "s-ShortName",
+        "Id": 1
+      }
+    },
+    "empty": {
+      "result": {
+        "Name": null,
+        "ShortName": null,
+        "Id": 0
+      }
+    },
+    "empty onto an existing one": {
+      "result": {
+        "Name": null,
+        "ShortName": null,
+        "Id": 0
+      }
+    }
+  }
+}

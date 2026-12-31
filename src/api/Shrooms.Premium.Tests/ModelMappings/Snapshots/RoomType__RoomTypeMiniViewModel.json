@@ -1,0 +1,34 @@
+{
+  "source": "Shrooms.DataLayer.EntityModels.Models.RoomType, Shrooms.DataLayer.EntityModels",
+  "destination": "Shrooms.Presentation.WebViewModels.Models.RoomTypeMiniViewModel, Shrooms.Presentation.WebViewModels",
+  "cases": {
+    "generated": {
+      "result": {
+        "Name": "s-Name",
+        "IsWorkingRoom": true,
+        "Id": 1
+      }
+    },
+    "generated onto an existing one": {
+      "result": {
+        "Name": "s-Name",
+        "IsWorkingRoom": true,
+        "Id": 1
+      }
+    },
+    "empty": {
+      "result": {
+        "Name": null,
+        "IsWorkingRoom": false,
+        "Id": 0
+      }
+    },
+    "empty onto an existing one": {
+      "result": {
+        "Name": null,
+        "IsWorkingRoom": false,
+        "Id": 0
+      }
+    }
+  }
+}

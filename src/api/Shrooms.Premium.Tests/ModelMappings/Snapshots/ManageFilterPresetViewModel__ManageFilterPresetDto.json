@@ -1,0 +1,86 @@
+{
+  "source": "Shrooms.Presentation.WebViewModels.Models.FilterPresets.ManageFilterPresetViewModel, Shrooms.Presentation.WebViewModels",
+  "destination": "Shrooms.Contracts.DataTransferObjects.FilterPresets.ManageFilterPresetDto, Shrooms.Contracts",
+  "cases": {
+    "generated": {
+      "result": {
+        "PresetsToUpdate": [
+          {
+            "Id": 1,
+            "Name": "s-Name",
+            "IsDefault": true,
+            "Filters": []
+          }
+        ],
+        "PresetsToCreate": [
+          {
+            "Id": 0,
+            "Name": "s-Name",
+            "IsDefault": true,
+            "Filters": []
+          }
+        ],
+        "PresetsToDelete": [
+          52
+        ],
+        "PageType": 1,
+        "UserOrg": null
+      }
+    },
+    "generated onto an existing one": {
+      "result": {
+        "PresetsToUpdate": [
+          {
+            "Id": 1,
+            "Name": "s-Name",
+            "IsDefault": true,
+            "Filters": []
+          }
+        ],
+        "PresetsToCreate": [
+          {
+            "Id": 0,
+            "Name": "s-Name",
+            "IsDefault": true,
+            "Filters": []
+          }
+        ],
+        "PresetsToDelete": [
+          52
+        ],
+        "PageType": 1,
+        "UserOrg": {
+          "OrganizationId": 75,
+          "UserId": "s-existing-UserId"
+        }
+      },
+      "navigations": {
+        "UserOrg": "kept"
+      }
+    },
+    "empty": {
+      "result": {
+        "PresetsToUpdate": [],
+        "PresetsToCreate": [],
+        "PresetsToDelete": [],
+        "PageType": 0,
+        "UserOrg": null
+      }
+    },
+    "empty onto an existing one": {
+      "result": {
+        "PresetsToUpdate": [],
+        "PresetsToCreate": [],
+        "PresetsToDelete": [],
+        "PageType": 0,
+        "UserOrg": {
+          "OrganizationId": 75,
+          "UserId": "s-existing-UserId"
+        }
+      },
+      "navigations": {
+        "UserOrg": "kept"
+      }
+    }
+  }
+}

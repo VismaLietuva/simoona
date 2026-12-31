@@ -10,7 +10,7 @@ namespace Shrooms.Presentation.ModelMappings.MapsterSetup
     /// <summary>
     /// The application's IMapper: Mapster's, plus AutoMapper's handling of a null source at the root of a call, which the
     /// call sites were written against. Members inside a map are MapsterSettings' business; this is only about what is
-    /// passed to Map itself. Pinned against AutoMapper by ShroomsMapperTests.
+    /// passed to Map itself. Pinned by ShroomsMapperTests.
     /// <list type="bullet">
     /// <item>A null source mapped to a collection type gives an empty collection, not null, so an endpoint still answers []:
     /// an empty List for an interface such as IEnumerable, an empty array for an array, a new instance of a concrete type.</item>

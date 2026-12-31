@@ -1,0 +1,64 @@
+{
+  "source": "Shrooms.Presentation.WebViewModels.Models.Wall.UpdateWallViewModel, Shrooms.Presentation.WebViewModels",
+  "destination": "Shrooms.Contracts.DataTransferObjects.Wall.UpdateWallDto, Shrooms.Contracts",
+  "cases": {
+    "generated": {
+      "result": {
+        "Id": 1,
+        "Name": "s-Name",
+        "Description": "s-Description",
+        "Logo": "s-Logo",
+        "IsHiddenFromAllWalls": true,
+        "ModeratorsIds": [
+          "s-Id"
+        ],
+        "OrganizationId": 0,
+        "UserId": null
+      }
+    },
+    "generated onto an existing one": {
+      "result": {
+        "Id": 1,
+        "Name": "s-Name",
+        "Description": "s-Description",
+        "Logo": "s-Logo",
+        "IsHiddenFromAllWalls": true,
+        "ModeratorsIds": [
+          "s-Id"
+        ],
+        "OrganizationId": 75,
+        "UserId": "s-existing-UserId"
+      },
+      "navigations": {
+        "ModeratorsIds": "replaced"
+      }
+    },
+    "empty": {
+      "result": {
+        "Id": 0,
+        "Name": null,
+        "Description": null,
+        "Logo": null,
+        "IsHiddenFromAllWalls": false,
+        "ModeratorsIds": [],
+        "OrganizationId": 0,
+        "UserId": null
+      }
+    },
+    "empty onto an existing one": {
+      "result": {
+        "Id": 0,
+        "Name": null,
+        "Description": null,
+        "Logo": null,
+        "IsHiddenFromAllWalls": false,
+        "ModeratorsIds": [],
+        "OrganizationId": 75,
+        "UserId": "s-existing-UserId"
+      },
+      "navigations": {
+        "ModeratorsIds": "replaced"
+      }
+    }
+  }
+}

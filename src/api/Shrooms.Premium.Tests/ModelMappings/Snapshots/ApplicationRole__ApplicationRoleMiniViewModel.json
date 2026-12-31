@@ -1,0 +1,36 @@
+{
+  "source": "Shrooms.DataLayer.EntityModels.Models.ApplicationRole, Shrooms.DataLayer.EntityModels",
+  "destination": "Shrooms.Presentation.WebViewModels.Models.ApplicationRoleMiniViewModel, Shrooms.Presentation.WebViewModels",
+  "cases": {
+    "generated": {
+      "result": {
+        "Id": "s-Id",
+        "Name": "s-Name"
+      }
+    },
+    "generated onto an existing one": {
+      "result": {
+        "Id": "s-Id",
+        "Name": "s-Name"
+      }
+    },
+    "empty": {
+      "result": {
+        "Id": null,
+        "Name": null
+      },
+      "noise": [
+        "Id"
+      ]
+    },
+    "empty onto an existing one": {
+      "result": {
+        "Id": null,
+        "Name": null
+      },
+      "noise": [
+        "Id"
+      ]
+    }
+  }
+}

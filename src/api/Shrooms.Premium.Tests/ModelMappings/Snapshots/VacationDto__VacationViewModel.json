@@ -1,0 +1,30 @@
+{
+  "source": "Shrooms.Premium.DataTransferObjects.Models.Vacations.VacationDto, Shrooms.Premium",
+  "destination": "Shrooms.Premium.Presentation.WebViewModels.Vacations.VacationViewModel, Shrooms.Premium",
+  "cases": {
+    "generated": {
+      "result": {
+        "DateStart": "2026-01-19T10:00:00Z",
+        "DateEnd": "2026-01-12T07:00:00Z"
+      }
+    },
+    "generated onto an existing one": {
+      "result": {
+        "DateStart": "2026-01-19T10:00:00Z",
+        "DateEnd": "2026-01-12T07:00:00Z"
+      }
+    },
+    "empty": {
+      "result": {
+        "DateStart": "0001-01-01T00:00:00Z",
+        "DateEnd": "0001-01-01T00:00:00Z"
+      }
+    },
+    "empty onto an existing one": {
+      "result": {
+        "DateStart": "0001-01-01T00:00:00Z",
+        "DateEnd": "0001-01-01T00:00:00Z"
+      }
+    }
+  }
+}

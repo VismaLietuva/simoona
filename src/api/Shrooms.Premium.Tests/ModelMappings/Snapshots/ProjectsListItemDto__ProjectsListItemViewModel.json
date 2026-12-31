@@ -1,0 +1,58 @@
+{
+  "source": "Shrooms.Contracts.DataTransferObjects.Models.Projects.ProjectsListItemDto, Shrooms.Contracts.DataTransferObjects",
+  "destination": "Shrooms.Presentation.WebViewModels.Models.Projects.ProjectsListItemViewModel, Shrooms.Presentation.WebViewModels",
+  "cases": {
+    "generated": {
+      "result": {
+        "Id": 1,
+        "Name": "s-Name",
+        "IsCurrentUserAMember": true,
+        "Attributes": [
+          "s-Attributes-item"
+        ],
+        "Members": [
+          "s-Members-item"
+        ]
+      }
+    },
+    "generated onto an existing one": {
+      "result": {
+        "Id": 1,
+        "Name": "s-Name",
+        "IsCurrentUserAMember": true,
+        "Attributes": [
+          "s-Attributes-item"
+        ],
+        "Members": [
+          "s-Members-item"
+        ]
+      },
+      "navigations": {
+        "Attributes": "replaced",
+        "Members": "replaced"
+      }
+    },
+    "empty": {
+      "result": {
+        "Id": 0,
+        "Name": null,
+        "IsCurrentUserAMember": false,
+        "Attributes": [],
+        "Members": []
+      }
+    },
+    "empty onto an existing one": {
+      "result": {
+        "Id": 0,
+        "Name": null,
+        "IsCurrentUserAMember": false,
+        "Attributes": [],
+        "Members": []
+      },
+      "navigations": {
+        "Attributes": "replaced",
+        "Members": "replaced"
+      }
+    }
+  }
+}

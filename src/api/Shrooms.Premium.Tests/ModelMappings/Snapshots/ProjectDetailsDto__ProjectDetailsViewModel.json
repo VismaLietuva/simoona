@@ -1,0 +1,100 @@
+{
+  "source": "Shrooms.Contracts.DataTransferObjects.Models.Projects.ProjectDetailsDto, Shrooms.Contracts.DataTransferObjects",
+  "destination": "Shrooms.Presentation.WebViewModels.Models.Projects.ProjectDetailsViewModel, Shrooms.Presentation.WebViewModels",
+  "cases": {
+    "generated": {
+      "result": {
+        "Name": "s-Name",
+        "Desc": "s-Desc",
+        "LogoId": "s-LogoId",
+        "Owner": {
+          "Id": "s-Id",
+          "FirstName": "s-FirstName",
+          "LastName": "s-LastName",
+          "FullName": "s-FirstName s-LastName",
+          "Email": null,
+          "PictureId": "s-PictureId",
+          "JobPosition": "s-JobPosition"
+        },
+        "Members": [
+          {
+            "Id": "s-Id",
+            "FirstName": "s-FirstName",
+            "LastName": "s-LastName",
+            "FullName": "s-FirstName s-LastName",
+            "Email": null,
+            "PictureId": "s-PictureId",
+            "JobPosition": "s-JobPosition"
+          }
+        ],
+        "Attributes": [
+          "s-Attributes-item"
+        ],
+        "WallId": 47
+      }
+    },
+    "generated onto an existing one": {
+      "result": {
+        "Name": "s-Name",
+        "Desc": "s-Desc",
+        "LogoId": "s-LogoId",
+        "Owner": {
+          "Id": "s-Id",
+          "FirstName": "s-FirstName",
+          "LastName": "s-LastName",
+          "FullName": "s-FirstName s-LastName",
+          "Email": "s-existing-Email",
+          "PictureId": "s-PictureId",
+          "JobPosition": "s-JobPosition"
+        },
+        "Members": [
+          {
+            "Id": "s-Id",
+            "FirstName": "s-FirstName",
+            "LastName": "s-LastName",
+            "FullName": "s-FirstName s-LastName",
+            "Email": null,
+            "PictureId": "s-PictureId",
+            "JobPosition": "s-JobPosition"
+          }
+        ],
+        "Attributes": [
+          "s-Attributes-item"
+        ],
+        "WallId": 47
+      },
+      "navigations": {
+        "Attributes": "replaced",
+        "Members": "replaced",
+        "Owner": "kept"
+      }
+    },
+    "empty": {
+      "result": {
+        "Name": null,
+        "Desc": null,
+        "LogoId": null,
+        "Owner": null,
+        "Members": [],
+        "Attributes": [],
+        "WallId": 0
+      }
+    },
+    "empty onto an existing one": {
+      "result": {
+        "Name": null,
+        "Desc": null,
+        "LogoId": null,
+        "Owner": null,
+        "Members": [],
+        "Attributes": [],
+        "WallId": 0
+      },
+      "navigations": {
+        "Attributes": "replaced",
+        "Members": "replaced",
+        "Owner": "cleared"
+      }
+    }
+  }
+}

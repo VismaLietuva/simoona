@@ -1,0 +1,98 @@
+{
+  "source": "Shrooms.Presentation.WebViewModels.Models.User.UserNotificationsSettingsViewModel, Shrooms.Presentation.WebViewModels",
+  "destination": "Shrooms.Contracts.DataTransferObjects.Models.Users.UserNotificationsSettingsDto, Shrooms.Contracts.DataTransferObjects",
+  "cases": {
+    "generated": {
+      "result": {
+        "EventsAppNotifications": true,
+        "EventsEmailNotifications": true,
+        "EventWeeklyReminderAppNotifications": true,
+        "EventWeeklyReminderEmailNotifications": true,
+        "ProjectsAppNotifications": true,
+        "ProjectsEmailNotifications": true,
+        "MyPostsAppNotifications": true,
+        "MyPostsEmailNotifications": true,
+        "FollowingPostsAppNotifications": true,
+        "FollowingPostsEmailNotifications": true,
+        "MentionEmailNotifications": true,
+        "CreatedLotteryEmailNotifications": true,
+        "VacationsAppNotifications": true,
+        "OvertimeAppNotifications": true,
+        "Walls": [
+          {
+            "WallId": 47,
+            "WallName": "s-WallName",
+            "IsAppNotificationEnabled": true,
+            "IsEmailNotificationEnabled": true,
+            "IsMainWall": true
+          }
+        ]
+      }
+    },
+    "generated onto an existing one": {
+      "result": {
+        "EventsAppNotifications": true,
+        "EventsEmailNotifications": true,
+        "EventWeeklyReminderAppNotifications": true,
+        "EventWeeklyReminderEmailNotifications": true,
+        "ProjectsAppNotifications": true,
+        "ProjectsEmailNotifications": true,
+        "MyPostsAppNotifications": true,
+        "MyPostsEmailNotifications": true,
+        "FollowingPostsAppNotifications": true,
+        "FollowingPostsEmailNotifications": true,
+        "MentionEmailNotifications": true,
+        "CreatedLotteryEmailNotifications": true,
+        "VacationsAppNotifications": true,
+        "OvertimeAppNotifications": true,
+        "Walls": [
+          {
+            "WallId": 47,
+            "WallName": "s-WallName",
+            "IsAppNotificationEnabled": true,
+            "IsEmailNotificationEnabled": true,
+            "IsMainWall": true
+          }
+        ]
+      }
+    },
+    "empty": {
+      "result": {
+        "EventsAppNotifications": false,
+        "EventsEmailNotifications": false,
+        "EventWeeklyReminderAppNotifications": false,
+        "EventWeeklyReminderEmailNotifications": false,
+        "ProjectsAppNotifications": false,
+        "ProjectsEmailNotifications": false,
+        "MyPostsAppNotifications": false,
+        "MyPostsEmailNotifications": false,
+        "FollowingPostsAppNotifications": false,
+        "FollowingPostsEmailNotifications": false,
+        "MentionEmailNotifications": false,
+        "CreatedLotteryEmailNotifications": false,
+        "VacationsAppNotifications": false,
+        "OvertimeAppNotifications": false,
+        "Walls": []
+      }
+    },
+    "empty onto an existing one": {
+      "result": {
+        "EventsAppNotifications": false,
+        "EventsEmailNotifications": false,
+        "EventWeeklyReminderAppNotifications": false,
+        "EventWeeklyReminderEmailNotifications": false,
+        "ProjectsAppNotifications": false,
+        "ProjectsEmailNotifications": false,
+        "MyPostsAppNotifications": false,
+        "MyPostsEmailNotifications": false,
+        "FollowingPostsAppNotifications": false,
+        "FollowingPostsEmailNotifications": false,
+        "MentionEmailNotifications": false,
+        "CreatedLotteryEmailNotifications": false,
+        "VacationsAppNotifications": false,
+        "OvertimeAppNotifications": false,
+        "Walls": []
+      }
+    }
+  }
+}

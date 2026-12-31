@@ -1,0 +1,96 @@
+{
+  "source": "Shrooms.Contracts.DataTransferObjects.Models.Kudos.WallKudosLogDto, Shrooms.Contracts.DataTransferObjects",
+  "destination": "Shrooms.Presentation.WebViewModels.Models.Users.Kudos.WallKudosLogViewModel, Shrooms.Presentation.WebViewModels",
+  "cases": {
+    "generated": {
+      "result": {
+        "Id": 1,
+        "Sender": {
+          "Id": "s-Id",
+          "FullName": "s-FullName",
+          "PictureId": "s-PictureId"
+        },
+        "Receiver": {
+          "Id": "s-Id",
+          "FullName": "s-FullName",
+          "PictureId": "s-PictureId"
+        },
+        "Points": 81.0,
+        "Comment": "s-Comment",
+        "Created": "2026-02-08T10:00:00Z",
+        "PictureId": "s-PictureId",
+        "Likes": [
+          {
+            "UserId": "s-UserId",
+            "FullName": "s-FullName",
+            "PictureId": "s-PictureId",
+            "Type": 1,
+            "EmojiName": "s-EmojiName"
+          }
+        ]
+      }
+    },
+    "generated onto an existing one": {
+      "result": {
+        "Id": 1,
+        "Sender": {
+          "Id": "s-Id",
+          "FullName": "s-FullName",
+          "PictureId": "s-PictureId"
+        },
+        "Receiver": {
+          "Id": "s-Id",
+          "FullName": "s-FullName",
+          "PictureId": "s-PictureId"
+        },
+        "Points": 81.0,
+        "Comment": "s-Comment",
+        "Created": "2026-02-08T10:00:00Z",
+        "PictureId": "s-PictureId",
+        "Likes": [
+          {
+            "UserId": "s-UserId",
+            "FullName": "s-FullName",
+            "PictureId": "s-PictureId",
+            "Type": 1,
+            "EmojiName": "s-EmojiName"
+          }
+        ]
+      },
+      "navigations": {
+        "Likes": "replaced",
+        "Receiver": "kept",
+        "Sender": "kept"
+      }
+    },
+    "empty": {
+      "result": {
+        "Id": 0,
+        "Sender": null,
+        "Receiver": null,
+        "Points": 0.0,
+        "Comment": null,
+        "Created": "0001-01-01T00:00:00Z",
+        "PictureId": null,
+        "Likes": []
+      }
+    },
+    "empty onto an existing one": {
+      "result": {
+        "Id": 0,
+        "Sender": null,
+        "Receiver": null,
+        "Points": 0.0,
+        "Comment": null,
+        "Created": "0001-01-01T00:00:00Z",
+        "PictureId": null,
+        "Likes": []
+      },
+      "navigations": {
+        "Likes": "replaced",
+        "Receiver": "cleared",
+        "Sender": "cleared"
+      }
+    }
+  }
+}

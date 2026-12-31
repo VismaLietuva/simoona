@@ -4,7 +4,7 @@ using Shrooms.Contracts.ViewModels.Wall.Likes;
 
 namespace Shrooms.Presentation.ModelMappings.Profiles
 {
-    /// <summary>Mapster translation of the <see cref="Likes"/> AutoMapper profile.</summary>
+    /// <summary>The like maps.</summary>
     public class LikesRegister : IRegister
     {
         public void Register(TypeAdapterConfig config)

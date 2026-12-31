@@ -1,0 +1,86 @@
+{
+  "source": "Shrooms.Contracts.DataTransferObjects.Models.VideoLibrary.VideoLibraryItemDto, Shrooms.Contracts.DataTransferObjects",
+  "destination": "Shrooms.Presentation.WebViewModels.Models.VideoLibrary.VideoLibraryItemViewModel, Shrooms.Presentation.WebViewModels",
+  "cases": {
+    "generated": {
+      "result": {
+        "Id": 1,
+        "Title": "s-Title",
+        "Url": "s-Url",
+        "Description": "s-Description",
+        "PictureId": "s-PictureId",
+        "RecordedOn": "0001-01-01",
+        "VideoTypeId": 20,
+        "Materials": [
+          {
+            "Title": "s-Title",
+            "Url": "s-Url"
+          }
+        ],
+        "VideoTypeTitle": "s-VideoTypeTitle",
+        "Created": "2026-02-08T10:00:00Z",
+        "IsNew": true,
+        "CanEdit": true
+      }
+    },
+    "generated onto an existing one": {
+      "result": {
+        "Id": 1,
+        "Title": "s-Title",
+        "Url": "s-Url",
+        "Description": "s-Description",
+        "PictureId": "s-PictureId",
+        "RecordedOn": "0001-01-01",
+        "VideoTypeId": 20,
+        "Materials": [
+          {
+            "Title": "s-Title",
+            "Url": "s-Url"
+          }
+        ],
+        "VideoTypeTitle": "s-VideoTypeTitle",
+        "Created": "2026-02-08T10:00:00Z",
+        "IsNew": true,
+        "CanEdit": true
+      },
+      "navigations": {
+        "Materials": "replaced"
+      }
+    },
+    "empty": {
+      "result": {
+        "Id": 0,
+        "Title": null,
+        "Url": null,
+        "Description": null,
+        "PictureId": null,
+        "RecordedOn": null,
+        "VideoTypeId": null,
+        "Materials": [],
+        "VideoTypeTitle": null,
+        "Created": "0001-01-01T00:00:00Z",
+        "IsNew": false,
+        "CanEdit": false
+      }
+    },
+    "empty onto an existing one": {
+      "result": {
+        "Id": 0,
+        "Title": null,
+        "Url": null,
+        "Description": null,
+        "PictureId": null,
+        "RecordedOn": null,
+        "VideoTypeId": null,
+        "Materials": [],
+        "VideoTypeTitle": null,
+        "Created": "0001-01-01T00:00:00Z",
+        "IsNew": false,
+        "CanEdit": false
+      },
+      "navigations": {
+        "Materials": "replaced"
+      }
+    }
+  }
+}

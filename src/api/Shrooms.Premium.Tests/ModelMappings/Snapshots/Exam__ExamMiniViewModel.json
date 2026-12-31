@@ -1,0 +1,34 @@
+{
+  "source": "Shrooms.DataLayer.EntityModels.Models.Exam, Shrooms.DataLayer.EntityModels",
+  "destination": "Shrooms.Presentation.WebViewModels.Models.Exam.ExamMiniViewModel, Shrooms.Presentation.WebViewModels",
+  "cases": {
+    "generated": {
+      "result": {
+        "Title": "s-Title",
+        "Number": "s-Number",
+        "Id": 1
+      }
+    },
+    "generated onto an existing one": {
+      "result": {
+        "Title": "s-Title",
+        "Number": "s-Number",
+        "Id": 1
+      }
+    },
+    "empty": {
+      "result": {
+        "Title": null,
+        "Number": null,
+        "Id": 0
+      }
+    },
+    "empty onto an existing one": {
+      "result": {
+        "Title": null,
+        "Number": null,
+        "Id": 0
+      }
+    }
+  }
+}

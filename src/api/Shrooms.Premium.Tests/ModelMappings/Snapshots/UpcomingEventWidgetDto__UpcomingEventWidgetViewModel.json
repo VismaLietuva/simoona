@@ -1,0 +1,46 @@
+{
+  "source": "Shrooms.Contracts.DataTransferObjects.Models.Events.UpcomingEventWidgetDto, Shrooms.Contracts.DataTransferObjects",
+  "destination": "Shrooms.Presentation.WebViewModels.Models.Events.UpcomingEventWidgetViewModel, Shrooms.Presentation.WebViewModels",
+  "cases": {
+    "generated": {
+      "result": {
+        "Id": "000002bd-0000-0000-0000-000000000000",
+        "Name": "s-Name",
+        "StartDate": "2026-02-02T16:00:00Z",
+        "RegistrationDeadlineDate": "2026-01-05T09:00:00Z",
+        "TypeName": "s-TypeName",
+        "PictureId": "s-PictureId"
+      }
+    },
+    "generated onto an existing one": {
+      "result": {
+        "Id": "000002bd-0000-0000-0000-000000000000",
+        "Name": "s-Name",
+        "StartDate": "2026-02-02T16:00:00Z",
+        "RegistrationDeadlineDate": "2026-01-05T09:00:00Z",
+        "TypeName": "s-TypeName",
+        "PictureId": "s-PictureId"
+      }
+    },
+    "empty": {
+      "result": {
+        "Id": "00000000-0000-0000-0000-000000000000",
+        "Name": null,
+        "StartDate": "0001-01-01T00:00:00Z",
+        "RegistrationDeadlineDate": "0001-01-01T00:00:00Z",
+        "TypeName": null,
+        "PictureId": null
+      }
+    },
+    "empty onto an existing one": {
+      "result": {
+        "Id": "00000000-0000-0000-0000-000000000000",
+        "Name": null,
+        "StartDate": "0001-01-01T00:00:00Z",
+        "RegistrationDeadlineDate": "0001-01-01T00:00:00Z",
+        "TypeName": null,
+        "PictureId": null
+      }
+    }
+  }
+}

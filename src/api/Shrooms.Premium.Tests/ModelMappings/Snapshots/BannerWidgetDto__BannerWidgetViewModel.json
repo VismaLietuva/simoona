@@ -1,0 +1,30 @@
+{
+  "source": "Shrooms.Contracts.DataTransferObjects.Models.Banners.BannerWidgetDto, Shrooms.Contracts.DataTransferObjects",
+  "destination": "Shrooms.Presentation.WebViewModels.Models.Banners.BannerWidgetViewModel, Shrooms.Presentation.WebViewModels",
+  "cases": {
+    "generated": {
+      "result": {
+        "Url": "s-Url",
+        "PictureId": "s-PictureId"
+      }
+    },
+    "generated onto an existing one": {
+      "result": {
+        "Url": "s-Url",
+        "PictureId": "s-PictureId"
+      }
+    },
+    "empty": {
+      "result": {
+        "Url": null,
+        "PictureId": null
+      }
+    },
+    "empty onto an existing one": {
+      "result": {
+        "Url": null,
+        "PictureId": null
+      }
+    }
+  }
+}

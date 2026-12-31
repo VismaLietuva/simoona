@@ -1,0 +1,30 @@
+{
+  "source": "Shrooms.Premium.DataTransferObjects.Models.Books.BookMobileLogDto, Shrooms.Premium",
+  "destination": "Shrooms.Premium.Presentation.WebViewModels.Book.BookMobileLogViewModel, Shrooms.Premium",
+  "cases": {
+    "generated": {
+      "result": {
+        "LogId": 11,
+        "UserFullName": "s-UserFullName"
+      }
+    },
+    "generated onto an existing one": {
+      "result": {
+        "LogId": 11,
+        "UserFullName": "s-UserFullName"
+      }
+    },
+    "empty": {
+      "result": {
+        "LogId": 0,
+        "UserFullName": null
+      }
+    },
+    "empty onto an existing one": {
+      "result": {
+        "LogId": 0,
+        "UserFullName": null
+      }
+    }
+  }
+}

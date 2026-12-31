@@ -1,0 +1,70 @@
+{
+  "source": "Shrooms.Premium.DataTransferObjects.Models.Events.EventQuestionStructureDto, Shrooms.Premium",
+  "destination": "Shrooms.Premium.Presentation.WebViewModels.Events.EventSignUpQuestionViewModel, Shrooms.Premium",
+  "cases": {
+    "generated": {
+      "result": {
+        "Id": 1,
+        "Title": "s-Title",
+        "Order": 46,
+        "SelectType": "Multi",
+        "IsRequired": true,
+        "ShowIfOptionId": 88,
+        "Options": [
+          {
+            "Id": 1,
+            "Name": "s-Name",
+            "Order": 46,
+            "Rule": 1
+          }
+        ]
+      }
+    },
+    "generated onto an existing one": {
+      "result": {
+        "Id": 1,
+        "Title": "s-Title",
+        "Order": 46,
+        "SelectType": "Multi",
+        "IsRequired": true,
+        "ShowIfOptionId": 88,
+        "Options": [
+          {
+            "Id": 1,
+            "Name": "s-Name",
+            "Order": 46,
+            "Rule": 1
+          }
+        ]
+      },
+      "navigations": {
+        "Options": "replaced"
+      }
+    },
+    "empty": {
+      "result": {
+        "Id": 0,
+        "Title": null,
+        "Order": 0,
+        "SelectType": "Single",
+        "IsRequired": false,
+        "ShowIfOptionId": null,
+        "Options": []
+      }
+    },
+    "empty onto an existing one": {
+      "result": {
+        "Id": 0,
+        "Title": null,
+        "Order": 0,
+        "SelectType": "Single",
+        "IsRequired": false,
+        "ShowIfOptionId": null,
+        "Options": []
+      },
+      "navigations": {
+        "Options": "replaced"
+      }
+    }
+  }
+}

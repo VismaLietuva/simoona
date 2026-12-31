@@ -1,0 +1,30 @@
+{
+  "source": "Shrooms.DataLayer.EntityModels.Models.Project, Shrooms.DataLayer.EntityModels",
+  "destination": "Shrooms.Presentation.WebViewModels.Models.Projects.ProjectsBasicInfoViewModel, Shrooms.Presentation.WebViewModels",
+  "cases": {
+    "generated": {
+      "result": {
+        "Id": 1,
+        "Name": "s-Name"
+      }
+    },
+    "generated onto an existing one": {
+      "result": {
+        "Id": 1,
+        "Name": "s-Name"
+      }
+    },
+    "empty": {
+      "result": {
+        "Id": 0,
+        "Name": null
+      }
+    },
+    "empty onto an existing one": {
+      "result": {
+        "Id": 0,
+        "Name": null
+      }
+    }
+  }
+}

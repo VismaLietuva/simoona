@@ -8,7 +8,7 @@ using Shrooms.Presentation.WebViewModels.Models.User;
 
 namespace Shrooms.Presentation.ModelMappings.Profiles
 {
-    /// <summary>Mapster translation of the office, floor, room and seat maps of the <see cref="Other"/> AutoMapper profile.</summary>
+    /// <summary>The office, floor, room and seat maps.</summary>
     public class OfficesRegister : IRegister
     {
         public void Register(TypeAdapterConfig config)

@@ -1,0 +1,108 @@
+{
+  "source": "Shrooms.Premium.Presentation.WebViewModels.Groups.GroupPostViewModel, Shrooms.Premium",
+  "destination": "Shrooms.Premium.DataTransferObjects.Models.Groups.GroupPostDto, Shrooms.Premium",
+  "cases": {
+    "generated": {
+      "result": {
+        "Id": 1,
+        "Name": "s-Name",
+        "Description": "s-Description",
+        "PictureId": "s-PictureId",
+        "GroupTypeId": 40,
+        "StartDate": "2026-02-02T16:00:00Z",
+        "EndDate": "2026-01-18T09:00:00Z",
+        "ApprovalAnswers": "s-ApprovalAnswers",
+        "Members": [
+          {
+            "MembershipId": 55,
+            "Id": "s-Id",
+            "Description": "s-Description",
+            "StartDate": "2026-02-02T16:00:00Z",
+            "EndDate": "2026-01-18T09:00:00Z"
+          }
+        ],
+        "References": [
+          {
+            "Id": 1,
+            "Url": "s-Url",
+            "Name": "s-Name",
+            "IsPubliclyVisible": true
+          }
+        ],
+        "OrganizationId": 0,
+        "UserId": null
+      }
+    },
+    "generated onto an existing one": {
+      "result": {
+        "Id": 1,
+        "Name": "s-Name",
+        "Description": "s-Description",
+        "PictureId": "s-PictureId",
+        "GroupTypeId": 40,
+        "StartDate": "2026-02-02T16:00:00Z",
+        "EndDate": "2026-01-18T09:00:00Z",
+        "ApprovalAnswers": "s-ApprovalAnswers",
+        "Members": [
+          {
+            "MembershipId": 55,
+            "Id": "s-Id",
+            "Description": "s-Description",
+            "StartDate": "2026-02-02T16:00:00Z",
+            "EndDate": "2026-01-18T09:00:00Z"
+          }
+        ],
+        "References": [
+          {
+            "Id": 1,
+            "Url": "s-Url",
+            "Name": "s-Name",
+            "IsPubliclyVisible": true
+          }
+        ],
+        "OrganizationId": 75,
+        "UserId": "s-existing-UserId"
+      },
+      "navigations": {
+        "Members": "replaced",
+        "References": "replaced"
+      }
+    },
+    "empty": {
+      "result": {
+        "Id": 0,
+        "Name": null,
+        "Description": null,
+        "PictureId": null,
+        "GroupTypeId": 0,
+        "StartDate": null,
+        "EndDate": null,
+        "ApprovalAnswers": null,
+        "Members": [],
+        "References": [],
+        "OrganizationId": 0,
+        "UserId": null
+      }
+    },
+    "empty onto an existing one": {
+      "result": {
+        "Id": 0,
+        "Name": null,
+        "Description": null,
+        "PictureId": null,
+        "GroupTypeId": 0,
+        "StartDate": null,
+        "EndDate": null,
+        "ApprovalAnswers": null,
+        "Members": [],
+        "References": [],
+        "OrganizationId": 75,
+        "UserId": "s-existing-UserId"
+      },
+      "navigations": {
+        "Members": "replaced",
+        "References": "replaced"
+      }
+    }
+  }
+}

@@ -4,7 +4,7 @@ using Shrooms.Premium.Presentation.WebViewModels.Lotteries;
 
 namespace Shrooms.Premium.Presentation.ModelMappings.Profiles
 {
-    /// <summary>Mapster translation of the <see cref="LotteryProfile"/> AutoMapper profile.</summary>
+    /// <summary>The lottery maps.</summary>
     public class LotteryRegister : IRegister
     {
         public void Register(TypeAdapterConfig config)

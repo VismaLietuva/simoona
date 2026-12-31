@@ -1,0 +1,30 @@
+{
+  "source": "Shrooms.Contracts.DataTransferObjects.Employees.WorkingHourslWithOutLunchDto, Shrooms.Contracts",
+  "destination": "Shrooms.Presentation.WebViewModels.Models.Employees.WorkingHourslWithOutLunchViewModel, Shrooms.Presentation.WebViewModels",
+  "cases": {
+    "generated": {
+      "result": {
+        "StartTime": "15:11:00",
+        "EndTime": "04:50:00"
+      }
+    },
+    "generated onto an existing one": {
+      "result": {
+        "StartTime": "15:11:00",
+        "EndTime": "04:50:00"
+      }
+    },
+    "empty": {
+      "result": {
+        "StartTime": null,
+        "EndTime": null
+      }
+    },
+    "empty onto an existing one": {
+      "result": {
+        "StartTime": null,
+        "EndTime": null
+      }
+    }
+  }
+}

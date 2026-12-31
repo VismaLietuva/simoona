@@ -1,0 +1,34 @@
+{
+  "source": "Shrooms.Contracts.DataTransferObjects.Users.UserDto, Shrooms.Contracts",
+  "destination": "Shrooms.Contracts.ViewModels.User.UserViewModel, Shrooms.Contracts",
+  "cases": {
+    "generated": {
+      "result": {
+        "UserId": "s-UserId",
+        "FullName": "s-FullName",
+        "PictureId": "s-PictureId"
+      }
+    },
+    "generated onto an existing one": {
+      "result": {
+        "UserId": "s-UserId",
+        "FullName": "s-FullName",
+        "PictureId": "s-PictureId"
+      }
+    },
+    "empty": {
+      "result": {
+        "UserId": null,
+        "FullName": null,
+        "PictureId": null
+      }
+    },
+    "empty onto an existing one": {
+      "result": {
+        "UserId": null,
+        "FullName": null,
+        "PictureId": null
+      }
+    }
+  }
+}

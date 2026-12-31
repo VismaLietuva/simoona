@@ -1,0 +1,44 @@
+{
+  "source": "Shrooms.DataLayer.EntityModels.Models.ApplicationUser, Shrooms.DataLayer.EntityModels",
+  "destination": "Shrooms.Presentation.WebViewModels.Models.ManagerMiniViewModel, Shrooms.Presentation.WebViewModels",
+  "cases": {
+    "generated": {
+      "result": {
+        "Id": "s-Id",
+        "UserName": "s-UserName",
+        "FirstName": "s-FirstName",
+        "LastName": "s-LastName"
+      }
+    },
+    "generated onto an existing one": {
+      "result": {
+        "Id": "s-Id",
+        "UserName": "s-UserName",
+        "FirstName": "s-FirstName",
+        "LastName": "s-LastName"
+      }
+    },
+    "empty": {
+      "result": {
+        "Id": null,
+        "UserName": null,
+        "FirstName": null,
+        "LastName": null
+      },
+      "noise": [
+        "Id"
+      ]
+    },
+    "empty onto an existing one": {
+      "result": {
+        "Id": null,
+        "UserName": null,
+        "FirstName": null,
+        "LastName": null
+      },
+      "noise": [
+        "Id"
+      ]
+    }
+  }
+}

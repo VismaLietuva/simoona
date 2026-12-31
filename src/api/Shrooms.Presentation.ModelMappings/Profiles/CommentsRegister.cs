@@ -9,7 +9,7 @@ using Shrooms.Presentation.WebViewModels.Models.Wall.Posts.Comments;
 
 namespace Shrooms.Presentation.ModelMappings.Profiles
 {
-    /// <summary>Mapster translation of the <see cref="Comments"/> AutoMapper profile.</summary>
+    /// <summary>The comment maps.</summary>
     public class CommentsRegister : IRegister
     {
         public void Register(TypeAdapterConfig config)

@@ -4,7 +4,7 @@ using Shrooms.Premium.Presentation.WebViewModels.Groups;
 
 namespace Shrooms.Premium.Presentation.ModelMappings.Profiles
 {
-    /// <summary>Mapster translation of the <see cref="GroupProfile"/> AutoMapper profile.</summary>
+    /// <summary>The group maps.</summary>
     public class GroupRegister : IRegister
     {
         public void Register(TypeAdapterConfig config)

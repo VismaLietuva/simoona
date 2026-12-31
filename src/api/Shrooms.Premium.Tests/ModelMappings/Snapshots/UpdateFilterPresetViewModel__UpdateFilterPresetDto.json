@@ -1,0 +1,54 @@
+{
+  "source": "Shrooms.Presentation.WebViewModels.Models.FilterPresets.UpdateFilterPresetViewModel, Shrooms.Presentation.WebViewModels",
+  "destination": "Shrooms.Contracts.DataTransferObjects.FilterPresets.UpdateFilterPresetDto, Shrooms.Contracts",
+  "cases": {
+    "generated": {
+      "result": {
+        "Id": 1,
+        "Name": "s-Name",
+        "IsDefault": true,
+        "Filters": [
+          {
+            "FilterType": 1,
+            "Types": []
+          }
+        ]
+      }
+    },
+    "generated onto an existing one": {
+      "result": {
+        "Id": 1,
+        "Name": "s-Name",
+        "IsDefault": true,
+        "Filters": [
+          {
+            "FilterType": 1,
+            "Types": []
+          }
+        ]
+      },
+      "navigations": {
+        "Filters": "replaced"
+      }
+    },
+    "empty": {
+      "result": {
+        "Id": 0,
+        "Name": null,
+        "IsDefault": false,
+        "Filters": []
+      }
+    },
+    "empty onto an existing one": {
+      "result": {
+        "Id": 0,
+        "Name": null,
+        "IsDefault": false,
+        "Filters": []
+      },
+      "navigations": {
+        "Filters": "replaced"
+      }
+    }
+  }
+}

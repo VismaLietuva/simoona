@@ -1,0 +1,38 @@
+{
+  "source": "Shrooms.Presentation.WebViewModels.Models.AddressViewModel, Shrooms.Presentation.WebViewModels",
+  "destination": "Shrooms.DataLayer.EntityModels.Models.Address, Shrooms.DataLayer.EntityModels",
+  "cases": {
+    "generated": {
+      "result": {
+        "Country": "s-Country",
+        "City": "s-City",
+        "Street": "s-Street",
+        "Building": "s-Building"
+      }
+    },
+    "generated onto an existing one": {
+      "result": {
+        "Country": "s-Country",
+        "City": "s-City",
+        "Street": "s-Street",
+        "Building": "s-Building"
+      }
+    },
+    "empty": {
+      "result": {
+        "Country": null,
+        "City": null,
+        "Street": null,
+        "Building": null
+      }
+    },
+    "empty onto an existing one": {
+      "result": {
+        "Country": null,
+        "City": null,
+        "Street": null,
+        "Building": null
+      }
+    }
+  }
+}

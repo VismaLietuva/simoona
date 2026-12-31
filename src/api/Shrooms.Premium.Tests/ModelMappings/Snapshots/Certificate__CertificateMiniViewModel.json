@@ -1,0 +1,56 @@
+{
+  "source": "Shrooms.DataLayer.EntityModels.Models.Certificate, Shrooms.DataLayer.EntityModels",
+  "destination": "Shrooms.Presentation.WebViewModels.Models.Certificate.CertificateMiniViewModel, Shrooms.Presentation.WebViewModels",
+  "cases": {
+    "generated": {
+      "result": {
+        "Name": "s-Name",
+        "InProgress": true,
+        "Exams": [
+          {
+            "Title": "s-Title",
+            "Number": "s-Number",
+            "Id": 1
+          }
+        ],
+        "Id": 1
+      }
+    },
+    "generated onto an existing one": {
+      "result": {
+        "Name": "s-Name",
+        "InProgress": true,
+        "Exams": [
+          {
+            "Title": "s-Title",
+            "Number": "s-Number",
+            "Id": 1
+          }
+        ],
+        "Id": 1
+      },
+      "navigations": {
+        "Exams": "replaced"
+      }
+    },
+    "empty": {
+      "result": {
+        "Name": null,
+        "InProgress": false,
+        "Exams": [],
+        "Id": 0
+      }
+    },
+    "empty onto an existing one": {
+      "result": {
+        "Name": null,
+        "InProgress": false,
+        "Exams": [],
+        "Id": 0
+      },
+      "navigations": {
+        "Exams": "replaced"
+      }
+    }
+  }
+}

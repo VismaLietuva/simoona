@@ -1,0 +1,26 @@
+{
+  "source": "Shrooms.DataLayer.EntityModels.Models.Room, Shrooms.DataLayer.EntityModels",
+  "destination": "Shrooms.Contracts.ViewModels.AbstractViewModel, Shrooms.Contracts",
+  "cases": {
+    "generated": {
+      "result": {
+        "Id": 1
+      }
+    },
+    "generated onto an existing one": {
+      "result": {
+        "Id": 1
+      }
+    },
+    "empty": {
+      "result": {
+        "Id": 0
+      }
+    },
+    "empty onto an existing one": {
+      "result": {
+        "Id": 0
+      }
+    }
+  }
+}

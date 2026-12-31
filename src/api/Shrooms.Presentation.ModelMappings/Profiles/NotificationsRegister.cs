@@ -7,7 +7,7 @@ using Shrooms.DataLayer.EntityModels.Models.Notifications;
 
 namespace Shrooms.Presentation.ModelMappings.Profiles
 {
-    /// <summary>Mapster translation of the <see cref="Notifications"/> AutoMapper profile.</summary>
+    /// <summary>The notification maps.</summary>
     public class NotificationsRegister : IRegister
     {
         public void Register(TypeAdapterConfig config)

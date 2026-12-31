@@ -1,0 +1,42 @@
+{
+  "source": "Shrooms.Contracts.DataTransferObjects.Wall.Likes.LikeDto, Shrooms.Contracts",
+  "destination": "Shrooms.Contracts.ViewModels.Wall.Likes.LikeViewModel, Shrooms.Contracts",
+  "cases": {
+    "generated": {
+      "result": {
+        "UserId": "s-UserId",
+        "FullName": "s-FullName",
+        "PictureId": "s-PictureId",
+        "Type": 1,
+        "EmojiName": "s-EmojiName"
+      }
+    },
+    "generated onto an existing one": {
+      "result": {
+        "UserId": "s-UserId",
+        "FullName": "s-FullName",
+        "PictureId": "s-PictureId",
+        "Type": 1,
+        "EmojiName": "s-EmojiName"
+      }
+    },
+    "empty": {
+      "result": {
+        "UserId": null,
+        "FullName": null,
+        "PictureId": null,
+        "Type": 0,
+        "EmojiName": null
+      }
+    },
+    "empty onto an existing one": {
+      "result": {
+        "UserId": null,
+        "FullName": null,
+        "PictureId": null,
+        "Type": 0,
+        "EmojiName": null
+      }
+    }
+  }
+}

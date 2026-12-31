@@ -1,0 +1,58 @@
+{
+  "source": "Shrooms.Premium.DataTransferObjects.Models.Events.EventTypeDto, Shrooms.Premium",
+  "destination": "Shrooms.Premium.Presentation.WebViewModels.Events.EventTypeViewModel, Shrooms.Premium",
+  "cases": {
+    "generated": {
+      "result": {
+        "Id": 1,
+        "IsSingleJoin": true,
+        "SendWeeklyReminders": true,
+        "Name": "s-Name",
+        "SingleJoinGroupName": "s-SingleJoinGroupName",
+        "IsShownWithMainEvents": true,
+        "SendEmailToManager": true,
+        "CanBeDisplayedInUpcomingEventsWidget": true,
+        "HasActiveEvents": true
+      }
+    },
+    "generated onto an existing one": {
+      "result": {
+        "Id": 1,
+        "IsSingleJoin": true,
+        "SendWeeklyReminders": true,
+        "Name": "s-Name",
+        "SingleJoinGroupName": "s-SingleJoinGroupName",
+        "IsShownWithMainEvents": true,
+        "SendEmailToManager": true,
+        "CanBeDisplayedInUpcomingEventsWidget": true,
+        "HasActiveEvents": true
+      }
+    },
+    "empty": {
+      "result": {
+        "Id": 0,
+        "IsSingleJoin": false,
+        "SendWeeklyReminders": false,
+        "Name": null,
+        "SingleJoinGroupName": null,
+        "IsShownWithMainEvents": false,
+        "SendEmailToManager": false,
+        "CanBeDisplayedInUpcomingEventsWidget": false,
+        "HasActiveEvents": false
+      }
+    },
+    "empty onto an existing one": {
+      "result": {
+        "Id": 0,
+        "IsSingleJoin": false,
+        "SendWeeklyReminders": false,
+        "Name": null,
+        "SingleJoinGroupName": null,
+        "IsShownWithMainEvents": false,
+        "SendEmailToManager": false,
+        "CanBeDisplayedInUpcomingEventsWidget": false,
+        "HasActiveEvents": false
+      }
+    }
+  }
+}

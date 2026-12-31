@@ -14,7 +14,7 @@ using Shrooms.Presentation.WebViewModels.Models.Wall.Moderator;
 
 namespace Shrooms.Presentation.ModelMappings.Profiles
 {
-    /// <summary>Mapster translation of the <see cref="Walls"/> AutoMapper profile.</summary>
+    /// <summary>The wall maps.</summary>
     public class WallsRegister : IRegister
     {
         public void Register(TypeAdapterConfig config)
@@ -34,8 +34,9 @@ namespace Shrooms.Presentation.ModelMappings.Profiles
 
         private static void CreateViewModelToDtoMappings(TypeAdapterConfig config)
         {
-            // AutoMapper's MapFrom swallows the NullReferenceException of a null Moderators and maps an empty list; Mapster
-            // would throw, so the null check is spelled out (EmptyCollectionIfNull then turns the null into []).
+            // A null Moderators maps to an empty list, as it did under AutoMapper, whose MapFrom swallowed the
+            // NullReferenceException. Mapster would throw, so the null check is spelled out (EmptyCollectionIfNull then turns
+            // the null into []).
             config.NewConfig<CreateWallViewModel, CreateWallDto>()
                 .Map(dest => dest.ModeratorsIds, src => src.Moderators != null ? src.Moderators.Select(x => x.Id) : null)
                 .Ignore(dest => dest.Access, dest => dest.MembersIds, dest => dest.Type)

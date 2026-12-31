@@ -9,7 +9,7 @@ using Shrooms.Premium.DataTransferObjects.Models.Vacations;
 namespace Shrooms.Premium.Domain.Services.Vacations
 {
     /// <summary>
-    /// Hand-written rather than AutoMapper: almost every field crosses a
+    /// Hand-written rather than Mapster: almost every field crosses a
     /// representation boundary, and a convention mapper would get those wrong.
     /// </summary>
     internal static class VacationMapper

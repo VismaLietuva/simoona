@@ -1,0 +1,72 @@
+{
+  "source": "Shrooms.Contracts.ViewModels.Wall.Posts.WallPostViewModel, Shrooms.Contracts",
+  "destination": "Shrooms.Contracts.DataTransferObjects.Notification.NotificationDto, Shrooms.Contracts",
+  "cases": {
+    "generated": {
+      "result": {
+        "Id": 1,
+        "Title": "s-FullName",
+        "Description": "s-MessageBody",
+        "PictureId": null,
+        "SourceIds": null,
+        "Type": 0,
+        "Created": "2026-02-08T10:00:00Z",
+        "IsRead": false
+      }
+    },
+    "generated onto an existing one": {
+      "result": {
+        "Id": 1,
+        "Title": "s-FullName",
+        "Description": "s-MessageBody",
+        "PictureId": "s-existing-PictureId",
+        "SourceIds": {
+          "PostId": 46,
+          "EventId": "s-existing-EventId",
+          "ProjectId": "s-existing-ProjectId",
+          "WallId": 84,
+          "VacationRequestId": 10
+        },
+        "Type": 13,
+        "Created": "2026-02-08T10:00:00Z",
+        "IsRead": true
+      },
+      "navigations": {
+        "SourceIds": "kept"
+      }
+    },
+    "empty": {
+      "result": {
+        "Id": 0,
+        "Title": null,
+        "Description": null,
+        "PictureId": null,
+        "SourceIds": null,
+        "Type": 0,
+        "Created": "0001-01-01T00:00:00Z",
+        "IsRead": false
+      }
+    },
+    "empty onto an existing one": {
+      "result": {
+        "Id": 0,
+        "Title": null,
+        "Description": null,
+        "PictureId": "s-existing-PictureId",
+        "SourceIds": {
+          "PostId": 46,
+          "EventId": "s-existing-EventId",
+          "ProjectId": "s-existing-ProjectId",
+          "WallId": 84,
+          "VacationRequestId": 10
+        },
+        "Type": 13,
+        "Created": "0001-01-01T00:00:00Z",
+        "IsRead": true
+      },
+      "navigations": {
+        "SourceIds": "kept"
+      }
+    }
+  }
+}

@@ -1,0 +1,34 @@
+{
+  "source": "Shrooms.Premium.Presentation.WebViewModels.Lotteries.LotteryParticipantViewModel, Shrooms.Premium",
+  "destination": "Shrooms.Premium.DataTransferObjects.Models.Lotteries.LotteryParticipantDto, Shrooms.Premium",
+  "cases": {
+    "generated": {
+      "result": {
+        "UserId": "s-UserId",
+        "FullName": "s-FullName",
+        "Tickets": 59
+      }
+    },
+    "generated onto an existing one": {
+      "result": {
+        "UserId": "s-UserId",
+        "FullName": "s-FullName",
+        "Tickets": 59
+      }
+    },
+    "empty": {
+      "result": {
+        "UserId": null,
+        "FullName": null,
+        "Tickets": 0
+      }
+    },
+    "empty onto an existing one": {
+      "result": {
+        "UserId": null,
+        "FullName": null,
+        "Tickets": 0
+      }
+    }
+  }
+}

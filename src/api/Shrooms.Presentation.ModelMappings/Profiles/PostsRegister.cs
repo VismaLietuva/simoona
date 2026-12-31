@@ -7,7 +7,7 @@ using Shrooms.Presentation.WebViewModels.Models.Wall.Posts;
 
 namespace Shrooms.Presentation.ModelMappings.Profiles
 {
-    /// <summary>Mapster translation of the <see cref="Posts"/> AutoMapper profile.</summary>
+    /// <summary>The post maps.</summary>
     public class PostsRegister : IRegister
     {
         public void Register(TypeAdapterConfig config)
