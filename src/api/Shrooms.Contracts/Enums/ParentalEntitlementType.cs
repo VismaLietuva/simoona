@@ -6,7 +6,7 @@ namespace Shrooms.Contracts.Enums
         DayPerQuarter = 1,
         DayPerMonth = 2,
         TwoDaysPerMonth = 3,
-        Hours2PerMonth = 4,
+        Hours8PerQuarter = 4,
         Hours2PerWeek = 5,
         Hours4PerWeek = 6
     }
