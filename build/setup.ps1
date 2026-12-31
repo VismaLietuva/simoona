@@ -23,6 +23,16 @@
     Short name of the organisation (default: testorg).
     Updates dbo.Organizations after seeding.
 
+.PARAMETER Role
+    Role for the account (default: Admin). Any role in dbo.AspNetRoles, e.g. User.
+    Only an Admin becomes managing director and moderator of the main wall.
+
+.PARAMETER FirstName
+    First name of the account (default: Admin).
+
+.PARAMETER LastName
+    Last name of the account (default: Admin).
+
 .EXAMPLE
     .\setup.ps1 -ConnectionString "Server=localhost,1434;Database=SimoonaDB;User Id=sa;Password=Password!123;TrustServerCertificate=True" -Email admin@company.com -Password 'S3cur3P@ss!'
     .\setup.ps1 -ConnectionString "Server=localhost,1434;Database=SimoonaDB;User Id=sa;Password=Password!123;TrustServerCertificate=True" -Email admin@company.com -Password 'S3cur3P@ss!' -OrgName acme
@@ -31,7 +41,10 @@ param(
     [string]$ConnectionString = $env:ConnectionStrings__DefaultConnection,
     [Parameter(Mandatory)][string]$Email,
     [Parameter(Mandatory)][string]$Password,
-    [string]$OrgName = ""
+    [string]$OrgName = "",
+    [string]$Role = "Admin",
+    [string]$FirstName = "Admin",
+    [string]$LastName = "Admin"
 )
 
 Set-StrictMode -Version Latest
@@ -113,8 +126,16 @@ $securityStamp = [System.Convert]::ToBase64String([System.Security.Cryptography.
 $userId        = [System.Guid]::NewGuid().ToString()
 $normalised    = $Email.ToUpperInvariant()
 
-# ── 4. Insert admin user ──────────────────────────────────────────────────────
-Write-Host "→ Creating admin user '$Email'..." -ForegroundColor Cyan
+# ── 4. Insert user ────────────────────────────────────────────────────────────
+Write-Host "→ Creating $Role user '$Email'..." -ForegroundColor Cyan
+
+$normalisedRole = $Role.ToUpperInvariant()
+$isAdmin        = [int]($normalisedRole -eq "ADMIN")
+
+$roleExists = Invoke-SqlScalar "SELECT COUNT(1) FROM dbo.AspNetRoles WHERE NormalizedName='$normalisedRole'"
+if ([int]$roleExists -eq 0) {
+    throw "Role '$Role' does not exist in dbo.AspNetRoles."
+}
 
 $checkExists = Invoke-SqlScalar "SELECT COUNT(1) FROM dbo.AspNetUsers WHERE NormalizedEmail='$normalised'"
 if ([int]$checkExists -ne 0) {
@@ -131,17 +152,19 @@ INSERT INTO dbo.AspNetUsers
      IsAbsent, IsAnonymized, TotalKudos, RemainingKudos, SittingPlacesChanged, SpentKudos,
      IsOwner, Created, Modified, IsTutorialComplete)
 VALUES
-    ('$userId', 'Admin', 'Admin', 1, '$Email', '$normalised',
+    ('$userId', '$FirstName', '$LastName', 1, '$Email', '$normalised',
      1, 0, 0, 0,
      0, '$Email', '$normalised', '$securityStamp',
-     1, GETDATE(), '$passwordHash', 0, NEWID(),
+     $isAdmin, GETDATE(), '$passwordHash', 0, NEWID(),
      0, 0, 0, 0, 0, 0,
      0, GETDATE(), GETDATE(), 1)
 "@
 
-Invoke-Sql "INSERT INTO dbo.AspNetUserRoles (UserId, RoleId) SELECT '$userId', Id FROM dbo.AspNetRoles WHERE NormalizedName = 'ADMIN'"
+Invoke-Sql "INSERT INTO dbo.AspNetUserRoles (UserId, RoleId) SELECT '$userId', Id FROM dbo.AspNetRoles WHERE NormalizedName = '$normalisedRole'"
 
-Invoke-Sql "INSERT INTO dbo.WallModerators (WallId, UserId, IsDeleted, Created, Modified) VALUES (1, '$userId', 0, '1900-01-01', '1900-01-01')"
+if ($isAdmin) {
+    Invoke-Sql "INSERT INTO dbo.WallModerators (WallId, UserId, IsDeleted, Created, Modified) VALUES (1, '$userId', 0, '1900-01-01', '1900-01-01')"
+}
 
 Invoke-Sql @"
 INSERT INTO dbo.WallMembers
@@ -150,5 +173,5 @@ INSERT INTO dbo.WallMembers
 VALUES (1, '$userId', GETDATE(), NULL, GETDATE(), NULL, 0, 0, 1)
 "@
 
-Write-Host "  Admin user '$Email' created." -ForegroundColor Green
+Write-Host "  $Role user '$Email' created." -ForegroundColor Green
 Write-Host "Done." -ForegroundColor White
