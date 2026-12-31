@@ -974,6 +974,48 @@ namespace Shrooms.Premium.Tests.DomainService
             await notifier.DidNotReceiveWithAnyArgs().NotifyCoachAboutReopenedServiceRequestAsync(default, default);
         }
 
+        [TestCase("AdminId", 1)]
+        [TestCase("AdminId", 2)]
+        [TestCase("AssigneeId", 1)]
+        public async Task UpdateServiceRequestAsync_StatusChangedSinceThePageWasLoaded_IsRefused(string callerId, int newStatusId)
+        {
+            var request = MockDecidedRequestForStatusChange(ServiceRequestCoachDecision.Rejected, "Cancelled");
+            var notifier = NotifyDirectly();
+
+            var exception = await Assert.ThrowsAsync<ValidationException>(async () => await ChangeStatusAsync(callerId, newStatusId, loadedStatusId: 1));
+
+            ClassicAssert.AreEqual(PremiumErrorCodes.ServiceRequestStatusHasChanged, exception.ErrorCode);
+            ClassicAssert.AreEqual(4, request.StatusId);
+            ClassicAssert.AreEqual(ServiceRequestCoachDecision.Rejected, request.CoachDecision);
+            await _uow.DidNotReceiveWithAnyArgs().SaveChangesAsync(default(bool));
+            await notifier.DidNotReceiveWithAnyArgs().NotifyCoachAboutReopenedServiceRequestAsync(default, default);
+        }
+
+        [TestCase("Cancelled", 4)]
+        [TestCase("Done", 3)]
+        public async Task UpdateServiceRequestAsync_ReopenedFromAnUpToDatePage_ClearsTheCoachDecision(string currentStatus, int loadedStatusId)
+        {
+            var request = MockDecidedRequestForStatusChange(ServiceRequestCoachDecision.Rejected, currentStatus);
+
+            await ChangeStatusAsync("AdminId", 1, loadedStatusId);
+
+            ClassicAssert.AreEqual(1, request.StatusId);
+            ClassicAssert.IsNull(request.CoachDecision);
+        }
+
+        [Test]
+        public async Task UpdateServiceRequestAsync_RequestersPageHasAnOldStatus_StillSavesTheirChanges()
+        {
+            var request = MockDecidedRequestForStatusChange(ServiceRequestCoachDecision.Rejected, "Cancelled");
+
+            await ChangeStatusAsync("UserId", 1, loadedStatusId: 1);
+
+            ClassicAssert.AreEqual(1, request.PriorityId);
+            ClassicAssert.AreEqual(4, request.StatusId);
+            ClassicAssert.AreEqual(ServiceRequestCoachDecision.Rejected, request.CoachDecision);
+            await _uow.Received(1).SaveChangesAsync(false);
+        }
+
         [Test]
         public async Task Should_Throw_When_User_Has_No_Permission_To_Update_Service_Request()
         {
@@ -1339,10 +1381,10 @@ namespace Shrooms.Premium.Tests.DomainService
             return request;
         }
 
-        private async Task ChangeStatusAsync(string userId, int statusId)
+        private async Task ChangeStatusAsync(string userId, int statusId, int? loadedStatusId = null)
         {
             await _serviceRequestService.UpdateServiceRequestAsync(
-                new ServiceRequestDto { Id = 1, Title = "Second monitor", Description = "24-inch", PriorityId = 1, StatusId = statusId, ServiceRequestCategoryId = 4 },
+                new ServiceRequestDto { Id = 1, Title = "Second monitor", Description = "24-inch", PriorityId = 1, StatusId = statusId, LoadedStatusId = loadedStatusId, ServiceRequestCategoryId = 4 },
                 new UserAndOrganizationDto { OrganizationId = 1, UserId = userId });
         }
 

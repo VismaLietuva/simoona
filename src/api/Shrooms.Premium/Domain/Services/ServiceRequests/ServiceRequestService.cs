@@ -180,6 +180,13 @@ namespace Shrooms.Premium.Domain.Services.ServiceRequests
                 throw new UnauthorizedAccessException();
             }
 
+            if ((isServiceRequestAdmin || isServiceRequestCategoryAssignee) &&
+                serviceRequestDto.LoadedStatusId.HasValue &&
+                serviceRequestDto.LoadedStatusId != serviceRequest.StatusId)
+            {
+                throw new ValidationException(PremiumErrorCodes.ServiceRequestStatusHasChanged, "The request's status has changed since the page was opened. Refresh and try again");
+            }
+
             if (serviceRequest.CategoryName == ServiceRequestCategoryKudos && newCategoryName != ServiceRequestCategoryKudos)
             {
                 throw new ValidationException(ErrorCodes.InvalidCategoryChange, $"Cannot change from {ServiceRequestCategoryKudos} category to {newCategoryName}");

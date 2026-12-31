@@ -9,5 +9,7 @@ namespace Shrooms.Premium.Presentation.WebViewModels.ServiceRequests
 
         [Required]
         public int StatusId { get; set; }
+
+        public int? LoadedStatusId { get; set; }
     }
 }

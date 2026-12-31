@@ -62,6 +62,7 @@
         public const int ServiceRequestCategoryInUse = 701;
         public const int ServiceRequestIsApprovedByCoach = 702;
         public const int ServiceRequestCoachDecisionIsFinal = 703;
+        public const int ServiceRequestStatusHasChanged = 704;
 
         // Vacation, 10**
         public const int VacationBotError = 1000;
