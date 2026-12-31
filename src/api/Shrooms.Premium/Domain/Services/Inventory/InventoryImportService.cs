@@ -83,6 +83,7 @@ namespace Shrooms.Premium.Domain.Services.Inventory
             }
             else
             {
+                await KeepDatesAsync(job);
                 await transaction.CommitAsync();
             }
 
@@ -90,6 +91,21 @@ namespace Shrooms.Premium.Domain.Services.Inventory
             job.Result.IgnoredColumns = table.UnreadHeaders.ToList();
             job.Result.Issues = job.Result.Issues.OrderBy(issue => issue.Row.HasValue).ToList();
             return job.Result;
+        }
+
+        /// <summary>Saving a new row stamps it with the current time, so the dates from the report go in afterwards.</summary>
+        private async Task KeepDatesAsync(Job job)
+        {
+            foreach (var (asset, input) in job.Dated)
+            {
+                asset.Created = input.Created.Value;
+                if (input.Updated >= input.Created && input.Updated <= asset.Modified)
+                {
+                    asset.Modified = input.Updated.Value;
+                }
+            }
+
+            await _uow.SaveChangesAsync(useMetaTracking: false);
         }
 
         /// <summary>The report has no field types, so a new field gets the one its values look like.</summary>
@@ -317,7 +333,15 @@ namespace Shrooms.Premium.Domain.Services.Inventory
             {
                 if (isNew)
                 {
-                    asset.Events.Add(Event(job, InventoryEventType.Created));
+                    var created = Event(job, InventoryEventType.Created);
+                    if (input.Created <= _clock.UtcNow)
+                    {
+                        created.Created = input.Created.Value;
+                        created.ActorId = null;
+                        job.Dated.Add((asset, input));
+                    }
+
+                    asset.Events.Add(created);
                 }
 
                 var isAssigned = Assign(job, catalog, row, input, asset, holders);
@@ -331,6 +355,11 @@ namespace Shrooms.Premium.Domain.Services.Inventory
                 job.Count(isNew, changes.Count > 0 || isAssigned);
             }
 
+            if (!table.Has("createdat") && assignments.Any(assignment => assignment.IsNew))
+            {
+                job.Warn(null, "createdMissing", null);
+            }
+
             if (holders.Unknown.Count > 0)
             {
                 var more = holders.Unknown.Count > MaxTagsListed ? "…" : string.Empty;
@@ -341,6 +370,11 @@ namespace Shrooms.Premium.Domain.Services.Inventory
             {
                 job.Warn(null, "fieldNotOnModel", $"{field} ({count})");
             }
+        }
+
+        private static DateTime? Moment(string text)
+        {
+            return InventoryTable.TryMoment(text ?? string.Empty, out var moment) ? InventoryRules.ToUtc(moment) : null;
         }
 
         private static AssetInput ReadAsset(Job job, InventoryTableRow row, HashSet<string> sharedNames)
@@ -387,17 +421,18 @@ namespace Shrooms.Premium.Domain.Services.Inventory
 
             if (!job.TryDate(row, out var purchased, "purchased", "purchasedate")
                 || !job.TryDate(row, out var eol, "eol", "eoldate", "asseteoldate")
-                || !job.TryDate(row, out _, "checkoutdate", "lastcheckout"))
+                || !job.TryDate(row, out _, "checkoutdate", "lastcheckout")
+                || !job.TryDate(row, out _, "createdat")
+                || !job.TryDate(row, out _, "updatedat"))
             {
                 return null;
             }
 
             input.PurchaseDate = purchased;
             input.EolDate = eol;
-            if (InventoryTable.TryMoment(table.Get(row, "checkoutdate", "lastcheckout") ?? string.Empty, out var checkedOut))
-            {
-                input.CheckedOut = InventoryRules.ToUtc(checkedOut);
-            }
+            input.CheckedOut = Moment(table.Get(row, "checkoutdate", "lastcheckout"));
+            input.Created = Moment(table.Get(row, "createdat"));
+            input.Updated = Moment(table.Get(row, "updatedat"));
 
             var cost = table.Get(row, "cost", "purchasecost");
             if (cost != null)
@@ -750,6 +785,10 @@ namespace Shrooms.Premium.Domain.Services.Inventory
             public bool? IsRequestable { get; set; }
 
             public DateTime? CheckedOut { get; set; }
+
+            public DateTime? Created { get; set; }
+
+            public DateTime? Updated { get; set; }
         }
 
         private sealed class People
@@ -827,6 +866,9 @@ namespace Shrooms.Premium.Domain.Services.Inventory
             public bool UpdateExisting { get; }
 
             public UserAndOrganizationDto UserOrg { get; }
+
+            /// <summary>New assets that keep the dates from the report.</summary>
+            public List<(InventoryAsset Asset, AssetInput Input)> Dated { get; } = new List<(InventoryAsset Asset, AssetInput Input)>();
 
             public bool TryDate(InventoryTableRow row, out DateOnly? date, params string[] columns)
             {
