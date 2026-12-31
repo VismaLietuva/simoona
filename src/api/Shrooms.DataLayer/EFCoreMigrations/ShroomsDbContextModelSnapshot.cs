@@ -4036,6 +4036,16 @@ namespace Shrooms.DataLayer.EFCoreMigrations
                     b.Property<string>("CategoryName")
                         .HasColumnType("nvarchar(max)");
 
+                    b.Property<int?>("CoachDecision")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime?>("CoachDecisionAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("CoachDecisionById")
+                        .HasMaxLength(128)
+                        .HasColumnType("nvarchar(128)");
+
                     b.Property<DateTime>("Created")
                         .HasColumnType("datetime2");
 
@@ -4083,6 +4093,8 @@ namespace Shrooms.DataLayer.EFCoreMigrations
                         .HasColumnType("nvarchar(max)");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("CoachDecisionById");
 
                     b.HasIndex("EmployeeId");
 
@@ -6940,6 +6952,11 @@ namespace Shrooms.DataLayer.EFCoreMigrations
 
             modelBuilder.Entity("Shrooms.DataLayer.EntityModels.Models.ServiceRequest", b =>
                 {
+                    b.HasOne("Shrooms.DataLayer.EntityModels.Models.ApplicationUser", "CoachDecisionBy")
+                        .WithMany()
+                        .HasForeignKey("CoachDecisionById")
+                        .OnDelete(DeleteBehavior.Restrict);
+
                     b.HasOne("Shrooms.DataLayer.EntityModels.Models.ApplicationUser", "Employee")
                         .WithMany()
                         .HasForeignKey("EmployeeId");
@@ -6965,6 +6982,8 @@ namespace Shrooms.DataLayer.EFCoreMigrations
                         .HasForeignKey("StatusId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
+
+                    b.Navigation("CoachDecisionBy");
 
                     b.Navigation("Employee");
 

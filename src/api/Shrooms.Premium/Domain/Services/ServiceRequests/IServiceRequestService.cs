@@ -2,6 +2,7 @@
 using System.Threading;
 using System.Threading.Tasks;
 using Shrooms.Contracts.DataTransferObjects;
+using Shrooms.Contracts.Enums;
 using Shrooms.Premium.DataTransferObjects.Models.ServiceRequest;
 
 namespace Shrooms.Premium.Domain.Services.ServiceRequests
@@ -16,6 +17,14 @@ namespace Shrooms.Premium.Domain.Services.ServiceRequests
 
         Task<IEnumerable<ServiceRequestCategoryDto>> GetCategoriesAsync(CancellationToken cancellationToken = default);
 
+        Task<int> GetTeamPendingCountAsync(UserAndOrganizationDto userAndOrganizationDto, CancellationToken cancellationToken = default);
+
+        Task<int[]> GetIdsNeedingMyApprovalAsync(IEnumerable<int> requestIds, UserAndOrganizationDto userAndOrganizationDto, CancellationToken cancellationToken = default);
+
+        Task<bool> CanDecideAsCoachAsync(int requestId, UserAndOrganizationDto userAndOrganizationDto, CancellationToken cancellationToken = default);
+
+        Task SetCoachDecisionAsync(int requestId, ServiceRequestCoachDecision decision, UserAndOrganizationDto userAndOrganizationDto);
+
         Task CreateCategoryAsync(ServiceRequestCategoryDto category, string userId);
 
         Task<ServiceRequestCategoryDto> GetCategoryAsync(int categoryId);
@@ -28,8 +37,8 @@ namespace Shrooms.Premium.Domain.Services.ServiceRequests
 
         /// <summary>
         /// How many of the requests the caller can see are still open or in progress:
-        /// every request for an administrator, and for everyone else their own requests
-        /// and the ones in categories they are assigned to.
+        /// every request for an administrator, and for everyone else their own requests,
+        /// the ones in categories they are assigned to and their reports' Additional Hardware requests.
         /// </summary>
         Task<int> GetPendingCountAsync(UserAndOrganizationDto userAndOrganizationDto, CancellationToken cancellationToken = default);
     }

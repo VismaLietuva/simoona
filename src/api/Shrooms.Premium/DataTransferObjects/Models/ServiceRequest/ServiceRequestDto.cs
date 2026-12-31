@@ -16,6 +16,8 @@
 
         public int StatusId { get; set; }
 
+        public int? LoadedStatusId { get; set; }
+
         public string CategoryName { get; set; }
 
         public int? KudosShopItemId { get; set; }

@@ -159,4 +159,7 @@
   <data name="ExportColumnNameKudosShopItem" xml:space="preserve">
     <value>Kudos parduotuvės prekė</value>
   </data>
+  <data name="CoachApprovalEmailMessageSubject" xml:space="preserve">
+    <value>{0} pateikė užsakymą, laukiantį Jūsų patvirtinimo</value>
+  </data>
 </root>

@@ -159,4 +159,7 @@
   <data name="ExportColumnNameKudosShopItem" xml:space="preserve">
     <value>Kudos shop item</value>
   </data>
+  <data name="CoachApprovalEmailMessageSubject" xml:space="preserve">
+    <value>{0}'s request needs your approval</value>
+  </data>
 </root>

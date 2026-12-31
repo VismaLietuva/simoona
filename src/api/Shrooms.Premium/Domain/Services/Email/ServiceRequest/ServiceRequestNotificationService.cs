@@ -5,6 +5,7 @@ using System.Threading.Tasks;
 using Shrooms.Contracts.Constants;
 using Shrooms.Contracts.DAL;
 using Shrooms.Contracts.DataTransferObjects;
+using Shrooms.Contracts.Enums;
 using Shrooms.Contracts.Infrastructure;
 using Shrooms.Contracts.Infrastructure.Email;
 using Shrooms.DataLayer.EntityModels.Models;
@@ -50,24 +51,38 @@ namespace Shrooms.Premium.Domain.Services.Email.ServiceRequest
         {
             var newServiceRequest = await _serviceRequestDbSet.SingleAsync(s => s.Id == createdServiceRequest.ServiceRequestId);
             var organizationName = await GetOrganizationNameAsync(newServiceRequest.OrganizationId);
-            var emails = await _usersDbSet
+            var coach = await GetApprovingCoachAsync(newServiceRequest);
+            var coachId = coach?.Id;
+            var assigneeEmails = await _usersDbSet
                 .Where(x => x.ServiceRequestCategoriesAssigned.Any(y => y.Name == newServiceRequest.CategoryName))
-                .Where(x => x.Id != newServiceRequest.EmployeeId)
+                .Where(x => x.Id != newServiceRequest.EmployeeId && x.Id != coachId)
                 .Select(x => x.Email)
                 .ToListAsync();
 
             var userNotificationSettingsUrl = GetNotificationSettingsUrl(organizationName);
             var serviceRequestUrl = _appSettings.ServiceRequestUrl(organizationName, newServiceRequest.Id);
-            var emailTemplateViewModel = new ServiceRequestEmailTemplateViewModel(userNotificationSettingsUrl,
-                newServiceRequest.Title,
-                await GetUserFullNameAsync(newServiceRequest.EmployeeId),
-                serviceRequestUrl);
+            var requesterName = await GetUserFullNameAsync(newServiceRequest.EmployeeId);
 
             await SendMultipleEmailsAsync(
-                emails,
+                assigneeEmails,
                 Resources.Models.ServiceRequest.ServiceRequest.EmailMessageSubject,
-                emailTemplateViewModel,
+                new NewServiceRequestEmailTemplateViewModel(userNotificationSettingsUrl, newServiceRequest.Title, requesterName, serviceRequestUrl, coach?.FullName, false),
                 EmailPremiumTemplateCacheKeys.ServiceRequest);
+
+            await AskCoachForApprovalAsync(newServiceRequest, coach);
+        }
+
+        public async Task NotifyCoachAboutNeededApprovalAsync(int serviceRequestId, string changedById)
+        {
+            var serviceRequest = await _serviceRequestDbSet.SingleAsync(s => s.Id == serviceRequestId);
+            var coach = await GetApprovingCoachAsync(serviceRequest);
+
+            if (coach?.Id == changedById)
+            {
+                return;
+            }
+
+            await AskCoachForApprovalAsync(serviceRequest, coach);
         }
 
         public async Task NotifyAboutNewCommentAsync(ServiceRequestCreatedCommentDto createdComment)
@@ -133,6 +148,72 @@ namespace Shrooms.Premium.Domain.Services.Email.ServiceRequest
                 EmailPremiumTemplateCacheKeys.ServiceRequestUpdate);
         }
 
+        public async Task NotifyAboutCoachDecisionAsync(int serviceRequestId, ServiceRequestCoachDecision decision, string coachId)
+        {
+            var serviceRequest = await _serviceRequestDbSet.SingleAsync(s => s.Id == serviceRequestId);
+            var organizationName = await GetOrganizationNameAsync(serviceRequest.OrganizationId);
+            var emails = await _usersDbSet
+                .Where(x => x.Id == serviceRequest.EmployeeId ||
+                            x.ServiceRequestCategoriesAssigned.Any(y => y.Name == serviceRequest.CategoryName))
+                .Where(x => x.Id != coachId)
+                .Select(x => x.Email)
+                .ToListAsync();
+
+            var coachName = await GetUserFullNameAsync(coachId);
+            var requesterName = await GetUserFullNameAsync(serviceRequest.EmployeeId);
+            var decisionText = decision.ToString().ToLowerInvariant();
+            var emailTemplateViewModel = new ServiceRequestCoachDecisionEmailTemplateViewModel(
+                GetNotificationSettingsUrl(organizationName),
+                serviceRequest.Title,
+                coachName,
+                requesterName,
+                decisionText,
+                decision == ServiceRequestCoachDecision.Rejected,
+                _appSettings.ServiceRequestUrl(organizationName, serviceRequest.Id));
+
+            await SendMultipleEmailsAsync(
+                emails,
+                $"{coachName} has {decisionText} {requesterName}'s request",
+                emailTemplateViewModel,
+                EmailPremiumTemplateCacheKeys.ServiceRequestCoachDecision);
+        }
+
+        private async Task<ApprovingCoach> GetApprovingCoachAsync(ServiceRequestModel serviceRequest)
+        {
+            if (serviceRequest.CategoryName != BusinessLayerConstants.AdditionalHardwareServiceCategory)
+            {
+                return null;
+            }
+
+            return await _usersDbSet
+                .Where(x => _usersDbSet.Any(employee => employee.Id == serviceRequest.EmployeeId && employee.ManagerId == x.Id))
+                .Select(x => new ApprovingCoach(x.Id, x.Email, x.FirstName + " " + x.LastName))
+                .FirstOrDefaultAsync();
+        }
+
+        private async Task AskCoachForApprovalAsync(ServiceRequestModel serviceRequest, ApprovingCoach coach)
+        {
+            if (coach == null || coach.Id == serviceRequest.EmployeeId)
+            {
+                return;
+            }
+
+            var organizationName = await GetOrganizationNameAsync(serviceRequest.OrganizationId);
+            var requesterName = await GetUserFullNameAsync(serviceRequest.EmployeeId);
+
+            await SendSingleEmailAsync(
+                coach.Email,
+                Resources.Models.ServiceRequest.ServiceRequest.CoachApprovalEmailMessageSubjectFormatted(requesterName),
+                new NewServiceRequestEmailTemplateViewModel(
+                    GetNotificationSettingsUrl(organizationName),
+                    serviceRequest.Title,
+                    requesterName,
+                    _appSettings.ServiceRequestUrl(organizationName, serviceRequest.Id),
+                    coach.FullName,
+                    true),
+                EmailPremiumTemplateCacheKeys.ServiceRequest);
+        }
+
         private async Task<string> GetUserFullNameAsync(string userId)
         {
             return await _usersDbSet
@@ -156,5 +237,7 @@ namespace Shrooms.Premium.Domain.Services.Email.ServiceRequest
                 .Select(x => x.Id)
                 .FirstOrDefaultAsync();
         }
+
+        private sealed record ApprovingCoach(string Id, string Email, string FullName);
     }
 }

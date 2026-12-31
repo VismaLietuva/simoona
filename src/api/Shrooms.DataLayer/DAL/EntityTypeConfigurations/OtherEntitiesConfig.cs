@@ -139,6 +139,13 @@ namespace Shrooms.DataLayer.DAL.EntityTypeConfigurations
                 .HasForeignKey(a => a.OrganizationId)
                 .OnDelete(DeleteBehavior.Restrict);
 
+            _modelBuilder.Entity<ServiceRequest>()
+                .HasOne(a => a.CoachDecisionBy)
+                .WithMany()
+                .HasForeignKey(a => a.CoachDecisionById)
+                .IsRequired(false)
+                .OnDelete(DeleteBehavior.Restrict);
+
             _modelBuilder.Entity<SyncToken>()
                 .HasOne(a => a.Organization)
                 .WithMany()

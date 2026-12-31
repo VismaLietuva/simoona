@@ -1,4 +1,6 @@
-﻿using System.ComponentModel.DataAnnotations.Schema;
+﻿using System;
+using System.ComponentModel.DataAnnotations.Schema;
+using Shrooms.Contracts.Enums;
 using Shrooms.DataLayer.EntityModels.Models.Kudos;
 
 namespace Shrooms.DataLayer.EntityModels.Models
@@ -36,5 +38,13 @@ namespace Shrooms.DataLayer.EntityModels.Models
         public string PictureId { get; set; }
 
         public bool IsKudosCommentHidden { get; set; }
+
+        public ServiceRequestCoachDecision? CoachDecision { get; set; }
+
+        public string CoachDecisionById { get; set; }
+
+        public ApplicationUser CoachDecisionBy { get; set; }
+
+        public DateTime? CoachDecisionAt { get; set; }
     }
 }
